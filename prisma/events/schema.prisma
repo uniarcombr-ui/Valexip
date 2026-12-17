@@ -221,6 +221,7 @@ model EventQueue {
   payments           EventPayment[]
 
   @@unique([id, eventId, prizeId])
+  @@unique([prizeId, eventId])
   @@index([eventId, status])
 }
 
