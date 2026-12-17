@@ -16,18 +16,17 @@ A fila geral existente continua sendo um contexto separado e não será converti
 
 Toda configuração operacional que puder variar deverá ser administrável pela área do Administrador Geral, sem exigir alteração de código ou nova versão do APK. O painel será a interface central de criação, consulta, edição e controle dos eventos, prêmios e filas.
 
-## 2. Usuário do evento e uso em várias maquininhas
+## 2. Usuários operadores e bloqueio por prestação de contas
 
-- Cada evento poderá ter vários usuários operadores, criados e vinculados pelo Administrador Geral. Cada usuário representa uma identidade operacional lógica do evento, usada para atribuir emissões, recebimentos e auditoria.
-- Cada maquininha lógica terá um usuário exclusivo, com credenciais próprias. Esse login pode ser utilizado em qualquer aparelho físico, pois não há identificação ou vínculo com o hardware; não compartilhar a mesma conta entre maquininhas lógicas distintas.
-- Não haverá cadastro, identificação, ID, inventário ou vínculo individual do aparelho físico. O sistema não precisará reconhecer o hardware: a identificação operacional e financeira será o usuário autenticado.
-- O acesso aos eventos e prêmios será autorizado pelo usuário autenticado e pelo vínculo desse usuário ao evento.
-- Cada usuário/maquininha emitirá cupons e registrará recebimentos sob sua própria identidade. O painel poderá apurar quantidade de cupons, valores em dinheiro, valores Pix e prestação de contas por usuário/maquininha lógica.
-- Não há fila por maquininha. A escolha do prêmio seleciona a fila compartilhada daquele prêmio.
-- O servidor valida a sessão do usuário, o vínculo/permissão do usuário ao evento, o estado do evento/prêmio/fila e a configuração vigente em toda operação.
-- A lista de prêmios é consultada no servidor e atualizada por sincronização/polling com cache privado de curta duração ou mecanismo de atualização já suportado pela aplicação. O APK não é fonte de verdade.
-- Auditoria identifica o usuário operador e o evento, sem exigir identificação do aparelho físico.
-- Cada maquininha lógica terá um usuário exclusivo; a autorização e a prestação de contas serão atribuídas ao usuário autenticado, sem identificação do hardware.
+- O controle operacional e financeiro é sempre vinculado ao usuário autenticado, nunca ao aparelho físico.
+- Não cadastrar, identificar, inventariar ou vincular aparelhos físicos.
+- No Pix Prêmio (lojas), cada loja possui seu usuário. O mesmo login pode ser usado em uma ou várias maquininhas. Uma pendência bloqueia esse usuário em todos os aparelhos; não bloqueia outras lojas.
+- Nos eventos, cada operador possui seu próprio usuário/login. Um evento pode ter vários operadores; cada operador pode usar seu login em um ou mais aparelhos. A pendência de um operador bloqueia somente esse usuário, inclusive se tentar usar outro aparelho. Não bloqueia os demais operadores do mesmo evento nem usuários de outros eventos.
+- Toda venda, emissão, recebimento em dinheiro, prestação de contas, bloqueio e desbloqueio registra o usuário responsável.
+- O servidor valida a situação financeira do usuário em toda nova emissão. Ocultar botões na interface não substitui a validação na API.
+- O usuário bloqueado continua podendo consultar histórico e realizar o acerto da pendência; fica impedido de realizar novas vendas até a baixa confirmada pelo Administrador Geral.
+- Não existe fila por usuário ou por aparelho. A escolha do prêmio determina a fila correspondente no servidor.
+- O catálogo de prêmios e permissões é obtido do servidor; o APK não é fonte de verdade.
 
 ## 3. Administração geral e configurações editáveis
 
@@ -177,7 +176,6 @@ Rotas previstas (nomes indicativos; seguir padrões existentes após auditoria):
 - Consulta pública: consultar cupom e resultado, sem expor dados internos/financeiros indevidos.
 
 Após o login, cada usuário/maquininha vê o evento ao qual está vinculado; ao entrar no evento, exibe todos os prêmios ativos e opera com sua própria identificação financeira. Ao selecionar prêmio, o servidor determina a fila e retorna o procedimento de participação. Um cupom é uma participação em um único prêmio/fila.
-
 ## 10. APK e impressão
 
 Manter um único APK Kotlin existente. A seleção de evento/prêmio e sincronização de catálogo devem ocorrer pela aplicação web servida na WebView, com validação de autorização no servidor. Não criar APK por evento ou prêmio.
@@ -357,113 +355,120 @@ Nenhuma migration foi aplicada em produção, nenhum merge na `main` foi feito e
 
 ### CI — execução 1100 (commit 0241e983d6b1a88ed70a4bf67c9b16ebf6c0b2c5)
 
-- Prisma validate/generate: aprovado.
-- TypeScript: aprovado.
+- Prisma validate/generate: aprovado.- TypeScript: aprovado.
 - Testes unitários e de rotas: 123 aprovados, 19 ignorados; 23 arquivos aprovados e 4 ignorados.
 - Build de depuração Android: aprovado.
 - Lint: falhou por três erros react-hooks/set-state-in-effect, em dois efeitos de admin-event-manager.tsx e um efeito em event-operator-workspace.tsx. Há também avisos de lint menores.
 - Por causa da falha no lint, as etapas seguintes de migration limpa, testes PostgreSQL de integração e build web foram ignoradas. Portanto, essas validações ainda não estão concluídas.
 
 
-## Controle de recebimentos em dinheiro, impressão de cupons e acerto do evento
 
-### Modalidades de recebimento
+## 19. Decisões finais consolidadas — Pix Prêmio, pagamentos, sorteios, resgates e expiração
 
-Cada participação paga de evento deverá aceitar duas modalidades distintas:
+Esta seção registra as decisões mais recentes do responsável pelo produto e prevalece sobre qualquer trecho anterior incompatível deste documento. O nome unificado do produto é **Pix Prêmio**; não tratar Meu Vale Pix e Meu Vale Compras como produtos, filas ou grupos separados.
 
-- **PIX (Asaas):** cobrança criada pela conta Asaas da plataforma. O cupom pago só se torna elegível após confirmação canônica do recebimento pelo Asaas, por webhook ou consulta direta, usando o mesmo serviço idempotente.
-- **Dinheiro:** o operador registra que recebeu o valor em espécie na maquininha. A confirmação desse registro cria a participação/cupom elegível na mesma operação transacional que registra a venda em dinheiro e seu lançamento de caixa. Não criar cobrança Asaas para uma venda em dinheiro.
+### 19.1 Nome e modalidades de prêmio do Pix Prêmio
 
-A modalidade de recebimento deve ser imutável após a confirmação. Uma venda não pode ser contada simultaneamente como PIX e dinheiro. Requisições repetidas devem ser idempotentes.
+- **Pix Prêmio** reúne as antigas modalidades Meu Vale Pix e Meu Vale Compras em uma única plataforma e uma única fila global compartilhada.
+- A loja poderá oferecer as duas modalidades; o dono da loja decide se deseja vender uma ou ambas. A maquininha apresenta as opções autorizadas.
+- Cada participação/prêmio deve identificar a natureza do resgate, sem criar filas ou grupos separados por modalidade.
 
-### Cupom e impressão
+**Prêmio Pix**
+- O ganhador consulta o QR Code, informa sua própria chave Pix e solicita o recebimento diretamente.
+- O resgate não depende da loja nem do lojista.
+- A maquininha não pode realizar saque de Prêmio Pix. O servidor deve bloquear tentativas iniciadas pela maquininha, mesmo se a interface for contornada.
 
-Após emissão/confirmacão da participação, a tela da maquininha deverá apresentar o cupom e disponibilizar a ação **Imprimir cupom**. O comprovante deve conter, no mínimo, identificação do evento, prêmio/sorteio, código público da participação, QR Code que consulta o cupom e modalidade de recebimento. A reimpressão deve reutilizar o mesmo cupom e código, nunca gerar uma nova participação. O fluxo deverá usar a ponte de impressão térmica já existente no APK, após auditoria da integração atual.
+**Prêmio em Mercadorias**
+- O ganhador resgata mercadorias na loja, conforme as condições do prêmio.
+- O procedimento é realizado pelo lojista na maquininha.
+- O valor correspondente é destinado ao dono da loja por meio da chave Pix cadastrada para a loja.
+- O ganhador recebe mercadorias, não saque em dinheiro.
 
-### Caixa em dinheiro por maquininha e por evento
+A modalidade do prêmio é distinta da modalidade de pagamento da participação. Não confundir Prêmio Pix/Mercadorias com pagamento Pix/Dinheiro.
 
-Cada venda em dinheiro deve gerar um lançamento imutável de caixa vinculado a evento, prêmio/fila, cupom, usuário operador/maquininha lógica e valor recebido em centavos. Não registrar nem exigir identificador do aparelho físico. O sistema deve apresentar:
+### 19.2 Fila global e eventos
 
-- total em dinheiro recebido por maquininha;
-- quantidade de cupons pagos em dinheiro por maquininha;
-- total em dinheiro recebido por evento;
-- quantidade e total de participações pagas por PIX, separadamente;
-- valores já entregues/prestados contas, valores pendentes e diferenças de caixa.
+- Todas as participações do Pix Prêmio entram na mesma fila global e formam grupos globais sucessivos, independentemente da modalidade de prêmio.
+- O sorteio do grupo é conjunto; a modalidade registrada determina o fluxo de resgate do ganhador.
+- As filas dos eventos independentes permanecem separadas da fila global e exclusivas por prêmio.
+- Cada evento mantém vários prêmios, cada prêmio sua fila, e grupos sucessivos independentes.
+- A maquininha de evento apresenta todos os prêmios ativos e autorizados daquele evento. A escolha do prêmio determina a fila no servidor.
+- Não misturar participações, cupons, grupos, resultados ou financeiro entre eventos, nem entre eventos e fila global.
 
-A soma dos lançamentos de dinheiro por maquininha deve reconciliar com o total do evento. O fechamento/entrega de caixa deve ser registrado como operação própria, com usuário responsável, horário, valor esperado, valor efetivamente entregue e eventual diferença justificada. Não alterar ou apagar vendas originais para corrigir diferenças; usar lançamentos compensatórios auditáveis.
+### 19.3 Formas de pagamento do Pix Prêmio
 
-A comissão de 25% do evento e a comissão de 25% da plataforma são distribuição econômica da arrecadação paga, não são o caixa físico recebido pelos operadores. Os 50% do prêmio, 25% do evento e 25% da plataforma continuam calculados sobre pagamentos efetivamente confirmados, com os valores em dinheiro reconhecidos quando o operador confirma o recebimento físico e os valores PIX reconhecidos na confirmação do Asaas. A liquidação do caixa em espécie não pode ser confundida com pagamento da comissão do organizador.
+O Pix Prêmio aceita duas formas de pagamento para a participação:
 
-### Acerto e pagamento do organizador do evento
+**Pix por QR Code**
+- O sistema gera a cobrança/QR Code Pix.
+- O cupom só é confirmado e impresso como válido após confirmação financeira autêntica pelo fluxo de pagamento, com webhook e/ou consulta canônica ao provedor conforme a integração.
+- Confirmação, emissão e contabilização são idempotentes.
 
-A comissão de 25% destinada ao organizador será acumulada no financeiro do evento como **valor a pagar**. Não haverá saque pelo operador na maquininha nem exigência de chave Pix cadastrada no sistema. O Administrador Geral terá visão de arrecadação, comissão do evento, pagamentos já realizados e saldo pendente. Após pagar o organizador por fora da plataforma — em mãos ou por transferência Pix para a chave informada pelo próprio organizador — o administrador registra a baixa com valor, data, responsável, método (DINHEIRO ou PIX EXTERNO) e comprovante/observação opcional. A baixa deve ser auditável, idempotente e não poderá exceder o saldo pendente sem uma justificativa de ajuste autorizada.
+**Dinheiro em espécie**
+1. O operador seleciona **Pagamento em dinheiro** na maquininha.
+2. O sistema prepara a participação e gera o QR Code identificador do cupom.
+3. O operador confirma expressamente que recebeu o dinheiro.
+4. A confirmação registra a venda em dinheiro, torna a participação elegível e atualiza a fila transacionalmente.
+5. A maquininha imprime o cupom com QR Code.
+6. O valor gera lançamento de débito/valor a repassar à plataforma na carteira financeira do usuário responsável.
 
-O botão de baixa registra que o pagamento ocorreu; ele não executa transferência pelo Asaas nem movimenta dinheiro automaticamente.
+- O valor recebido em espécie integra a formação do grupo/prêmio, mas permanece identificado como pendente de prestação de contas até o acerto.
+- Não emitir cupom elegível em dinheiro antes da confirmação expressa do operador.
+- Não criar cobrança Asaas para venda em espécie.
+- Uma venda não pode ser contada simultaneamente como Pix e dinheiro.
+- Reimpressão reutiliza o mesmo cupom e QR Code; nunca cria nova participação.
+- Cupom, lançamento financeiro e atualização da fila são atômicos no fluxo de dinheiro. Repetições retornam a mesma operação por chave de idempotência.
 
-### Regras de segurança e integridade
+### 19.4 Pagamento e recebimento em dinheiro nos eventos
 
-- Dinheiro em espécie só é reconhecido após ação autenticada e explícita do operador; não pode ser confirmado por webhook.
-- PIX só é reconhecido após confirmação do Asaas; a tela do participante ou operador não pode declarar PIX pago com base apenas em retorno visual do QR Code.
-- O cupom, o lançamento financeiro e a atualização da fila devem ser atômicos para dinheiro; para PIX, a confirmação do pagamento, lançamento financeiro, cupom e eventual sorteio devem compartilhar a transação idempotente já especificada.
-- Cada maquininha lógica é identificada pelo seu próprio usuário autenticado. Não usar identificador de instalação/aparelho físico para a prestação de contas.
-- Todas as operações de caixa, reimpressão, prestação de contas, diferenças e baixas do organizador devem gerar trilha de auditoria.
+- As participações pagas dos eventos também podem ser recebidas por Pix (confirmado pelo provedor) ou dinheiro (confirmado expressamente pelo operador).
+- A venda em dinheiro gera lançamento de caixa/débito vinculado ao evento, prêmio/fila, cupom e usuário operador.
+- A venda em dinheiro não cria cobrança Asaas.
+- O fluxo Pix de eventos continua no domínio financeiro próprio de eventos, com confirmação canônica e idempotência.
+- Eventos gratuitos não criam cobrança, receita ou débito fictício.
 
-### Decisão ainda necessária sobre identificação do funcionário
+### 19.5 Prestação de contas e bloqueio individual por usuário
 
-A regra anterior permitia que um único login de operador fosse compartilhado por várias maquininhas e dispensava o cadastro individual de aparelhos. A nova prestação de contas exige identificar cada maquininha e saber qual funcionário responde pelo dinheiro nela recebido. Portanto, antes de fechar a implementação, é necessário definir se cada funcionário terá login próprio (recomendado para atribuição pessoal) ou se o sistema identificará somente a maquininha, sem atribuição pessoal confiável. O identificador técnico por instalação pode ser criado automaticamente pelo APK, sem exigir cadastro manual do aparelho, mas não identifica por si só o funcionário que está usando a maquininha.
+- Todo recebimento em dinheiro confirmado gera obrigação de repasse à plataforma vinculada ao usuário autenticado.
+- O Administrador Geral visualiza valores recebidos, valores acertados, saldo pendente e histórico por usuário, loja/evento e período.
+- Deve existir ação **Confirmar recebimento do dinheiro** na área do Administrador Geral. A baixa registra valor efetivamente recebido, responsável pela confirmação, data/hora e referência/observação; deve ser transacional, idempotente e auditável.
+- Após a baixa integral das pendências aplicáveis, o usuário é liberado.
+- O bloqueio é sempre do usuário, nunca do aparelho, da loja inteira ou do evento inteiro.
+- No Pix Prêmio, o mesmo usuário da loja pode usar várias maquininhas. Se bloqueado, permanece bloqueado em qualquer aparelho; outros usuários de outras lojas não são afetados.
+- Nos eventos, cada operador possui login próprio. Se um entre quatro operadores de um evento estiver inadimplente, somente ele fica bloqueado; os demais continuam trabalhando. O bloqueio acompanha o usuário em qualquer aparelho e não afeta outros eventos.
+- Não cadastrar nem identificar hardware físico. Toda autorização e prestação de contas usa o usuário autenticado.
+- A API deve recusar novas vendas de usuário bloqueado. Consulta de histórico e acerto da dívida continuam disponíveis.
+- Toda emissão, recebimento, baixa, bloqueio e desbloqueio deve possuir trilha de auditoria.
 
+### 19.6 Fechamento e sorteio independentes da prestação de contas
 
-## 19. Decisão consolidada — usuários por maquininha e modalidades de evento
+- Ao atingir a meta ou ocorrer fechamento manual válido, o grupo é fechado e o sorteio é realizado imediatamente.
+- A regra vale para a fila global Pix Prêmio e para todas as filas dos eventos.
+- A prestação de contas do dinheiro é processo financeiro separado: pendência do operador não adia, cancela nem impede fechamento ou sorteio.
+- Depois do fechamento, o usuário responsável por dinheiro pendente fica bloqueado para novas vendas até o Administrador Geral confirmar o recebimento.
+- Fechamento, apuração, sorteio, registro do resultado e abertura do próximo grupo, quando aplicável, são transacionais, concorrentes com segurança e idempotentes. Uma repetição não pode gerar outro sorteio ou ganhador.
 
-Esta seção registra a decisão mais recente do responsável pelo produto e prevalece sobre qualquer trecho anterior incompatível deste documento.
+### 19.7 Expiração de prêmios em sete dias
 
-### Usuários/maquininhas por evento
+- Todo prêmio não resgatado em **sete dias corridos a partir da confirmação do sorteio** expira automaticamente.
+- A regra abrange Prêmio Pix, Prêmio em Mercadorias e todos os prêmios de todos os eventos independentes.
+- Após o prazo, o prêmio recebe estado terminal **EXPIRADO**; o ganhador perde definitivamente o direito ao resgate.
+- O QR Code e todas as APIs devem recusar saque, pagamento ou entrega/resgate depois da expiração.
+- O valor correspondente fica destinado à plataforma, sem saque posterior pelo ganhador ou lojista.
+- O prazo é controlado pelo servidor, usando o instante oficial do sorteio confirmado. Não depende do relógio do celular ou da maquininha.
+- Resgate e expiração devem ser protegidos contra concorrência: não permitir resgate após expiração nem expirar prêmio cujo resgate tenha sido confirmado dentro do prazo.
+- A expiração é automática, transacional, idempotente e auditável.
+- Preservar o registro do prêmio, ganhador, sorteio e histórico financeiro. “Extinto” significa sem direito de resgate, não exclusão física do banco.
+- A destinação do valor expirado deve ser registrada no ledger/financeiro da plataforma sem duplicidade.
 
-- O Administrador Geral cria o evento e, dentro dele, cadastra quantos usuários operadores/maquininhas forem necessários.
-- Cada maquininha lógica corresponde a um usuário exclusivo, com login e credenciais próprios. Não haverá login compartilhado entre maquininhas.
-- Não será necessário identificar, cadastrar ou rastrear o aparelho físico. O sistema identifica a operação pelo usuário autenticado.
-- Toda emissão de cupom, venda em dinheiro, recebimento Pix e prestação de contas registra o usuário responsável.
-- O painel do Administrador Geral apresenta por usuário/maquininha: quantidade de cupons emitidos, quantidade por modalidade, valor em dinheiro recebido, valor Pix confirmado, total esperado para prestação de contas, valores já entregues e diferenças.
-- Os usuários de um evento não podem operar outro evento sem vínculo e autorização explícitos.
-- O mesmo modelo de usuário/maquininha vale para eventos pagos e gratuitos.
+### 19.8 Regras técnicas transversais
 
-### Modalidades do evento
-
-O evento deverá possuir uma modalidade operacional definida na criação/configuração:
-
-**Evento pago**
-- Permite participações pagas por Pix (Asaas) e dinheiro em espécie.
-- Pix é confirmado pelo Asaas, por webhook e consulta direta usando o mesmo serviço idempotente.
-- Dinheiro é confirmado pelo usuário/maquininha após recebimento físico.
-- A participação paga confirmada em qualquer uma das modalidades gera cupom, QR Code, impressão, lançamento financeiro e entrada na fila de sorteio.
-- Aplica-se a distribuição aprovada de 50% para o prêmio, 25% para o evento/organizador e 25% para a plataforma sobre a arrecadação paga efetivamente reconhecida.
-- O controle de dinheiro físico e prestação de contas por usuário/maquininha permanece separado da distribuição econômica 50/25/25.
-
-**Evento gratuito**
-- Não oferece pagamento por Pix nem em dinheiro; não cria cobrança, checkout, transação, receita, comissão ou saldo financeiro fictício.
-- Mantém o mesmo controle operacional: usuários/maquininhas, emissão de cupons, QR Code, impressão, quantidades, filas, grupos, sorteios, resultados, histórico e auditoria.
-- A emissão gratuita gera cupom elegível conforme as regras da fila, sem depender de confirmação financeira.
-- O prêmio deverá ser obrigatoriamente cadastrado pelo Administrador Geral antes de ativar o evento/prêmio para participação. O cadastro deve permitir indicar a natureza do prêmio (por exemplo: dinheiro, produto/bem físico, serviço ou outro), nome/título, descrição detalhada, valor declarado quando aplicável, quantidade/unidade, imagem opcional e instruções/condições de entrega ou resgate.
-- Para prêmio em dinheiro, cadastrar valor e forma/condição de entrega. Para prêmio físico ou serviço, cadastrar descrição e como será entregue/prestado. A plataforma registra o prêmio; não presume transferência Pix nem cria pagamento automático.
-- Não permitir iniciar sorteio/emitir cupons em evento gratuito sem prêmio válido cadastrado e ativo.
-
-### Cadastro do prêmio em eventos pagos
-
-- O evento pago poderá utilizar prêmio cujo custeio seja formado pela parcela de 50% da arrecadação destinada ao prêmio, conforme regras e divulgação do evento.
-- Também poderá ser cadastrado um prêmio específico, em dinheiro ou não monetário, com descrição, valor declarado quando aplicável e condições de entrega/resgate.
-- O cadastro deverá deixar claro se o prêmio é formado pela arrecadação, pré-cadastrado ou uma combinação explicitamente definida. Não contabilizar o mesmo valor duas vezes.
-- A descrição do prêmio deve estar disponível no painel, na maquininha e na consulta pública do cupom/sorteio, respeitando dados privados.
-
-### Regras de implementação obrigatórias
-
-- O modo pago/gratuito é persistido no evento e validado no servidor; não basta esconder botões na interface.
-- Em evento gratuito, qualquer tentativa de iniciar checkout Pix ou registrar venda em dinheiro deve ser recusada pela API.
-- Em evento pago, o usuário poderá selecionar Pix ou dinheiro; não pode alterar a modalidade depois da confirmação.
-- A emissão do cupom, registro da modalidade e atualização da fila devem ser idempotentes e transacionais.
-- Reimpressão reutiliza o mesmo cupom e QR Code, sem emitir nova participação.
-- Alterar modalidade do evento depois de existirem participações deve exigir regra administrativa explícita, auditoria e proteção contra mudança retroativa. O padrão recomendado é congelar a modalidade depois da primeira participação confirmada.
-- A obrigatoriedade do prêmio cadastrado deve ser validada antes da ativação do prêmio e novamente no servidor nas operações de emissão.
-
+- Usar valores monetários em centavos inteiros.
+- Validar no servidor modalidade do prêmio, forma de pagamento, autorização do usuário, estado do grupo, resgate e expiração.
+- Aplicar transações, constraints, chaves únicas e idempotência a emissão, confirmação, fechamento, sorteio, resgate, expiração e baixa financeira.
+- Preservar auditoria e histórico; não apagar registros financeiros.
+- Não criar Produto A/Produto B, filas por modalidade ou por aparelho, nem identificação física de maquininha.
+- Não criar remendos ou fluxos duplicados: implementar serviços claros e centrais para cada operação.
 
 
 ## 20. Ativação segura do evento
@@ -526,3 +531,7 @@ A plataforma de eventos deve funcionar como aplicação/domínio independente de
 - Antes de considerar esta separação concluída, é obrigatório obter execução verde desse workflow e revisar o SQL gerado/aplicado contra o schema isolado. As execuções observadas até agora falham antes de atribuir runner aos jobs (runner_id 0 e nenhum step registrado); isso impede validar o código e precisa ser resolvido no ambiente do GitHub Actions.
 - Não configurar nem executar migrations em produção nesta etapa. Não fazer merge ou deploy sem autorização expressa.
 - A modalidade paga continua desabilitada operacionalmente até checkout, consulta canônica ao Asaas, webhook idempotente, distribuição financeira e emissão de cupom transacional estarem implementados e testados.
+
+## 23. Diretriz de manutenção deste documento
+
+Este arquivo é o documento único de referência funcional e técnica da plataforma. Novas decisões aprovadas devem ser incorporadas aqui, na seção pertinente, atualizando ou removendo o texto contraditório anterior. Não criar documentos paralelos de regras, auditorias ou decisões. Relatórios de CI podem permanecer como histórico datado, mas não devem ser confundidos com estado atual da implementação. A implementação deve seguir as regras vigentes deste documento.
