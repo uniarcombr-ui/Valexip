@@ -229,6 +229,7 @@ CREATE INDEX "Event_status_startsAt_endsAt_idx" ON "Event"("status", "startsAt",
 CREATE INDEX "Event_createdById_createdAt_idx" ON "Event"("createdById", "createdAt");
 CREATE INDEX "EventPrize_eventId_status_createdAt_idx" ON "EventPrize"("eventId", "status", "createdAt");
 CREATE UNIQUE INDEX "EventQueue_prizeId_key" ON "EventQueue"("prizeId");
+CREATE UNIQUE INDEX "EventQueue_prizeId_eventId_key" ON "EventQueue"("prizeId", "eventId");
 CREATE INDEX "EventQueue_eventId_status_idx" ON "EventQueue"("eventId", "status");
 CREATE UNIQUE INDEX "EventGroup_one_open_per_queue_key" ON "EventGroup"("queueId") WHERE "status" = 'OPEN';
 CREATE INDEX "EventGroup_queueId_status_sequence_idx" ON "EventGroup"("queueId", "status", "sequence");
