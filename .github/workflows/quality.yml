@@ -1,0 +1,141 @@
+name: Meu Vale Pix quality checks
+# Runs application, database and test validation, and packages a downloadable debug APK.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - work/nova-plataforma-beneficios
+      - work/benefits-platform-cleanup
+      - feature/multiplos-grupos-filas-independentes-2026-12
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: meu-vale-pix-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: meuvalepix_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d meuvalepix_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meuvalepix_test?schema=public
+      EVENTS_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/apc_events_test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Audit former product branding
+        run: |
+          if grep -RniE --exclude-dir=.git 'super[[:space:]_-]*sena|super[[:space:]_-]*quina|loteriasupersena|loteriasuperquina' src android-app public scripts docs prisma .env.example README.md package.json package-lock.json Dockerfile; then
+            echo "Former product branding remains in active repository files."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema
+        run: npm run db:validate
+
+      - name: Generate Prisma client
+        run: npm run db:generate
+
+      - name: Validate isolated events Prisma schema
+        run: npx prisma validate --config prisma/events/prisma.config.ts
+
+      - name: Generate isolated events Prisma client
+        run: npx prisma generate --config prisma/events/prisma.config.ts
+
+      - name: Check TypeScript
+        run: npm run typecheck
+
+      - name: Run unit and route tests
+        run: npm test
+
+      - name: Check lint
+        run: npm run lint
+
+      - name: Create isolated events test database
+        env:
+          PGPASSWORD: postgres
+        run: createdb -h localhost -U postgres apc_events_test
+
+      - name: Apply migrations to a clean PostgreSQL database
+        run: npm run db:deploy
+
+      - name: Apply isolated events migrations to a clean PostgreSQL schema
+        run: npx prisma migrate deploy --config prisma/events/prisma.config.ts
+
+      - name: Run PostgreSQL integration tests
+        run: npm run test:postgres
+        env:
+          RUN_POSTGRES_INTEGRATION: "1"
+          EVENTS_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/apc_events_test
+
+      - name: Build production application
+        run: npm run build
+
+  android-compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK packages
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build installable debug APK
+        working-directory: android-app
+        run: gradle :app:assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: meu-vale-pix-debug-apk
+          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

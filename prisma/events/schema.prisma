@@ -1,0 +1,337 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/events-prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EventUserRole {
+  ADMIN
+  OPERATOR
+}
+
+enum EventAccountStatus {
+  ACTIVE
+  BLOCKED
+}
+
+enum EventMode {
+  PAID
+  FREE
+}
+
+enum EventPrizeFundingSource {
+  REVENUE_POOL
+  REGISTERED
+}
+
+enum EventStatus {
+  ACTIVE
+  PAUSED
+  CLOSED
+  ARCHIVED
+}
+
+enum EventParticipationMode {
+  PAID_ONLY
+  FREE_ONLY
+  PAID_AND_FREE
+}
+
+enum EventQueueStatus {
+  ACTIVE
+  PAUSED
+  CLOSED
+  ARCHIVED
+}
+
+enum EventGroupStatus {
+  OPEN
+  DRAWN
+  CLOSED
+}
+
+enum EventCouponOrigin {
+  PAID
+  FREE
+}
+
+enum EventCouponStatus {
+  PENDING_PAYMENT
+  ELIGIBLE
+  WINNER
+  REDEEMED
+  CANCELLED
+  REFUNDED
+}
+
+enum EventPaymentStatus {
+  PENDING
+  CONFIRMED
+  EXPIRED
+  CANCELLED
+  FAILED
+}
+
+enum EventDrawTrigger {
+  AUTOMATIC
+  MANUAL
+}
+
+model EventUser {
+  id                String             @id @default(cuid())
+  username          String             @unique
+  fullName          String?
+  passwordHash      String
+  role              EventUserRole
+  status            EventAccountStatus @default(ACTIVE)
+  mustChangePassword Boolean           @default(false)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  sessions          EventSession[]
+  createdEvents     Event[]            @relation("EventCreator")
+  operatedEvents    EventOperator[]
+  issuedCoupons     EventCoupon[]       @relation("EventCouponIssuer")
+  initiatedPayments EventPayment[]      @relation("EventPaymentIssuer")
+  drawResults       EventDrawResult[]   @relation("EventDrawActor")
+  auditEvents       EventAuditEvent[]   @relation("EventAuditActor")
+
+  @@index([role, status])
+}
+
+model EventSession {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      EventUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+model EventLoginAttemptBucket {
+  keyHash         String   @id
+  attempts        Int      @default(0)
+  windowStartedAt DateTime @default(now())
+  blockedUntil    DateTime?
+  updatedAt       DateTime @updatedAt
+
+  @@index([blockedUntil])
+  @@index([windowStartedAt])
+}
+
+model EventAuditEvent {
+  id         String     @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime   @default(now())
+  actor      EventUser? @relation("EventAuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model Event {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  startsAt    DateTime?
+  endsAt      DateTime?
+  status      EventStatus   @default(PAUSED)
+  mode        EventMode     @default(FREE)
+  createdById String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  createdBy   EventUser     @relation("EventCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  operators   EventOperator[]
+  prizes      EventPrize[]
+  queues      EventQueue[]
+  coupons     EventCoupon[]
+
+  @@index([status, startsAt, endsAt])
+  @@index([createdById, createdAt])
+}
+
+model EventOperator {
+  id        String    @id @default(cuid())
+  eventId   String
+  userId    String
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  event     Event     @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  user      EventUser @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([eventId, userId])
+  @@index([userId, active])
+  @@index([eventId, active])
+}
+
+model EventPrize {
+  id                     String                  @id @default(cuid())
+  eventId                String
+  name                   String
+  description            String?
+  imageUrl               String?
+  prizeType              String
+  fundingSource          EventPrizeFundingSource @default(REGISTERED)
+  declaredValueCents     Int?
+  redemptionInstructions String?
+  status                 EventStatus             @default(ACTIVE)
+  participationMode      EventParticipationMode  @default(PAID_ONLY)
+  paidPriceCents         Int?
+  targetGroupSize        Int                     @default(250)
+  winnersPerGroup        Int                     @default(1)
+  ruleVersion            Int                     @default(1)
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  event                  Event                   @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  queue                  EventQueue?
+  coupons                EventCoupon[]
+
+  @@unique([id, eventId])
+  @@index([eventId, status, createdAt])
+}
+
+model EventQueue {
+  id                 String                 @id @default(cuid())
+  eventId            String
+  prizeId            String                 @unique
+  status             EventQueueStatus       @default(ACTIVE)
+  participationMode  EventParticipationMode
+  paidPriceCents     Int?
+  targetGroupSize    Int
+  winnersPerGroup    Int
+  ruleVersion        Int                    @default(1)
+  nextGroupSequence  Int                    @default(1)
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  event              Event                  @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  prize              EventPrize             @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
+  groups             EventGroup[]
+  coupons            EventCoupon[]
+  payments           EventPayment[]
+
+  @@unique([id, eventId, prizeId])
+  @@index([eventId, status])
+}
+
+model EventGroup {
+  id                String                 @id @default(cuid())
+  queueId           String
+  sequence          Int
+  status            EventGroupStatus       @default(OPEN)
+  targetGroupSize   Int
+  winnersPerGroup   Int
+  participationMode EventParticipationMode
+  paidPriceCents    Int?
+  ruleVersion       Int
+  ruleSnapshot      Json
+  eligibleCount     Int                    @default(0)
+  openedAt          DateTime               @default(now())
+  closedAt          DateTime?
+  queue             EventQueue             @relation(fields: [queueId], references: [id], onDelete: Restrict)
+  coupons           EventCoupon[]
+  drawResult        EventDrawResult?
+
+  @@unique([queueId, sequence])
+  @@unique([id, queueId])
+  @@index([queueId, status, sequence])
+}
+
+model EventCoupon {
+  id               String            @id @default(cuid())
+  eventId          String
+  prizeId          String
+  queueId          String
+  groupId          String
+  issuedByUserId   String
+  publicCode       String            @unique
+  idempotencyKey   String            @unique
+  origin           EventCouponOrigin
+  status           EventCouponStatus @default(PENDING_PAYMENT)
+  paidPriceCents   Int?
+  paymentReference String?           @unique
+  eventPaymentId   String?           @unique
+  createdAt        DateTime          @default(now())
+  eligibleAt       DateTime?
+  event            Event             @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  prize            EventPrize        @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
+  queue            EventQueue        @relation(fields: [queueId, eventId, prizeId], references: [id, eventId, prizeId], onDelete: Restrict)
+  group            EventGroup        @relation(fields: [groupId, queueId], references: [id, queueId], onDelete: Restrict)
+  issuedBy         EventUser         @relation("EventCouponIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
+  eventPayment     EventPayment?     @relation(fields: [eventPaymentId], references: [id], onDelete: Restrict)
+
+  @@index([eventId, createdAt])
+  @@index([prizeId, createdAt])
+  @@index([queueId, groupId, status])
+  @@index([issuedByUserId, createdAt])
+}
+
+model EventPayment {
+  id                String             @id @default(cuid())
+  eventId           String
+  prizeId           String
+  queueId           String
+  issuedByUserId    String
+  amountCents       Int
+  idempotencyKey    String             @unique
+  externalReference String             @unique
+  provider          String             @default("ASAAS")
+  providerPaymentId String?            @unique
+  providerQrCodeId  String?            @unique
+  providerStatus    String?
+  pixCopyPaste      String?
+  pixQrCodeBase64   String?
+  status            EventPaymentStatus @default(PENDING)
+  expiresAt         DateTime?
+  confirmedAt       DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  queue             EventQueue         @relation(fields: [queueId, eventId, prizeId], references: [id, eventId, prizeId], onDelete: Restrict)
+  issuedBy          EventUser          @relation("EventPaymentIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
+  coupon            EventCoupon?
+  distribution      EventPaymentDistribution?
+
+  @@index([eventId, status, createdAt])
+  @@index([queueId, status, createdAt])
+  @@index([issuedByUserId, createdAt])
+  @@index([status, updatedAt])
+}
+
+model EventPaymentDistribution {
+  id                  String       @id @default(cuid())
+  paymentId           String       @unique
+  amountCents         Int
+  prizeShareCents     Int
+  organizerShareCents Int
+  platformShareCents  Int
+  algorithmVersion    Int          @default(1)
+  createdAt           DateTime     @default(now())
+  payment             EventPayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+}
+
+model EventDrawResult {
+  id              String          @id @default(cuid())
+  groupId         String          @unique
+  eligibleCount   Int
+  prizeValueCents Int?
+  trigger         EventDrawTrigger @default(AUTOMATIC)
+  winners         Json
+  drawnAt         DateTime        @default(now())
+  actorId         String?
+  group           EventGroup      @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  actor           EventUser?      @relation("EventDrawActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([actorId, drawnAt])
+}

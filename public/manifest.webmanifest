@@ -1,0 +1,18 @@
+{
+  "name": "Meu Vale Pix — Plataforma de Benefícios",
+  "short_name": "Meu Vale Pix",
+  "description": "Plataforma de cupons promocionais com QR Code para estabelecimentos comerciais.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#062B72",
+  "theme_color": "#062B72",
+  "icons": [
+    {
+      "src": "/images/brand/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
