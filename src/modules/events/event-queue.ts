@@ -267,7 +267,7 @@ async function issueEligibleCoupon(input: {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
   } catch (error) {
     if (error instanceof Error && error.message === "EVENT_GROUP_COUNTER_DIVERGENCE") {
-      await eventsPrisma.auditEvent.create({
+      await eventsPrisma.eventAuditEvent.create({
         data: {
           actorId: input.issuedByUserId,
           action: "EVENT_GROUP_COUNTER_DIVERGENCE",
@@ -326,7 +326,7 @@ export async function closeEventQueueGroupManually(input: {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
   } catch (error) {
     if (error instanceof Error && error.message === "EVENT_GROUP_COUNTER_DIVERGENCE") {
-      await eventsPrisma.auditEvent.create({
+      await eventsPrisma.eventAuditEvent.create({
         data: {
           actorId: input.actorId,
           action: "EVENT_GROUP_COUNTER_DIVERGENCE",
