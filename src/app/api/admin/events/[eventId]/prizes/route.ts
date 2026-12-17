@@ -104,7 +104,6 @@ export async function POST(request: NextRequest, context: Context) {
           winnersPerGroup: parsed.data.winnersPerGroup,
           queue: {
             create: {
-              eventId,
               status: event.status === "PAUSED" ? "PAUSED" : "ACTIVE",
               participationMode: parsed.data.participationMode,
               paidPriceCents: parsed.data.paidPriceCents ?? null,
