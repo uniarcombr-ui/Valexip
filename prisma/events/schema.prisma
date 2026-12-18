@@ -175,6 +175,7 @@ model EventOccurrence {
   createdById String?
   openedAt    DateTime?
   closedAt    DateTime?
+  preparationKey String?  @unique
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   event       Event       @relation(fields: [eventId], references: [id], onDelete: Restrict)

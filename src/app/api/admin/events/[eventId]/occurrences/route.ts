@@ -35,6 +35,9 @@ export async function POST(request: NextRequest, context: Context) {
   if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
   if (user.role !== "ADMIN" || user.mustChangePassword) return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
 
+  const preparationKey = request.headers.get("idempotency-key")?.trim();
+  if (!preparationKey || preparationKey.length < 16 || preparationKey.length > 200) return NextResponse.json({ error: "Chave de preparação inválida." }, { status: 400, headers });
+
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = schema.safeParse(body);
@@ -46,6 +49,11 @@ export async function POST(request: NextRequest, context: Context) {
       await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
       const event = await tx.event.findUnique({ where: { id: eventId }, include: { prizes: { orderBy: { createdAt: "asc" } } } });
       if (!event) throw new Error("EVENT_NOT_FOUND");
+      const replay = await tx.eventOccurrence.findUnique({ where: { preparationKey }, include: { prizes: { orderBy: { createdAt: "asc" }, include: { queue: true } } } });
+      if (replay) {
+        if (replay.eventId !== eventId) throw new Error("EVENT_OCCURRENCE_IDEMPOTENCY_CONFLICT");
+        return { occurrence: replay, prizes: replay.prizes.map((snapshot) => ({ snapshot, queue: snapshot.queue })), previousOccurrenceId: null, replayed: true };
+      }
 
       const current = await tx.eventOccurrence.findMany({
         where: { eventId, status: { in: ["ACTIVE", "PAUSED"] } },
@@ -100,7 +108,7 @@ export async function POST(request: NextRequest, context: Context) {
       const description = parsed.data.description === undefined ? event.description : parsed.data.description;
       const occurrence = await tx.eventOccurrence.create({
         data: {
-          eventId, name, description, startsAt, endsAt, mode: event.mode, status: "PAUSED", createdById: user.id,
+          eventId, name, description, startsAt, endsAt, mode: event.mode, status: "PAUSED", createdById: user.id, preparationKey,
         },
       });
 
@@ -165,13 +173,14 @@ export async function POST(request: NextRequest, context: Context) {
           },
         },
       });
-      return { occurrence, prizes: createdPrizes, previousOccurrenceId: previous?.id ?? null };
+      return { occurrence, prizes: createdPrizes, previousOccurrenceId: previous?.id ?? null, replayed: false };
     }, { isolationLevel: "Serializable", maxWait: 15000, timeout: 30000 });
 
-    return NextResponse.json({ ...result, message: "Nova ocasião preparada e pausada. Ative o evento quando estiver pronto para iniciar." }, { status: 201, headers });
+    return NextResponse.json({ ...result, message: "Nova ocasião preparada e pausada. Ative a ocasião quando estiver pronto para iniciar." }, { status: result.replayed ? 200 : 201, headers });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     if (code === "EVENT_NOT_FOUND") return NextResponse.json({ error: "Evento não encontrado." }, { status: 404, headers });
+    if (code === "EVENT_OCCURRENCE_IDEMPOTENCY_CONFLICT") return NextResponse.json({ error: "A chave de preparação já foi usada em outro cadastro de evento." }, { status: 409, headers });
     if (code === "EVENT_MULTIPLE_CURRENT_OCCURRENCES") return NextResponse.json({ error: "Há mais de uma ocasião operacional. Corrija a situação antes de preparar outra." }, { status: 409, headers });
     if (code === "EVENT_OCCURRENCE_PENDING_PAYMENTS") return NextResponse.json({ error: "Existem pagamentos pendentes na ocasião atual. Resolva-os antes de preparar a próxima." }, { status: 409, headers });
     if (code === "EVENT_OCCURRENCE_OPEN_GROUPS") return NextResponse.json({ error: "Existe grupo aberto com participações válidas. Finalize o grupo antes de preparar a próxima ocasião." }, { status: 409, headers });

@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   eventFindUnique: vi.fn(),
   occurrenceFindMany: vi.fn(),
+  occurrenceFindUnique: vi.fn(),
   paymentCount: vi.fn(),
   groupCount: vi.fn(),
   groupUpdateMany: vi.fn(),
@@ -53,7 +54,7 @@ function makeTx() {
   return {
     $queryRaw: mocks.queryRaw,
     event: { findUnique: mocks.eventFindUnique, update: mocks.eventUpdate },
-    eventOccurrence: { findMany: mocks.occurrenceFindMany, update: mocks.occurrenceUpdate, create: mocks.occurrenceCreate },
+    eventOccurrence: { findMany: mocks.occurrenceFindMany, findUnique: mocks.occurrenceFindUnique, update: mocks.occurrenceUpdate, create: mocks.occurrenceCreate },
     eventPayment: { count: mocks.paymentCount },
     eventGroup: { count: mocks.groupCount, updateMany: mocks.groupUpdateMany },
     eventQueue: { updateMany: mocks.queueUpdateMany, create: mocks.queueCreate },
@@ -69,6 +70,7 @@ function request(body: unknown, origin = "https://app.example.test") {
       "content-type": "application/json",
       host: "app.example.test",
       origin,
+      "idempotency-key": "prepare-occurrence-request-0001",
       cookie: "events-session=valid",
     },
     body: JSON.stringify(body),
@@ -97,6 +99,7 @@ describe("POST /api/admin/events/[eventId]/occurrences", () => {
       prizes,
     });
     mocks.occurrenceFindMany.mockResolvedValue([previousOccurrence]);
+    mocks.occurrenceFindUnique.mockResolvedValue(null);
     mocks.paymentCount.mockResolvedValue(0);
     mocks.groupCount.mockResolvedValue(0);
     mocks.groupUpdateMany.mockResolvedValue({ count: 0 });
@@ -117,7 +120,7 @@ describe("POST /api/admin/events/[eventId]/occurrences", () => {
     });
     expect(response.status).toBe(201);
     expect(mocks.occurrenceCreate).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ eventId, name: "Next edition", status: "PAUSED" }),
+      data: expect.objectContaining({ eventId, name: "Next edition", status: "PAUSED", preparationKey: "prepare-occurrence-request-0001" }),
     }));
     expect(mocks.occurrencePrizeCreate).toHaveBeenCalledTimes(3);
     expect(mocks.queueCreate).toHaveBeenCalledTimes(3);
@@ -142,6 +145,22 @@ describe("POST /api/admin/events/[eventId]/occurrences", () => {
     }));
   });
 
+  it("replays a preparation request without closing or creating another occurrence", async () => {
+    const existing = { id: "occurrence-already-prepared", eventId, status: "PAUSED", prizes: [{ id: "snapshot-existing", queue: { id: "queue-existing" } }] };
+    mocks.occurrenceFindUnique.mockResolvedValueOnce(existing);
+    const response = await POST(request({ name: "Next edition" }), { params: Promise.resolve({ eventId }) });
+    expect(response.status).toBe(200);
+    expect(mocks.occurrenceCreate).not.toHaveBeenCalled();
+    expect(mocks.occurrenceUpdate).not.toHaveBeenCalled();
+    expect(mocks.queueUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects an idempotency key already assigned to another event", async () => {
+    mocks.occurrenceFindUnique.mockResolvedValueOnce({ id: "occurrence-other-event", eventId: "another-event", prizes: [] });
+    const response = await POST(request({}), { params: Promise.resolve({ eventId }) });
+    expect(response.status).toBe(409);
+    expect(mocks.occurrenceCreate).not.toHaveBeenCalled();
+  });
   it("blocks preparation when the previous occurrence has pending payments without creating a new occurrence", async () => {
     mocks.paymentCount.mockResolvedValue(1);
     const response = await POST(request({}), { params: Promise.resolve({ eventId }) });
