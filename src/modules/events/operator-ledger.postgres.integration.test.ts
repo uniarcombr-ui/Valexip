@@ -29,14 +29,6 @@ suite("PostgreSQL event operator cash ledger", () => {
     await eventsPrisma.eventUser.create({
       data: { id: adminId, username: adminId, passwordHash: "integration-test", role: "ADMIN" },
     });
-    await eventsPrisma.eventOperatorLedgerEntry.create({
-      data: {
-        userId: operatorId,
-        entryType: "CASH_RECEIPT_DEBT",
-        amountCents: 10000,
-        idempotencyKey: `ledger-debt-${suffix}`,
-      },
-    });
   });
 
   afterAll(async () => {
@@ -46,6 +38,7 @@ suite("PostgreSQL event operator cash ledger", () => {
   });
 
   it("keeps the operator blocked after a partial settlement and releases only at zero balance", async () => {
+    await eventsPrisma.eventOperatorLedgerEntry.create({ data: { userId: operatorId, entryType: "CASH_RECEIPT_DEBT", amountCents: 10000, idempotencyKey: `ledger-debt-partial-${suffix}` } });
     const partial = await confirmOperatorCashSettlement({
       userId: operatorId,
       confirmedByUserId: adminId,
@@ -67,6 +60,7 @@ suite("PostgreSQL event operator cash ledger", () => {
   });
 
   it("replays a settlement idempotently without creating another ledger entry", async () => {
+    await eventsPrisma.eventOperatorLedgerEntry.create({ data: { userId: operatorId, entryType: "CASH_RECEIPT_DEBT", amountCents: 10000, idempotencyKey: `ledger-debt-replay-${suffix}` } });
     const key = `ledger-settlement-replay-${suffix}`;
     const first = await confirmOperatorCashSettlement({
       userId: operatorId,
@@ -86,6 +80,7 @@ suite("PostgreSQL event operator cash ledger", () => {
   });
 
   it("rejects settlement above the outstanding balance", async () => {
+    await eventsPrisma.eventOperatorLedgerEntry.create({ data: { userId: operatorId, entryType: "CASH_RECEIPT_DEBT", amountCents: 10000, idempotencyKey: `ledger-debt-over-${suffix}` } });
     await expect(confirmOperatorCashSettlement({
       userId: operatorId,
       confirmedByUserId: adminId,
