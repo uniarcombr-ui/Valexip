@@ -187,7 +187,7 @@ export function AdminEventManager() {
     setError(""); setNotice(""); setSaving(true);
     try {
       await send(`/api/admin/events/${selectedEvent.id}/prizes/${selectedPrize.id}`, "PATCH", prizePayload(editPrize));
-      setNotice("Prêmio atualizado. As novas regras serão aplicadas somente ao próximo grupo."); await load();
+      setNotice("Cadastro padrão do prêmio atualizado. A alteração será usada nas próximas ocasiões; a ocasião atual e seu histórico não foram modificados."); await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao atualizar prêmio."); }
     finally { setSaving(false); }
   }
@@ -304,7 +304,7 @@ export function AdminEventManager() {
                     <p>Fila: {selectedPrize.queue?.status ?? "não configurada"} · Grupo mais recente: {selectedPrize.queue?.groups[0]?.sequence ?? "ainda não aberto"} · Cupons elegíveis no grupo: {selectedPrize.queue?.groups[0]?.eligibleCount ?? 0} / {selectedPrize.queue?.groups[0]?.targetGroupSize ?? selectedPrize.targetGroupSize}</p>
                     {selectedPrize.queue?.groups[0]?.status === "OPEN" ? <button type="button" disabled={saving} onClick={() => void closePrizeGroupManually()}>Fechar grupo e sortear agora</button> : null}
                     <form onSubmit={submitEditPrize}>
-                      <h3>Editar prêmio e regras da fila</h3>
+                      <h3>Editar cadastro padrão do prêmio</h3>
                       <label>Nome<input required value={editPrize.name} onChange={(e) => setEditPrize({ ...editPrize, name: e.target.value })} /></label>
                       <label>Descrição<textarea value={editPrize.description} onChange={(e) => setEditPrize({ ...editPrize, description: e.target.value })} /></label>
                       <label>URL da imagem<input type="url" value={editPrize.imageUrl} onChange={(e) => setEditPrize({ ...editPrize, imageUrl: e.target.value })} /></label>
@@ -316,11 +316,11 @@ export function AdminEventManager() {
                       {selectedEvent.mode === "PAID" ? <label>Modalidade<select value={editPrize.participationMode} onChange={(e) => setEditPrize({ ...editPrize, participationMode: e.target.value as PrizeForm["participationMode"] })}><option value="PAID_ONLY">Somente paga</option><option value="FREE_ONLY">Somente gratuita</option><option value="PAID_AND_FREE">Paga e gratuita</option></select></label> : <p>Evento gratuito: modalidade exclusivamente gratuita, sem pagamentos.</p>}
                       {editPrize.participationMode !== "FREE_ONLY" ? <label>Valor da participação paga (R$)<input required inputMode="decimal" value={editPrize.paidPrice} onChange={(e) => setEditPrize({ ...editPrize, paidPrice: e.target.value })} /></label> : null}
                       <div className="admin-round-list">
-                        <label>Tamanho-alvo do próximo grupo<input required type="number" min="1" max="100000" value={editPrize.targetGroupSize} onChange={(e) => setEditPrize({ ...editPrize, targetGroupSize: e.target.value })} /></label>
+                        <label>Tamanho-alvo padrão do grupo<input required type="number" min="1" max="100000" value={editPrize.targetGroupSize} onChange={(e) => setEditPrize({ ...editPrize, targetGroupSize: e.target.value })} /></label>
                         <label>Ganhadores por grupo<input required type="number" min="1" max="100000" value={editPrize.winnersPerGroup} onChange={(e) => setEditPrize({ ...editPrize, winnersPerGroup: e.target.value })} /></label>
                       </div>
-                      <p>As mudanças de preço, modalidade, tamanho e ganhadores serão aplicadas ao próximo grupo. O grupo aberto mantém as regras originais.</p>
-                      <button type="submit" disabled={saving || selectedPrize.status === "CLOSED" || selectedPrize.status === "ARCHIVED"}>Salvar prêmio e regras</button>
+                      <p>Estas alterações atualizam somente o cadastro reutilizável e serão copiadas para novas ocasiões. A configuração e a fila da ocasião atual permanecem inalteradas.</p>
+                      <button type="submit" disabled={saving || selectedPrize.status === "CLOSED" || selectedPrize.status === "ARCHIVED"}>Salvar modelo para próximas ocasiões</button>
                     </form>
                   </>
                 ) : null}
