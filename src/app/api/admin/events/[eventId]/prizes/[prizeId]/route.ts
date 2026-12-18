@@ -59,11 +59,14 @@ export async function PATCH(request: NextRequest, context: Context) {
         include: { event: { select: { status: true, mode: true } } },
       });
       if (!previous) return null;
-      const currentOccurrence = await tx.eventOccurrence.findFirst({
+      const currentOccurrences = await tx.eventOccurrence.findMany({
         where: { eventId, status: { in: ["ACTIVE", "PAUSED"] } },
         orderBy: { createdAt: "desc" },
+        take: 2,
         select: { id: true },
       });
+      if (currentOccurrences.length > 1) throw new Error("EVENT_MULTIPLE_CURRENT_OCCURRENCES");
+      const currentOccurrence = currentOccurrences[0] ?? null;
       if (currentOccurrence) {
         await tx.$queryRaw`SELECT "id" FROM "EventQueue" WHERE "eventId" = ${eventId} AND "prizeId" = ${prizeId} AND "occurrenceId" = ${currentOccurrence.id} FOR UPDATE`;
       }
@@ -119,6 +122,7 @@ export async function PATCH(request: NextRequest, context: Context) {
       });
 
       if (currentOccurrence && currentQueue) {
+        if (!currentQueue.occurrencePrizeId) throw new Error("EVENT_QUEUE_OCCURRENCE_SNAPSHOT_MISSING");
         const nextQueueStatus = previous.event.status === "ARCHIVED" ? "ARCHIVED"
           : previous.event.status === "CLOSED" ? "CLOSED"
           : parsed.data.status === "CLOSED" ? "CLOSED"
@@ -126,7 +130,7 @@ export async function PATCH(request: NextRequest, context: Context) {
           : parsed.data.status === "PAUSED" || previous.event.status === "PAUSED" ? "PAUSED"
           : parsed.data.status === "ACTIVE" ? "ACTIVE" : currentQueue.status;
         await tx.eventOccurrencePrize.update({
-          where: { id: currentQueue.occurrencePrizeId! },
+          where: { id: currentQueue.occurrencePrizeId },
           data: {
             name: updated.name,
             description: updated.description,
@@ -181,6 +185,8 @@ export async function PATCH(request: NextRequest, context: Context) {
     return NextResponse.json({ prize }, { headers });
   } catch (error) {
     if (error instanceof Error && error.message === "EVENT_PRIZE_FINALIZED") return NextResponse.json({ error: "Prêmio encerrado ou arquivado não pode ser reativado ou alterado." }, { status: 409, headers });
+    if (error instanceof Error && error.message === "EVENT_MULTIPLE_CURRENT_OCCURRENCES") return NextResponse.json({ error: "Há mais de uma ocasião operacional. Corrija a situação antes de editar o prêmio." }, { status: 409, headers });
+    if (error instanceof Error && error.message === "EVENT_QUEUE_OCCURRENCE_SNAPSHOT_MISSING") return NextResponse.json({ error: "A fila atual não possui snapshot da ocasião. Corrija a integridade antes de editar o prêmio." }, { status: 409, headers });
     if (error instanceof Error && error.message === "EVENT_PRIZE_WINNERS_INVALID") return NextResponse.json({ error: "A quantidade de ganhadores não pode superar o tamanho do grupo." }, { status: 400, headers });
     if (error instanceof Error && error.message === "EVENT_PRIZE_PRICE_REQUIRED") return NextResponse.json({ error: "Informe o valor para modalidade paga." }, { status: 400, headers });
     if (error instanceof Error && error.message === "EVENT_PRIZE_FREE_PRICE_INVALID") return NextResponse.json({ error: "Prêmio exclusivamente gratuito não deve ter preço de participação." }, { status: 400, headers });
