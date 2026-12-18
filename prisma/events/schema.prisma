@@ -98,6 +98,8 @@ model EventUser {
   initiatedPayments EventPayment[]      @relation("EventPaymentIssuer")
   drawResults       EventDrawResult[]   @relation("EventDrawActor")
   auditEvents       EventAuditEvent[]   @relation("EventAuditActor")
+  operatorLedgerEntries EventOperatorLedgerEntry[] @relation("OperatorLedgerOwner")
+  confirmedLedgerEntries EventOperatorLedgerEntry[] @relation("OperatorLedgerConfirmer")
 
   @@index([role, status])
 }
@@ -157,6 +159,7 @@ model Event {
   queues      EventQueue[]
   coupons     EventCoupon[]
   occurrences EventOccurrence[]
+  operatorLedgerEntries EventOperatorLedgerEntry[]
 
   @@index([status, startsAt, endsAt])
   @@index([createdById, createdAt])
@@ -185,6 +188,7 @@ model EventOccurrence {
   queues      EventQueue[]
   coupons     EventCoupon[]
   payments    EventPayment[]
+  operatorLedgerEntries EventOperatorLedgerEntry[]
 
   @@unique([id, eventId])
   @@index([eventId, status, createdAt])
@@ -337,6 +341,7 @@ model EventCoupon {
   group            EventGroup        @relation(fields: [groupId, queueId], references: [id, queueId], onDelete: Restrict)
   issuedBy         EventUser         @relation("EventCouponIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
   eventPayment     EventPayment?     @relation(fields: [eventPaymentId], references: [id], onDelete: Restrict)
+  operatorLedgerEntries EventOperatorLedgerEntry[]
 
   @@index([eventId, createdAt])
   @@index([prizeId, createdAt])
@@ -404,4 +409,36 @@ model EventDrawResult {
   actor           EventUser?      @relation("EventDrawActor", fields: [actorId], references: [id], onDelete: Restrict)
 
   @@index([actorId, drawnAt])
+}
+
+
+enum EventOperatorLedgerEntryType {
+  CASH_RECEIPT_DEBT
+  CASH_SETTLEMENT
+}
+
+model EventOperatorLedgerEntry {
+  id                String                       @id @default(cuid())
+  userId            String
+  eventId           String?
+  occurrenceId      String?
+  couponId          String?
+  entryType         EventOperatorLedgerEntryType
+  amountCents       Int
+  idempotencyKey    String                       @unique
+  reference         String?
+  notes             String?
+  confirmedByUserId String?
+  createdAt         DateTime                     @default(now())
+  user              EventUser                    @relation("OperatorLedgerOwner", fields: [userId], references: [id], onDelete: Restrict)
+  event             Event?                       @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  occurrence        EventOccurrence?              @relation(fields: [occurrenceId], references: [id], onDelete: Restrict)
+  coupon            EventCoupon?                  @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  confirmedBy       EventUser?                    @relation("OperatorLedgerConfirmer", fields: [confirmedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([eventId, userId, createdAt])
+  @@index([occurrenceId, createdAt])
+  @@index([couponId])
+  @@index([entryType, createdAt])
 }
