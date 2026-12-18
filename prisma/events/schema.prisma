@@ -17,6 +17,11 @@ enum EventAccountStatus {
   BLOCKED
 }
 
+enum EventUserBlockReason {
+  ADMINISTRATIVE
+  CASH_SETTLEMENT_PENDING
+}
+
 enum EventMode {
   PAID
   FREE
@@ -87,6 +92,7 @@ model EventUser {
   passwordHash      String
   role              EventUserRole
   status            EventAccountStatus @default(ACTIVE)
+  blockReason       EventUserBlockReason?
   mustChangePassword Boolean           @default(false)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
