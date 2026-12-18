@@ -80,6 +80,14 @@ enum EventPaymentStatus {
   FAILED
 }
 
+enum EventOperatorCashRemittanceStatus {
+  PENDING
+  PROCESSING
+  CONFIRMED
+  FAILED
+  CANCELLED
+}
+
 enum EventDrawTrigger {
   AUTOMATIC
   MANUAL
@@ -106,6 +114,7 @@ model EventUser {
   auditEvents       EventAuditEvent[]   @relation("EventAuditActor")
   operatorLedgerEntries EventOperatorLedgerEntry[] @relation("OperatorLedgerOwner")
   confirmedLedgerEntries EventOperatorLedgerEntry[] @relation("OperatorLedgerConfirmer")
+  cashRemittances EventOperatorCashRemittance[]
 
   @@index([role, status])
 }
@@ -457,4 +466,28 @@ model EventOperatorLedgerEntry {
   @@index([occurrenceId, createdAt])
   @@index([couponId])
   @@index([entryType, createdAt])
+}
+
+
+model EventOperatorCashRemittance {
+  id                String                              @id @default(cuid())
+  userId            String
+  amountCents       Int
+  status            EventOperatorCashRemittanceStatus   @default(PENDING)
+  idempotencyKey    String                              @unique
+  externalReference String                              @unique
+  provider          String                              @default("ASAAS")
+  providerPaymentId String?                             @unique
+  providerQrCodeId  String?                             @unique
+  providerStatus    String?
+  pixCopyPaste      String?
+  pixQrCodeBase64   String?
+  requestedAt       DateTime                            @default(now())
+  confirmedAt       DateTime?
+  createdAt         DateTime                            @default(now())
+  updatedAt         DateTime                            @updatedAt
+  user              EventUser                           @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status, createdAt])
+  @@index([status, updatedAt])
 }
