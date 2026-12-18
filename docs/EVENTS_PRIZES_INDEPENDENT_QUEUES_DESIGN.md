@@ -535,3 +535,55 @@ A plataforma de eventos deve funcionar como aplicação/domínio independente de
 ## 23. Diretriz de manutenção deste documento
 
 Este arquivo é o documento único de referência funcional e técnica da plataforma. Novas decisões aprovadas devem ser incorporadas aqui, na seção pertinente, atualizando ou removendo o texto contraditório anterior. Não criar documentos paralelos de regras, auditorias ou decisões. Relatórios de CI podem permanecer como histórico datado, mas não devem ser confundidos com estado atual da implementação. A implementação deve seguir as regras vigentes deste documento.
+
+## 24. Reutilização de cadastros de eventos e ocasiões independentes
+
+Esta seção registra a regra mais recente para o ciclo de vida dos eventos e prevalece sobre trechos anteriores incompatíveis, especialmente qualquer regra que obrigue criar outro evento depois de encerrá-lo.
+
+### 24.1 Cadastro reutilizável
+
+- O cadastro principal do evento representa um modelo reutilizável, não uma única festa/ocasião.
+- Exemplo: o cadastro "Aniversário do José" pode ser usado hoje e novamente em outra data, alterando nome, descrição, datas, prêmios, valores, regras e demais configurações permitidas.
+- O Administrador Geral pode iniciar uma nova ocasião a partir do mesmo cadastro, sem precisar cadastrar outro evento.
+- O encerramento de uma ocasião não encerra definitivamente nem arquiva o cadastro reutilizável.
+- O cadastro e os usuários operadores vinculados permanecem disponíveis para reutilização.
+- Os usuários operadores permanecem ativos, salvo bloqueio administrativo ou financeiro individual. Reutilizar o evento nunca apaga pendências financeiras, desbloqueia usuário inadimplente ou redefine credenciais/sessões.
+
+### 24.2 Cada realização é uma ocasião operacional independente
+
+- Separar tecnicamente o cadastro reutilizável do evento de cada realização/ocasião. A implementação deverá introduzir uma entidade própria de ocasião (por exemplo, EventOccurrence), vinculada ao cadastro principal.
+- Prêmios, configurações financeiras daquela realização, filas, grupos, cupons, pagamentos, sorteios, resgates, expirações, fechamentos e movimentações operacionais pertencem à ocasião, não diretamente ao cadastro reutilizável.
+- Cada ocasião possui estado, período, configuração e histórico próprios.
+- Ao iniciar uma nova ocasião, sua operação começa vazia: sem cupons, participações, grupos, resultados, pagamentos ou movimentações herdadas da ocasião anterior.
+- A nova ocasião pode copiar como configuração inicial os prêmios e parâmetros escolhidos pelo Administrador Geral, mas essa cópia é apenas configuração nova; não copia cupons, grupos, pagamentos, ganhadores, resultados, resgates ou saldos da ocasião anterior.
+- O Administrador Geral pode editar/adicionar/remover prêmios e alterar valores e regras antes de ativar a nova ocasião. As alterações da nova ocasião não modificam retroativamente ocasiões anteriores.
+- A operação anterior permanece isolada para consulta histórica e auditoria. Não somar nem misturar indicadores, filas, grupos, participações ou financeiro entre ocasiões.
+- O painel deve deixar claro qual ocasião está ativa e permitir consultar separadamente as ocasiões anteriores do mesmo cadastro.
+
+### 24.3 Reutilização dos operadores
+
+- Os usuários operadores são contas persistentes, não contas descartáveis de uma ocasião.
+- Os mesmos usuários podem operar várias ocasiões do mesmo cadastro, sem recriação de login ou senha.
+- O vínculo do operador com o cadastro reutilizável deve permitir sua participação nas novas ocasiões, respeitando o estado ACTIVE/BLOCKED da conta e a autorização explícita para o cadastro.
+- Toda emissão e movimentação continua identificando o usuário autenticado e a ocasião correspondente.
+- Pendências e bloqueios financeiros pertencem ao usuário e atravessam ocasiões; nunca são zerados ao iniciar uma nova realização.
+
+### 24.4 Exclusão de cadastro
+
+- O comando Excluir deve fazer o cadastro desaparecer das listagens e telas operacionais comuns. Não apresentar o evento excluído como evento arquivado ou encerrado na lista principal.
+- A exclusão não pode apagar fisicamente cupons, pagamentos, sorteios, resultados, resgates, prestações de contas, auditoria ou outros registros históricos/financeiros que precisem ser preservados.
+- Para cadastros com histórico ou vínculos que impeçam remoção física segura, implementar exclusão lógica com marcador próprio (por exemplo, deletedAt), ocultando o cadastro de todas as listagens e seletores operacionais padrão. O histórico permanece preservado e acessível somente por consulta administrativa/histórica apropriada.
+- Para cadastros sem qualquer operação ou vínculo histórico, a remoção física só poderá ocorrer se todas as relações e constraints permitirem sem deixar registros órfãos.
+- A exclusão deve ser confirmada pelo Administrador Geral, auditada e idempotente. Não oferecer restauração comum que faça o evento reaparecer inadvertidamente.
+- Excluir o cadastro não apaga nem desativa automaticamente as contas globais dos operadores, nem elimina obrigações financeiras já registradas.
+
+### 24.5 Requisitos de implementação e migração
+
+- Refatorar o domínio para que Event represente o cadastro reutilizável e EventOccurrence represente cada ocasião operacional.
+- Migrar de forma consistente as relações atuais de prêmios, filas, grupos, cupons, pagamentos e resultados para a ocasião correspondente, preservando IDs, vínculos, snapshots e histórico existentes.
+- As migrations devem ser aditivas e executadas somente no banco isolado de testes/desenvolvimento nesta etapa; nunca em produção.
+- Todas as APIs, serviços, consultas, permissões, relatórios e testes devem receber/validar a ocasião correta e impedir mistura entre ocasiões.
+- A criação de nova ocasião, ativação, encerramento e exclusão devem ser transacionais, concorrentes com segurança, idempotentes e auditáveis.
+- Não resolver reutilização reabrindo uma ocasião encerrada, zerando contadores ou apagando cupons e resultados anteriores.
+- Não duplicar usuários operadores nem redefinir senhas para cada ocasião.
+- A implementação só será considerada concluída depois de testes que comprovem: reutilização do cadastro; persistência dos mesmos operadores; nova ocasião sem dados operacionais anteriores; isolamento total entre duas ocasiões simultâneas ou sucessivas; preservação de histórico e financeiro; exclusão invisível nas listagens comuns; e ausência de alteração nos dados da ocasião anterior.
