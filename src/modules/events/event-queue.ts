@@ -20,15 +20,15 @@ function drawDistinct<T>(items: T[], count: number): T[] {
 }
 
 type QueueContext = Prisma.EventQueueGetPayload<{
-  include: { event: true; prize: true };
+  include: { event: true; prize: true; occurrence: true; occurrencePrize: true };
 }>;
 
 async function loadQueue(tx: Prisma.TransactionClient, queueId: string): Promise<QueueContext> {
   const queue = await tx.eventQueue.findUnique({
     where: { id: queueId },
-    include: { event: true, prize: true },
+    include: { event: true, prize: true, occurrence: true, occurrencePrize: true },
   });
-  if (!queue || queue.prize.eventId !== queue.eventId) throw new Error("EVENT_QUEUE_NOT_FOUND");
+  if (!queue || queue.prize.eventId !== queue.eventId || !queue.occurrence || !queue.occurrencePrize || queue.occurrence.eventId !== queue.eventId || queue.occurrencePrize.occurrenceId !== queue.occurrenceId) throw new Error("EVENT_QUEUE_NOT_FOUND");
   return queue;
 }
 
@@ -156,8 +156,9 @@ async function issueEligibleCoupon(input: {
   issuedByUserId: string;
   idempotencyKey: string;
   origin: "FREE";
+  occurrenceId: string;
 }) {
-  if (!input.eventId.trim() || !input.prizeId.trim() || !input.issuedByUserId.trim()
+  if (!input.eventId.trim() || !input.occurrenceId.trim() || !input.prizeId.trim() || !input.issuedByUserId.trim()
     || input.idempotencyKey.length < 16 || input.idempotencyKey.length > 200) {
     throw new Error("EVENT_COUPON_INPUT_INVALID");
   }
@@ -179,7 +180,7 @@ async function issueEligibleCoupon(input: {
     }
 
     await tx.$queryRaw`SELECT "id" FROM "EventQueue"
-      WHERE "eventId" = ${input.eventId} AND "prizeId" = ${input.prizeId}
+      WHERE "eventId" = ${input.eventId} AND "occurrenceId" = ${input.occurrenceId} AND "prizeId" = ${input.prizeId}
       FOR UPDATE`;
 
     const queue = await tx.eventQueue.findFirst({
@@ -190,7 +191,7 @@ async function issueEligibleCoupon(input: {
 
     const previous = await tx.eventCoupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
     if (previous) {
-      if (previous.eventId !== input.eventId || previous.prizeId !== input.prizeId
+      if (previous.eventId !== input.eventId || previous.occurrenceId !== input.occurrenceId || previous.prizeId !== input.prizeId
         || previous.issuedByUserId !== input.issuedByUserId || previous.origin !== input.origin) {
         throw new Error("EVENT_COUPON_IDEMPOTENCY_CONFLICT");
       }
@@ -198,10 +199,10 @@ async function issueEligibleCoupon(input: {
     }
 
     const now = new Date();
-    if (queue.event.status !== "ACTIVE" || queue.prize.status !== "ACTIVE" || queue.status !== "ACTIVE") {
+    if (queue.event.status !== "ACTIVE" || queue.occurrence.status !== "ACTIVE" || queue.occurrencePrize.status !== "ACTIVE" || queue.prize.status !== "ACTIVE" || queue.status !== "ACTIVE") {
       throw new Error("EVENT_QUEUE_INACTIVE");
     }
-    if ((queue.event.startsAt && queue.event.startsAt > now) || (queue.event.endsAt && queue.event.endsAt <= now)) {
+    if ((queue.occurrence.startsAt && queue.occurrence.startsAt > now) || (queue.occurrence.endsAt && queue.occurrence.endsAt <= now)) {
       throw new Error("EVENT_OUTSIDE_SCHEDULE");
     }
 
@@ -233,6 +234,7 @@ async function issueEligibleCoupon(input: {
     const coupon = await tx.eventCoupon.create({
       data: {
         eventId: input.eventId,
+        occurrenceId: input.occurrenceId,
         prizeId: input.prizeId,
         queueId: queue.id,
         groupId: group.id,
@@ -284,6 +286,7 @@ async function issueEligibleCoupon(input: {
 
 export function issueFreeEventCoupon(input: {
   eventId: string;
+  occurrenceId: string;
   prizeId: string;
   issuedByUserId: string;
   idempotencyKey: string;
@@ -293,13 +296,14 @@ export function issueFreeEventCoupon(input: {
 
 export async function closeEventQueueGroupManually(input: {
   eventId: string;
+  occurrenceId: string;
   prizeId: string;
   actorId: string;
 }) {
   try {
     return await eventsPrisma.$transaction(async (tx) => {
     const queue = await tx.eventQueue.findFirst({
-      where: { eventId: input.eventId, prizeId: input.prizeId },
+      where: { eventId: input.eventId, occurrenceId: input.occurrenceId, prizeId: input.prizeId },
       select: { id: true },
     });
     if (!queue) throw new Error("EVENT_QUEUE_NOT_FOUND");
@@ -321,7 +325,7 @@ export async function closeEventQueueGroupManually(input: {
         action: "EVENT_GROUP_CLOSED_MANUALLY",
         entityType: "EventGroup",
         entityId: group.id,
-        metadata: { eventId: input.eventId, prizeId: input.prizeId, eligibleCount: draw.eligibleCount },
+        metadata: { eventId: input.eventId, occurrenceId: input.occurrenceId, prizeId: input.prizeId, eligibleCount: draw.eligibleCount },
       },
     });
     return draw;
@@ -333,7 +337,7 @@ export async function closeEventQueueGroupManually(input: {
           actorId: input.actorId,
           action: "EVENT_GROUP_COUNTER_DIVERGENCE",
           entityType: "EventGroup",
-          metadata: { eventId: input.eventId, prizeId: input.prizeId, source: "event-manual-draw" },
+          metadata: { eventId: input.eventId, occurrenceId: input.occurrenceId, prizeId: input.prizeId, source: "event-manual-draw" },
         },
       });
     }
