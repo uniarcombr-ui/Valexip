@@ -108,11 +108,14 @@ export async function POST(request: NextRequest, context: Context) {
       if (event.mode === "FREE" && (parsed.data.participationMode !== "FREE_ONLY" || parsed.data.paidPriceCents != null || parsed.data.fundingSource !== "REGISTERED")) {
         throw new Error("EVENT_FREE_PRIZE_CONFIGURATION_INVALID");
       }
-      const occurrence = await tx.eventOccurrence.findFirst({
+      const currentOccurrences = await tx.eventOccurrence.findMany({
         where: { eventId, status: { in: ["PAUSED", "ACTIVE"] } },
         orderBy: { createdAt: "desc" },
+        take: 2,
         select: { id: true, status: true },
       });
+      if (currentOccurrences.length > 1) throw new Error("EVENT_MULTIPLE_CURRENT_OCCURRENCES");
+      const occurrence = currentOccurrences[0] ?? null;
       if (!occurrence) throw new Error("EVENT_OCCURRENCE_NOT_FOUND");
 
       const created = await tx.eventPrize.create({
@@ -190,6 +193,8 @@ export async function POST(request: NextRequest, context: Context) {
     return NextResponse.json({ prize }, { status: 201, headers });
   } catch (error) {
     if (error instanceof Error && error.message === "EVENT_NOT_FOUND") return NextResponse.json({ error: "Evento não encontrado." }, { status: 404, headers });
+    if (error instanceof Error && error.message === "EVENT_OCCURRENCE_NOT_FOUND") return NextResponse.json({ error: "Prepare uma ocasião antes de cadastrar prêmios." }, { status: 409, headers });
+    if (error instanceof Error && error.message === "EVENT_MULTIPLE_CURRENT_OCCURRENCES") return NextResponse.json({ error: "Há mais de uma ocasião operacional. Corrija a situação antes de cadastrar o prêmio." }, { status: 409, headers });
     if (error instanceof Error && error.message === "EVENT_CLOSED") return NextResponse.json({ error: "Não é possível adicionar prêmios a um evento encerrado ou arquivado." }, { status: 409, headers });
     if (error instanceof Error && error.message === "EVENT_FREE_PRIZE_CONFIGURATION_INVALID") return NextResponse.json({ error: "Evento gratuito exige participação gratuita, prêmio previamente cadastrado e nenhuma cobrança." }, { status: 400, headers });
     return NextResponse.json({ error: "Não foi possível cadastrar o prêmio e sua fila." }, { status: 500, headers });
