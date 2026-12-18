@@ -23,6 +23,7 @@ suite("PostgreSQL independent event queues", () => {
   const secondOperatorId = `it-event-operator-2-${suffix}`;
   let eventId = "";
   let occurrenceId = "";
+  const occurrenceIds: string[] = [];
   const prizeIds: string[] = [];
   const queueIds: string[] = [];
 
@@ -97,6 +98,7 @@ suite("PostgreSQL independent event queues", () => {
     eventId = event.id;
     const occurrence = await eventsPrisma.eventOccurrence.create({ data: { eventId, name: event.name, mode: "FREE", status: "ACTIVE", createdById: adminId } });
     occurrenceId = occurrence.id;
+    occurrenceIds.push(occurrence.id);
     await eventsPrisma.eventOperator.createMany({ data: [{ eventId, userId: operatorId }, { eventId, userId: secondOperatorId }] });
   });
 
@@ -107,10 +109,10 @@ suite("PostgreSQL independent event queues", () => {
       if (groups.length) await eventsPrisma.eventDrawResult.deleteMany({ where: { groupId: { in: groups.map((group) => group.id) } } });
       await eventsPrisma.eventGroup.deleteMany({ where: { queueId: { in: queueIds } } });
       await eventsPrisma.eventQueue.deleteMany({ where: { id: { in: queueIds } } });
-      await eventsPrisma.eventOccurrencePrize.deleteMany({ where: { occurrenceId } });
+      await eventsPrisma.eventOccurrencePrize.deleteMany({ where: { occurrenceId: { in: occurrenceIds } } });
       await eventsPrisma.eventPrize.deleteMany({ where: { id: { in: prizeIds } } });
       await eventsPrisma.eventOperator.deleteMany({ where: { eventId } });
-      await eventsPrisma.eventOccurrence.deleteMany({ where: { id: occurrenceId } });
+      await eventsPrisma.eventOccurrence.deleteMany({ where: { id: { in: occurrenceIds } } });
       await eventsPrisma.event.deleteMany({ where: { id: eventId } });
     }
     // Remove only test-owned audit records before deleting disposable actor users.
