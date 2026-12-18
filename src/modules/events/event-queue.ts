@@ -248,6 +248,7 @@ async function issueEligibleCoupon(input: {
       data: {
         eventId: input.eventId,
         occurrenceId: input.occurrenceId,
+        occurrencePrizeId: queue.occurrencePrizeId,
         prizeId: input.prizeId,
         queueId: queue.id,
         groupId: group.id,
