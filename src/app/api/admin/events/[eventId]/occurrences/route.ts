@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { eventsPrisma } from "@/lib/events/prisma";
@@ -43,6 +44,9 @@ export async function POST(request: NextRequest, context: Context) {
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Dados da nova ocasião inválidos." }, { status: 400, headers });
   const { eventId } = await context.params;
+  const preparationPayloadHash = createHash("sha256")
+    .update(JSON.stringify({ ...parsed.data, ...(parsed.data.prizeIds ? { prizeIds: [...parsed.data.prizeIds].sort() } : {}) }))
+    .digest("hex");
 
   try {
     const result = await eventsPrisma.$transaction(async (tx) => {
@@ -51,7 +55,9 @@ export async function POST(request: NextRequest, context: Context) {
       if (!event) throw new Error("EVENT_NOT_FOUND");
       const replay = await tx.eventOccurrence.findUnique({ where: { preparationKey }, include: { prizes: { orderBy: { createdAt: "asc" }, include: { queue: true } } } });
       if (replay) {
-        if (replay.eventId !== eventId) throw new Error("EVENT_OCCURRENCE_IDEMPOTENCY_CONFLICT");
+        if (replay.eventId !== eventId || !replay.preparationPayloadHash || replay.preparationPayloadHash !== preparationPayloadHash) {
+          throw new Error("EVENT_OCCURRENCE_IDEMPOTENCY_CONFLICT");
+        }
         return { occurrence: replay, prizes: replay.prizes.map((snapshot) => ({ snapshot, queue: snapshot.queue })), previousOccurrenceId: null, replayed: true };
       }
 
@@ -108,7 +114,7 @@ export async function POST(request: NextRequest, context: Context) {
       const description = parsed.data.description === undefined ? event.description : parsed.data.description;
       const occurrence = await tx.eventOccurrence.create({
         data: {
-          eventId, name, description, startsAt, endsAt, mode: event.mode, status: "PAUSED", createdById: user.id, preparationKey,
+          eventId, name, description, startsAt, endsAt, mode: event.mode, status: "PAUSED", createdById: user.id, preparationKey, preparationPayloadHash,
         },
       });
 
@@ -174,7 +180,7 @@ export async function POST(request: NextRequest, context: Context) {
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     if (code === "EVENT_NOT_FOUND") return NextResponse.json({ error: "Evento não encontrado." }, { status: 404, headers });
-    if (code === "EVENT_OCCURRENCE_IDEMPOTENCY_CONFLICT") return NextResponse.json({ error: "A chave de preparação já foi usada em outro cadastro de evento." }, { status: 409, headers });
+    if (code === "EVENT_OCCURRENCE_IDEMPOTENCY_CONFLICT") return NextResponse.json({ error: "A chave de preparação já foi usada com outro evento ou com dados diferentes. Gere uma nova chave para uma nova preparação." }, { status: 409, headers });
     if (code === "EVENT_MULTIPLE_CURRENT_OCCURRENCES") return NextResponse.json({ error: "Há mais de uma ocasião operacional. Corrija a situação antes de preparar outra." }, { status: 409, headers });
     if (code === "EVENT_OCCURRENCE_PENDING_PAYMENTS") return NextResponse.json({ error: "Existem pagamentos pendentes na ocasião atual. Resolva-os antes de preparar a próxima." }, { status: 409, headers });
     if (code === "EVENT_OCCURRENCE_OPEN_GROUPS") return NextResponse.json({ error: "Existe grupo aberto com participações válidas. Finalize o grupo antes de preparar a próxima ocasião." }, { status: 409, headers });
