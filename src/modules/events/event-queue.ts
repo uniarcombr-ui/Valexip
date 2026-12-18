@@ -204,7 +204,7 @@ async function issueEligibleCoupon(input: {
     }
 
     const now = new Date();
-    if (queue.occurrence.status !== "ACTIVE" || queue.occurrencePrize.status !== "ACTIVE" || queue.prize.status !== "ACTIVE" || queue.status !== "ACTIVE") {
+    if (queue.occurrence.status !== "ACTIVE" || queue.occurrencePrize.status !== "ACTIVE" || queue.status !== "ACTIVE") {
       throw new Error("EVENT_QUEUE_INACTIVE");
     }
     if ((queue.occurrence.startsAt && queue.occurrence.startsAt > now) || (queue.occurrence.endsAt && queue.occurrence.endsAt <= now)) {

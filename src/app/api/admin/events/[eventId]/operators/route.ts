@@ -59,9 +59,8 @@ export async function POST(request: NextRequest, context: Context) {
     const passwordHash = await hashEventPassword(parsed.data.password);
     const operator = await eventsPrisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
-      const event = await tx.event.findUnique({ where: { id: eventId }, select: { id: true, status: true } });
+      const event = await tx.event.findUnique({ where: { id: eventId }, select: { id: true } });
       if (!event) throw new Error("EVENT_NOT_FOUND");
-      if (event.status === "CLOSED" || event.status === "ARCHIVED") throw new Error("EVENT_CLOSED");
       const user = await tx.eventUser.create({
         data: {
           username: parsed.data.username.toLowerCase(),
@@ -91,7 +90,6 @@ export async function POST(request: NextRequest, context: Context) {
     return NextResponse.json({ operator }, { status: 201, headers });
   } catch (error) {
     if (error instanceof Error && error.message === "EVENT_NOT_FOUND") return NextResponse.json({ error: "Evento não encontrado." }, { status: 404, headers });
-    if (error instanceof Error && error.message === "EVENT_CLOSED") return NextResponse.json({ error: "Não é possível cadastrar maquininhas em evento encerrado ou arquivado." }, { status: 409, headers });
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       return NextResponse.json({ error: "Esse login já está em uso. Escolha outro." }, { status: 409, headers });
     }

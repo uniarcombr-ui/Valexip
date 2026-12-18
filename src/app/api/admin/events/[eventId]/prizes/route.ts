@@ -102,9 +102,8 @@ export async function POST(request: NextRequest, context: Context) {
   try {
     const prize = await eventsPrisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
-      const event = await tx.event.findUnique({ where: { id: eventId }, select: { id: true, status: true, mode: true } });
+      const event = await tx.event.findUnique({ where: { id: eventId }, select: { id: true, mode: true } });
       if (!event) throw new Error("EVENT_NOT_FOUND");
-      if (event.status === "CLOSED" || event.status === "ARCHIVED") throw new Error("EVENT_CLOSED");
       if (event.mode === "FREE" && (parsed.data.participationMode !== "FREE_ONLY" || parsed.data.paidPriceCents != null || parsed.data.fundingSource !== "REGISTERED")) {
         throw new Error("EVENT_FREE_PRIZE_CONFIGURATION_INVALID");
       }
@@ -134,7 +133,7 @@ export async function POST(request: NextRequest, context: Context) {
           winnersPerGroup: parsed.data.winnersPerGroup,
           queues: {
             create: {
-              status: event.status === "PAUSED" ? "PAUSED" : "ACTIVE",
+              status: occurrence.status === "PAUSED" ? "PAUSED" : "ACTIVE",
               participationMode: parsed.data.participationMode,
               paidPriceCents: parsed.data.paidPriceCents ?? null,
               targetGroupSize: parsed.data.targetGroupSize,
@@ -195,7 +194,6 @@ export async function POST(request: NextRequest, context: Context) {
     if (error instanceof Error && error.message === "EVENT_NOT_FOUND") return NextResponse.json({ error: "Evento não encontrado." }, { status: 404, headers });
     if (error instanceof Error && error.message === "EVENT_OCCURRENCE_NOT_FOUND") return NextResponse.json({ error: "Prepare uma ocasião antes de cadastrar prêmios." }, { status: 409, headers });
     if (error instanceof Error && error.message === "EVENT_MULTIPLE_CURRENT_OCCURRENCES") return NextResponse.json({ error: "Há mais de uma ocasião operacional. Corrija a situação antes de cadastrar o prêmio." }, { status: 409, headers });
-    if (error instanceof Error && error.message === "EVENT_CLOSED") return NextResponse.json({ error: "Não é possível adicionar prêmios a um evento encerrado ou arquivado." }, { status: 409, headers });
     if (error instanceof Error && error.message === "EVENT_FREE_PRIZE_CONFIGURATION_INVALID") return NextResponse.json({ error: "Evento gratuito exige participação gratuita, prêmio previamente cadastrado e nenhuma cobrança." }, { status: 400, headers });
     return NextResponse.json({ error: "Não foi possível cadastrar o prêmio e sua fila." }, { status: 500, headers });
   }

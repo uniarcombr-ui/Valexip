@@ -46,7 +46,6 @@ export async function POST(request: NextRequest, context: Context) {
       await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
       const event = await tx.event.findUnique({ where: { id: eventId }, include: { prizes: { orderBy: { createdAt: "asc" } } } });
       if (!event) throw new Error("EVENT_NOT_FOUND");
-      if (event.status === "CLOSED" || event.status === "ARCHIVED") throw new Error("EVENT_TEMPLATE_FINALIZED");
 
       const current = await tx.eventOccurrence.findMany({
         where: { eventId, status: { in: ["ACTIVE", "PAUSED"] } },
@@ -146,7 +145,7 @@ export async function POST(request: NextRequest, context: Context) {
       await tx.event.update({
         where: { id: eventId },
         data: {
-          name, description, startsAt, endsAt, status: "PAUSED",
+          name, description, startsAt, endsAt,
         },
       });
       await tx.eventAuditEvent.create({
@@ -173,7 +172,6 @@ export async function POST(request: NextRequest, context: Context) {
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     if (code === "EVENT_NOT_FOUND") return NextResponse.json({ error: "Evento não encontrado." }, { status: 404, headers });
-    if (code === "EVENT_TEMPLATE_FINALIZED") return NextResponse.json({ error: "Evento encerrado ou arquivado não pode ser reutilizado." }, { status: 409, headers });
     if (code === "EVENT_MULTIPLE_CURRENT_OCCURRENCES") return NextResponse.json({ error: "Há mais de uma ocasião operacional. Corrija a situação antes de preparar outra." }, { status: 409, headers });
     if (code === "EVENT_OCCURRENCE_PENDING_PAYMENTS") return NextResponse.json({ error: "Existem pagamentos pendentes na ocasião atual. Resolva-os antes de preparar a próxima." }, { status: 409, headers });
     if (code === "EVENT_OCCURRENCE_OPEN_GROUPS") return NextResponse.json({ error: "Existe grupo aberto com participações válidas. Finalize o grupo antes de preparar a próxima ocasião." }, { status: 409, headers });

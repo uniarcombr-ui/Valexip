@@ -104,7 +104,7 @@ suite("PostgreSQL independent event queues", () => {
       data: { id: secondOperatorId, username: secondOperatorId, passwordHash: "integration-test", role: "OPERATOR" },
     });
     const event = await eventsPrisma.event.create({
-      data: { name: `Event queue integration ${suffix}`, createdById: adminId, status: "ACTIVE" },
+      data: { name: `Event queue integration ${suffix}`, createdById: adminId, status: "PAUSED", mode: "PAID" },
     });
     eventId = event.id;
     const occurrence = await eventsPrisma.eventOccurrence.create({ data: { eventId, name: event.name, mode: "FREE", status: "ACTIVE", createdById: adminId } });
