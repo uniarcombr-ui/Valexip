@@ -204,7 +204,10 @@ export function AdminEventManager() {
     if (!window.confirm("Confirma o fechamento e o sorteio de todas as participações válidas deste grupo?")) return;
     setError(""); setNotice(""); setSaving(true);
     try {
-      const outcome = await send(`/api/admin/events/${selectedEvent.id}/prizes/${selectedPrize.id}/close`, "POST", {});
+      if (!selectedOccurrence) throw new Error("Nenhuma ocasião operacional está selecionada.");
+      const outcome = await send(`/api/admin/events/${selectedEvent.id}/prizes/${selectedPrize.id}/close`, "POST", {
+        occurrenceId: selectedOccurrence.id,
+      });
       setNotice(`Grupo apurado manualmente. Participações válidas: ${outcome.group.eligibleCount}. Ganhadores: ${outcome.winners.map((winner: { code: string }) => winner.code).join(", ")}.`);
       await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao finalizar grupo."); }
