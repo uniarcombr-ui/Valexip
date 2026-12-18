@@ -431,8 +431,11 @@ O Pix Prêmio aceita duas formas de pagamento para a participação:
 
 - Todo recebimento em dinheiro confirmado gera obrigação de repasse à plataforma vinculada ao usuário autenticado.
 - O Administrador Geral visualiza valores recebidos, valores acertados, saldo pendente e histórico por usuário, loja/evento e período.
-- Deve existir ação **Confirmar recebimento do dinheiro** na área do Administrador Geral. A baixa registra valor efetivamente recebido, responsável pela confirmação, data/hora e referência/observação; deve ser transacional, idempotente e auditável.
-- Após a baixa integral das pendências aplicáveis, o usuário é liberado.
+- Ao fechar o grupo, o sistema apura a obrigação integral daquele operador e gera uma única cobrança pelo valor total, com opção de pagamento via Pix e QR Code. A cobrança não admite pagamento parcial nem parcelamento.
+- Na área do Administrador Geral existe ação **Confirmar recebimento integral em dinheiro**. A confirmação registra o valor total da cobrança, responsável, data/hora e referência/observação; deve ser transacional, idempotente e auditável.
+- Não existe baixa parcial. A quitação só é aceita quando o valor informado corresponde exatamente ao saldo integral pendente.
+- Se o operador entregar apenas parte do valor, o Administrador Geral pode registrar esse recebimento parcial em lançamento informativo separado. Esse lançamento não reduz a dívida, não quita a cobrança e não libera o operador; o saldo oficial permanece integralmente pendente.
+- O usuário só é liberado após confirmação canônica do pagamento Pix integral ou confirmação administrativa do recebimento integral em dinheiro.
 - O bloqueio é sempre do usuário, nunca do aparelho, da loja inteira ou do evento inteiro.
 - No Pix Prêmio, o mesmo usuário da loja pode usar várias maquininhas. Se bloqueado, permanece bloqueado em qualquer aparelho; outros usuários de outras lojas não são afetados.
 - Nos eventos, cada operador possui login próprio. Se um entre quatro operadores de um evento estiver inadimplente, somente ele fica bloqueado; os demais continuam trabalhando. O bloqueio acompanha o usuário em qualquer aparelho e não afeta outros eventos.
@@ -445,7 +448,7 @@ O Pix Prêmio aceita duas formas de pagamento para a participação:
 - Ao atingir a meta ou ocorrer fechamento manual válido, o grupo é fechado e o sorteio é realizado imediatamente.
 - A regra vale para a fila global Pix Prêmio e para todas as filas dos eventos.
 - A prestação de contas do dinheiro é processo financeiro separado: pendência do operador não adia, cancela nem impede fechamento ou sorteio.
-- Depois do fechamento, o usuário responsável por dinheiro pendente fica bloqueado para novas vendas até o Administrador Geral confirmar o recebimento.
+- Depois do fechamento, o usuário responsável por dinheiro pendente fica bloqueado para novas vendas até a cobrança integral ser quitada por Pix ou o Administrador Geral confirmar o recebimento integral em dinheiro. O fechamento e o sorteio nunca aguardam a prestação de contas.
 - Fechamento, apuração, sorteio, registro do resultado e abertura do próximo grupo, quando aplicável, são transacionais, concorrentes com segurança e idempotentes. Uma repetição não pode gerar outro sorteio ou ganhador.
 
 ### 19.7 Expiração de prêmios em sete dias
