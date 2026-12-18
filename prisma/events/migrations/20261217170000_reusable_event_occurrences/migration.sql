@@ -91,6 +91,7 @@ ALTER TABLE "EventQueue"
   REFERENCES "EventOccurrencePrize"("id", "occurrenceId") ON DELETE RESTRICT ON UPDATE CASCADE;
 CREATE INDEX "EventQueue_occurrenceId_status_idx" ON "EventQueue"("occurrenceId", "status");
 CREATE UNIQUE INDEX "EventQueue_occurrencePrizeId_key" ON "EventQueue"("occurrencePrizeId");
+CREATE UNIQUE INDEX "EventQueue_occurrencePrizeId_occurrenceId_key" ON "EventQueue"("occurrencePrizeId", "occurrenceId");
 
 ALTER TABLE "EventCoupon" ADD COLUMN "occurrenceId" TEXT;
 UPDATE "EventCoupon" c SET "occurrenceId" = 'occ_' || c."eventId";

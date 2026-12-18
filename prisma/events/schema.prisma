@@ -283,6 +283,7 @@ model EventQueue {
 
   @@unique([id, eventId, prizeId])
   @@unique([prizeId, eventId])
+  @@unique([occurrencePrizeId, occurrenceId])
   @@index([eventId, status])
 }
 
