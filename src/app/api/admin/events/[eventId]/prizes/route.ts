@@ -62,7 +62,27 @@ export async function GET(request: NextRequest, context: Context) {
   const { eventId } = await context.params;
   const event = await eventsPrisma.event.findUnique({
     where: { id: eventId },
-    include: { prizes: { orderBy: { createdAt: "asc" }, include: { queue: { include: { groups: { orderBy: { sequence: "desc" }, take: 10 } } } } } },
+    include: {
+      prizes: {
+        orderBy: { createdAt: "asc" },
+        include: {
+          queue: { include: { groups: { orderBy: { sequence: "desc" }, take: 10 } } },
+          occurrenceCopies: {
+            orderBy: { createdAt: "desc" },
+            include: { queue: { include: { groups: { orderBy: { sequence: "desc" }, take: 10 } } } },
+          },
+        },
+      },
+      occurrences: {
+        orderBy: { createdAt: "desc" },
+        include: {
+          prizes: {
+            orderBy: { createdAt: "asc" },
+            include: { queue: { include: { groups: { orderBy: { sequence: "desc" }, take: 10 } } } },
+          },
+        },
+      },
+    },
   });
   if (!event) return NextResponse.json({ error: "Evento não encontrado." }, { status: 404, headers });
   return NextResponse.json({ prizes: event.prizes }, { headers });
