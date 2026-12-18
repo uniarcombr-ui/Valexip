@@ -85,7 +85,10 @@ export async function POST(request: NextRequest, context: Context) {
       const selected = parsed.data.prizeIds
         ? event.prizes.filter((prize) => parsed.data.prizeIds!.includes(prize.id))
         : event.prizes.filter((prize) => prize.status === "ACTIVE");
-      if (parsed.data.prizeIds && selected.length !== new Set(parsed.data.prizeIds).size) {
+      if (parsed.data.prizeIds && (
+        selected.length !== new Set(parsed.data.prizeIds).size
+        || selected.some((prize) => prize.status !== "ACTIVE")
+      )) {
         throw new Error("EVENT_SELECTED_PRIZES_INVALID");
       }
       if (selected.length === 0) throw new Error("EVENT_OCCURRENCE_REQUIRES_PRIZE");
@@ -173,7 +176,7 @@ export async function POST(request: NextRequest, context: Context) {
     if (code === "EVENT_MULTIPLE_CURRENT_OCCURRENCES") return NextResponse.json({ error: "Há mais de uma ocasião operacional. Corrija a situação antes de preparar outra." }, { status: 409, headers });
     if (code === "EVENT_OCCURRENCE_PENDING_PAYMENTS") return NextResponse.json({ error: "Existem pagamentos pendentes na ocasião atual. Resolva-os antes de preparar a próxima." }, { status: 409, headers });
     if (code === "EVENT_OCCURRENCE_OPEN_GROUPS") return NextResponse.json({ error: "Existe grupo aberto com participações válidas. Finalize o grupo antes de preparar a próxima ocasião." }, { status: 409, headers });
-    if (code === "EVENT_SELECTED_PRIZES_INVALID") return NextResponse.json({ error: "A seleção contém prêmio inexistente ou repetido." }, { status: 400, headers });
+    if (code === "EVENT_SELECTED_PRIZES_INVALID") return NextResponse.json({ error: "A seleção contém prêmio inexistente, repetido ou inativo. Ative os prêmios desejados no cadastro antes de preparar a ocasião." }, { status: 400, headers });
     if (code === "EVENT_OCCURRENCE_REQUIRES_PRIZE") return NextResponse.json({ error: "Selecione pelo menos um prêmio ativo para a nova ocasião." }, { status: 400, headers });
     if (code === "EVENT_DATE_RANGE_INVALID") return NextResponse.json({ error: "A data final deve ser posterior à data inicial." }, { status: 400, headers });
     return NextResponse.json({ error: "Não foi possível preparar a nova ocasião." }, { status: 500, headers });
