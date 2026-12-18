@@ -10,9 +10,14 @@ type Prize = {
   targetGroupSize: number; winnersPerGroup: number; ruleVersion: number;
   queue: { id: string; status: string; groups: { id: string; sequence: number; status: string; eligibleCount: number; targetGroupSize: number }[] } | null;
 };
+type OccurrenceItem = {
+  id: string; name: string; startsAt: string | null; endsAt: string | null;
+  status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED";
+  prizes: { id: string; name: string; status: string; queue: { id: string; status: string; groups: { id: string; sequence: number; status: string; eligibleCount: number; targetGroupSize: number }[] } | null }[];
+};
 type EventItem = {
   id: string; name: string; description: string | null; startsAt: string | null; endsAt: string | null;
-  status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED"; mode: "PAID" | "FREE"; operators: Operator[]; prizes: Prize[];
+  status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED"; mode: "PAID" | "FREE"; operators: Operator[]; prizes: Prize[]; occurrences: OccurrenceItem[];
 };
 type EventForm = { name: string; description: string; startsAt: string; endsAt: string; mode: "PAID" | "FREE" };
 type PrizeForm = {
@@ -70,6 +75,7 @@ export function AdminEventManager() {
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   const selectedEvent = useMemo(() => events.find((event) => event.id === selectedEventId) ?? null, [events, selectedEventId]);
+  const selectedOccurrence = useMemo(() => selectedEvent?.occurrences.find((occurrence) => occurrence.status === "ACTIVE" || occurrence.status === "PAUSED") ?? selectedEvent?.occurrences[0] ?? null, [selectedEvent]);
   const selectedPrize = useMemo(() => selectedEvent?.prizes.find((prize) => prize.id === selectedPrizeId) ?? null, [selectedEvent, selectedPrizeId]);
 
   useEffect(() => {
@@ -131,7 +137,6 @@ export function AdminEventManager() {
         name: editEvent.name, description: editEvent.description || null,
         startsAt: editEvent.startsAt ? new Date(editEvent.startsAt).toISOString() : null,
         endsAt: editEvent.endsAt ? new Date(editEvent.endsAt).toISOString() : null,
-        status: selectedEvent.status,
       });
       setNotice("Dados do evento atualizados.");
       await load();
@@ -139,13 +144,14 @@ export function AdminEventManager() {
     finally { setSaving(false); }
   }
 
-  async function changeEventStatus(status: EventItem["status"]) {
-    if (!selectedEvent) return;
+  async function changeOccurrenceStatus(status: OccurrenceItem["status"]) {
+    if (!selectedEvent || !selectedOccurrence) return;
+    if ((status === "CLOSED" || status === "ARCHIVED") && !window.confirm("Confirma a alteração do estado desta ocasião? O histórico e os registros financeiros serão preservados.")) return;
     setError(""); setNotice(""); setSaving(true);
     try {
-      await send(`/api/admin/events/${selectedEvent.id}`, "PATCH", { status });
-      setNotice("Status do evento atualizado."); await load();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao alterar status."); }
+      await send(`/api/admin/events/${selectedEvent.id}/occurrences/${selectedOccurrence.id}`, "PATCH", { status });
+      setNotice("Estado operacional da ocasião atualizado."); await load();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao alterar o estado da ocasião."); }
     finally { setSaving(false); }
   }
 
@@ -228,7 +234,7 @@ export function AdminEventManager() {
         <>
           <label>Evento selecionado
             <select value={selectedEventId} onChange={(e) => setSelectedEventId(e.target.value)}>
-              {events.map((event) => <option key={event.id} value={event.id}>{event.name} — {event.status}</option>)}
+              {events.map((event) => <option key={event.id} value={event.id}>{event.name}</option>)}
             </select>
           </label>
           {selectedEvent ? (
@@ -241,14 +247,23 @@ export function AdminEventManager() {
                   <label>Início<input type="datetime-local" value={editEvent.startsAt} onChange={(e) => setEditEvent({ ...editEvent, startsAt: e.target.value })} /></label>
                   <label>Fim<input type="datetime-local" value={editEvent.endsAt} onChange={(e) => setEditEvent({ ...editEvent, endsAt: e.target.value })} /></label>
                 </div>
-                <button type="submit" disabled={saving || selectedEvent.status === "CLOSED" || selectedEvent.status === "ARCHIVED"}>Salvar alterações</button>
-                <div className="round-actions">
-                  <button type="button" disabled={saving || selectedEvent.status === "CLOSED" || selectedEvent.status === "ARCHIVED"} onClick={() => void changeEventStatus("PAUSED")}>Pausar</button>
-                  <button type="button" disabled={saving || selectedEvent.status !== "PAUSED"} onClick={() => void changeEventStatus("ACTIVE")}>Reativar</button>
-                  <button type="button" disabled={saving || selectedEvent.status === "CLOSED" || selectedEvent.status === "ARCHIVED"} onClick={() => void changeEventStatus("CLOSED")}>Encerrar</button>
-                  <button type="button" disabled={saving || selectedEvent.status === "ARCHIVED"} onClick={() => void changeEventStatus("ARCHIVED")}>Arquivar</button>
-                </div>
+                <button type="submit" disabled={saving}>Salvar cadastro-base</button>
               </form>
+
+              <div className="admin-round-create">
+                <h3>Controle da ocasião</h3>
+                {selectedOccurrence ? (
+                  <>
+                    <p><strong>{selectedOccurrence.name}</strong> — estado: {selectedOccurrence.status}</p>
+                    <div className="round-actions">
+                      {selectedOccurrence.status === "PAUSED" ? <button type="button" disabled={saving} onClick={() => void changeOccurrenceStatus("ACTIVE")}>Ativar ocasião</button> : null}
+                      {selectedOccurrence.status === "ACTIVE" ? <button type="button" disabled={saving} onClick={() => void changeOccurrenceStatus("PAUSED")}>Pausar ocasião</button> : null}
+                      {selectedOccurrence.status === "ACTIVE" || selectedOccurrence.status === "PAUSED" ? <button type="button" disabled={saving} onClick={() => void changeOccurrenceStatus("CLOSED")}>Encerrar ocasião</button> : null}
+                      {selectedOccurrence.status === "CLOSED" ? <button type="button" disabled={saving} onClick={() => void changeOccurrenceStatus("ARCHIVED")}>Arquivar histórico da ocasião</button> : null}
+                    </div>
+                  </>
+                ) : <p>Nenhuma ocasião foi preparada para este cadastro.</p>}
+              </div>
 
               <div className="admin-round-create">
                 <h3>Maquininhas / usuários deste evento</h3>
@@ -268,7 +283,7 @@ export function AdminEventManager() {
                   <label>Nome/identificação da maquininha<input required minLength={3} maxLength={120} value={operatorForm.fullName} onChange={(e) => setOperatorForm({ ...operatorForm, fullName: e.target.value })} /></label>
                   <label>Login exclusivo<input required minLength={3} maxLength={24} autoComplete="off" value={operatorForm.username} onChange={(e) => setOperatorForm({ ...operatorForm, username: e.target.value })} /></label>
                   <label>Senha inicial<input required type="password" minLength={6} maxLength={1024} autoComplete="new-password" value={operatorForm.password} onChange={(e) => setOperatorForm({ ...operatorForm, password: e.target.value })} /></label>
-                  <button type="submit" disabled={saving || selectedEvent.status === "CLOSED" || selectedEvent.status === "ARCHIVED"}>Cadastrar maquininha</button>
+                  <button type="submit" disabled={saving}>Cadastrar maquininha</button>
                 </form>
               </div>
 
@@ -286,7 +301,7 @@ export function AdminEventManager() {
                   <label>Tamanho-alvo do grupo<input required type="number" min="1" max="100000" value={createPrize.targetGroupSize} onChange={(e) => setCreatePrize({ ...createPrize, targetGroupSize: e.target.value })} /></label>
                   <label>Quantidade de ganhadores<input required type="number" min="1" max="100000" value={createPrize.winnersPerGroup} onChange={(e) => setCreatePrize({ ...createPrize, winnersPerGroup: e.target.value })} /></label>
                 </div>
-                <button type="submit" disabled={saving || selectedEvent.status === "CLOSED" || selectedEvent.status === "ARCHIVED"}>Cadastrar prêmio e fila</button>
+                <button type="submit" disabled={saving}>Cadastrar prêmio e fila</button>
               </form>
 
               <div className="admin-round-create">
