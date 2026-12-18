@@ -101,19 +101,11 @@ export async function POST(request: NextRequest, context: Context) {
 
   try {
     const prize = await eventsPrisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
       const event = await tx.event.findUnique({ where: { id: eventId }, select: { id: true, mode: true } });
       if (!event) throw new Error("EVENT_NOT_FOUND");
-      const currentOccurrences = await tx.eventOccurrence.findMany({
-        where: { eventId, status: { in: ["PAUSED", "ACTIVE"] } },
-        orderBy: { createdAt: "desc" },
-        take: 2,
-        select: { id: true, status: true, mode: true },
-      });
-      if (currentOccurrences.length > 1) throw new Error("EVENT_MULTIPLE_CURRENT_OCCURRENCES");
-      const occurrence = currentOccurrences[0] ?? null;
-      if (!occurrence) throw new Error("EVENT_OCCURRENCE_NOT_FOUND");
-
+      if (event.mode === "FREE" && (parsed.data.participationMode !== "FREE_ONLY" || parsed.data.paidPriceCents != null || parsed.data.fundingSource !== "REGISTERED")) {
+        throw new Error("EVENT_FREE_PRIZE_CONFIGURATION_INVALID");
+      }
       const created = await tx.eventPrize.create({
         data: {
           eventId,
@@ -130,67 +122,21 @@ export async function POST(request: NextRequest, context: Context) {
           winnersPerGroup: parsed.data.winnersPerGroup,
         },
       });
-      if (occurrence.mode === "FREE" && (created.participationMode !== "FREE_ONLY" || created.paidPriceCents != null || created.fundingSource !== "REGISTERED")) {
-        throw new Error("EVENT_FREE_PRIZE_CONFIGURATION_INVALID");
-      }
-      const occurrencePrize = await tx.eventOccurrencePrize.create({
-        data: {
-          occurrenceId: occurrence.id,
-          sourcePrizeId: created.id,
-          name: created.name,
-          description: created.description,
-          imageUrl: created.imageUrl,
-          prizeType: created.prizeType,
-          fundingSource: created.fundingSource,
-          declaredValueCents: created.declaredValueCents,
-          redemptionInstructions: created.redemptionInstructions,
-          status: created.status,
-          participationMode: created.participationMode,
-          paidPriceCents: created.paidPriceCents,
-          targetGroupSize: created.targetGroupSize,
-          winnersPerGroup: created.winnersPerGroup,
-          ruleVersion: created.ruleVersion,
-        },
-      });
-      const linkedQueue = await tx.eventQueue.create({
-        data: {
-          eventId,
-          prizeId: created.id,
-          occurrenceId: occurrence.id,
-          occurrencePrizeId: occurrencePrize.id,
-          status: occurrence.status === "PAUSED" ? "PAUSED" : "ACTIVE",
-          participationMode: occurrencePrize.participationMode,
-          paidPriceCents: occurrencePrize.paidPriceCents,
-          targetGroupSize: occurrencePrize.targetGroupSize,
-          winnersPerGroup: occurrencePrize.winnersPerGroup,
-          ruleVersion: occurrencePrize.ruleVersion,
-        },
-        include: { groups: true },
-      });
       await tx.eventAuditEvent.create({
         data: {
           actorId: auth.user.id,
-          action: "EVENT_PRIZE_CREATED",
+          action: "EVENT_PRIZE_TEMPLATE_CREATED",
           entityType: "EventPrize",
           entityId: created.id,
-          metadata: {
-            eventId,
-            participationMode: created.participationMode,
-            paidPriceCents: created.paidPriceCents,
-            targetGroupSize: created.targetGroupSize,
-            winnersPerGroup: created.winnersPerGroup,
-            ruleVersion: created.ruleVersion,
-          },
+          metadata: { eventId, appliesTo: "FUTURE_OCCURRENCES", operationalSnapshotCreated: false },
         },
       });
-      return { ...created, queues: [linkedQueue], occurrencePrize };
+      return created;
     });
     return NextResponse.json({ prize }, { status: 201, headers });
   } catch (error) {
     if (error instanceof Error && error.message === "EVENT_NOT_FOUND") return NextResponse.json({ error: "Evento não encontrado." }, { status: 404, headers });
-    if (error instanceof Error && error.message === "EVENT_OCCURRENCE_NOT_FOUND") return NextResponse.json({ error: "Prepare uma ocasião antes de cadastrar prêmios." }, { status: 409, headers });
-    if (error instanceof Error && error.message === "EVENT_MULTIPLE_CURRENT_OCCURRENCES") return NextResponse.json({ error: "Há mais de uma ocasião operacional. Corrija a situação antes de cadastrar o prêmio." }, { status: 409, headers });
     if (error instanceof Error && error.message === "EVENT_FREE_PRIZE_CONFIGURATION_INVALID") return NextResponse.json({ error: "Evento gratuito exige participação gratuita, prêmio previamente cadastrado e nenhuma cobrança." }, { status: 400, headers });
-    return NextResponse.json({ error: "Não foi possível cadastrar o prêmio e sua fila." }, { status: 500, headers });
+    return NextResponse.json({ error: "Não foi possível cadastrar o modelo reutilizável do prêmio." }, { status: 500, headers });
   }
 }
