@@ -218,6 +218,7 @@ model EventOccurrencePrize {
   sourcePrize            EventPrize?             @relation(fields: [sourcePrizeId], references: [id], onDelete: Restrict)
   queue                  EventQueue?
   payments               EventPayment[]
+  coupons                EventCoupon[]
 
   @@unique([id, occurrenceId])
   @@index([occurrenceId, status, createdAt])
@@ -335,8 +336,10 @@ model EventCoupon {
   createdAt        DateTime          @default(now())
   eligibleAt       DateTime?
   occurrenceId     String
+  occurrencePrizeId String
   event            Event             @relation(fields: [eventId], references: [id], onDelete: Restrict)
   occurrence       EventOccurrence   @relation(fields: [occurrenceId, eventId], references: [id, eventId], onDelete: Restrict)
+  occurrencePrize  EventOccurrencePrize @relation(fields: [occurrencePrizeId, occurrenceId], references: [id, occurrenceId], onDelete: Restrict)
   prize            EventPrize        @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
   queue            EventQueue        @relation(fields: [queueId, eventId, prizeId], references: [id, eventId, prizeId], onDelete: Restrict)
   group            EventGroup        @relation(fields: [groupId, queueId], references: [id, queueId], onDelete: Restrict)
@@ -347,6 +350,7 @@ model EventCoupon {
   @@index([eventId, createdAt])
   @@index([prizeId, createdAt])
   @@index([queueId, groupId, status])
+  @@index([occurrencePrizeId, status, createdAt])
   @@index([issuedByUserId, createdAt])
 }
 
