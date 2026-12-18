@@ -56,7 +56,8 @@ export async function PATCH(request: NextRequest, context: Context) {
       const startsAt = parsed.data.startsAt === undefined ? previous.startsAt : parsed.data.startsAt ? new Date(parsed.data.startsAt) : null;
       const endsAt = parsed.data.endsAt === undefined ? previous.endsAt : parsed.data.endsAt ? new Date(parsed.data.endsAt) : null;
       if (startsAt && endsAt && endsAt <= startsAt) throw new Error("EVENT_DATE_RANGE_INVALID");
-      if ((previous.status === "CLOSED" || previous.status === "ARCHIVED") && parsed.data.status === "ACTIVE") {
+      if ((previous.status === "CLOSED" || previous.status === "ARCHIVED")
+        && parsed.data.status !== undefined && parsed.data.status !== previous.status) {
         throw new Error("EVENT_CANNOT_REOPEN");
       }
       if (parsed.data.status === "ACTIVE" && previous.status !== "ACTIVE") {
