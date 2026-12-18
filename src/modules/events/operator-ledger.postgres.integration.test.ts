@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eventsPrisma } from "@/lib/events/prisma";
-import { confirmOperatorCashSettlement } from "./operator-ledger";
+import { confirmOperatorCashSettlement, recordPartialCashReceipt } from "./operator-ledger";
 
 const enabled = process.env.RUN_POSTGRES_INTEGRATION === "1";
 const suite = enabled ? describe : describe.skip;
@@ -37,30 +37,17 @@ suite("PostgreSQL event operator cash ledger", () => {
     await eventsPrisma.$disconnect();
   });
 
-  it("keeps the operator blocked after a partial settlement and releases only at zero balance", async () => {
+  it("records partial cash separately without reducing the full debt; only full settlement releases", async () => {
     await eventsPrisma.eventOperatorLedgerEntry.create({ data: { userId: operatorId, entryType: "CASH_RECEIPT_DEBT", amountCents: 10000, idempotencyKey: `ledger-debt-partial-${suffix}` } });
-    const partial = await confirmOperatorCashSettlement({
-      userId: operatorId,
-      confirmedByUserId: adminId,
-      amountCents: 4000,
-      idempotencyKey: `ledger-settlement-partial-${suffix}`,
-      reference: "cash receipt",
-    });
-    expect(partial.outstandingCents).toBe(6000);
+    const partial = await recordPartialCashReceipt({ userId: operatorId, confirmedByUserId: adminId, amountCents: 4000, idempotencyKey: `ledger-partial-receipt-${suffix}` });
+    expect(partial.outstandingCents).toBe(10000);
     expect((await eventsPrisma.eventUser.findUniqueOrThrow({ where: { id: operatorId } })).status).toBe("BLOCKED");
-
-    const final = await confirmOperatorCashSettlement({
-      userId: operatorId,
-      confirmedByUserId: adminId,
-      amountCents: 6000,
-      idempotencyKey: `ledger-settlement-final-${suffix}`,
-    });
+    await expect(confirmOperatorCashSettlement({ userId: operatorId, confirmedByUserId: adminId, amountCents: 6000, idempotencyKey: `ledger-not-full-${suffix}` })).rejects.toThrow("EVENT_OPERATOR_LEDGER_SETTLEMENT_MUST_BE_FULL");
+    const final = await confirmOperatorCashSettlement({ userId: operatorId, confirmedByUserId: adminId, amountCents: 10000, idempotencyKey: `ledger-settlement-final-${suffix}` });
     expect(final.outstandingCents).toBe(0);
     const released = await eventsPrisma.eventUser.findUniqueOrThrow({ where: { id: operatorId } });
-    expect(released.status).toBe("ACTIVE");
-    expect(released.blockReason).toBeNull();
+    expect(released.status).toBe("ACTIVE"); expect(released.blockReason).toBeNull();
   });
-
   it("replays a settlement idempotently without creating another ledger entry", async () => {
     await eventsPrisma.eventOperatorLedgerEntry.create({ data: { userId: operatorId, entryType: "CASH_RECEIPT_DEBT", amountCents: 10000, idempotencyKey: `ledger-debt-replay-${suffix}` } });
     const key = `ledger-settlement-replay-${suffix}`;
@@ -117,13 +104,13 @@ suite("PostgreSQL event operator cash ledger", () => {
     }
   });
 
-  it("rejects settlement above the outstanding balance", async () => {
+  it("rejects settlement that is not the exact outstanding balance", async () => {
     await eventsPrisma.eventOperatorLedgerEntry.create({ data: { userId: operatorId, entryType: "CASH_RECEIPT_DEBT", amountCents: 10000, idempotencyKey: `ledger-debt-over-${suffix}` } });
     await expect(confirmOperatorCashSettlement({
       userId: operatorId,
       confirmedByUserId: adminId,
       amountCents: 10001,
       idempotencyKey: `ledger-settlement-over-${suffix}`,
-    })).rejects.toThrow("EVENT_OPERATOR_LEDGER_SETTLEMENT_EXCEEDS_BALANCE");
+    })).rejects.toThrow("EVENT_OPERATOR_LEDGER_SETTLEMENT_MUST_BE_FULL");
   });
 });
