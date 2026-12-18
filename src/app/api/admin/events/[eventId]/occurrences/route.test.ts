@@ -168,6 +168,32 @@ describe("POST /api/admin/events/[eventId]/occurrences", () => {
     expect(mocks.occurrenceCreate).not.toHaveBeenCalled();
   });
 
+  it("rejects a prize ID that does not belong to the event", async () => {
+    const response = await POST(request({ prizeIds: ["prize-1", "unknown-prize"] }), {
+      params: Promise.resolve({ eventId }),
+    });
+    expect(response.status).toBe(400);
+    expect(mocks.occurrenceCreate).not.toHaveBeenCalled();
+  });
+
+  it("rejects an inactive prize selected for the new occurrence", async () => {
+    mocks.eventFindUnique.mockResolvedValueOnce({
+      id: eventId,
+      name: "Reusable event",
+      description: "Original",
+      startsAt: null,
+      endsAt: null,
+      mode: "FREE",
+      status: "ACTIVE",
+      prizes: prizes.map((prize) => prize.id === "prize-2" ? { ...prize, status: "INACTIVE" } : prize),
+    });
+    const response = await POST(request({ prizeIds: ["prize-2"] }), {
+      params: Promise.resolve({ eventId }),
+    });
+    expect(response.status).toBe(400);
+    expect(mocks.occurrenceCreate).not.toHaveBeenCalled();
+  });
+
   it("rejects cross-origin requests before authenticating", async () => {
     const response = await POST(request({}, "https://attacker.test"), { params: Promise.resolve({ eventId }) });
     expect(response.status).toBe(403);
