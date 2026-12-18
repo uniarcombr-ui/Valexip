@@ -188,6 +188,19 @@ suite("PostgreSQL independent event queues", () => {
     expect(await eventsPrisma.eventOperator.count({ where: { eventId, active: true } })).toBe(2);
   });
 
+  it("keeps an occurrence snapshot and its queue unchanged when the reusable prize template is edited", async () => {
+    const { prize, queue } = await createPrize("Immutable occurrence snapshot", 5);
+    const snapshotBefore = await eventsPrisma.eventOccurrencePrize.findFirstOrThrow({ where: { occurrenceId, sourcePrizeId: prize.id } });
+    const queueBefore = await eventsPrisma.eventQueue.findUniqueOrThrow({ where: { id: queue.id } });
+    await eventsPrisma.eventPrize.update({ where: { id: prize.id }, data: { name: "Template edited for future occasions", targetGroupSize: 9, ruleVersion: { increment: 1 } } });
+    const snapshotAfter = await eventsPrisma.eventOccurrencePrize.findUniqueOrThrow({ where: { id: snapshotBefore.id } });
+    const queueAfter = await eventsPrisma.eventQueue.findUniqueOrThrow({ where: { id: queue.id } });
+    expect(snapshotAfter.name).toBe(snapshotBefore.name);
+    expect(snapshotAfter.targetGroupSize).toBe(snapshotBefore.targetGroupSize);
+    expect(queueAfter.targetGroupSize).toBe(queueBefore.targetGroupSize);
+    expect(queueAfter.ruleVersion).toBe(queueBefore.ruleVersion);
+    expect((await eventsPrisma.eventPrize.findUniqueOrThrow({ where: { id: prize.id } })).name).toBe("Template edited for future occasions");
+  });
   it("processes different prize queues independently", async () => {
     const first = await createPrize("Independent one", 3);
     const second = await createPrize("Independent two", 3);
