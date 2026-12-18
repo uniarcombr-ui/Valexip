@@ -108,7 +108,7 @@ export async function POST(request: NextRequest, context: Context) {
         where: { eventId, status: { in: ["PAUSED", "ACTIVE"] } },
         orderBy: { createdAt: "desc" },
         take: 2,
-        select: { id: true, status: true },
+        select: { id: true, status: true, mode: true },
       });
       if (currentOccurrences.length > 1) throw new Error("EVENT_MULTIPLE_CURRENT_OCCURRENCES");
       const occurrence = currentOccurrences[0] ?? null;
