@@ -50,7 +50,6 @@ export async function recordCashReceiptDebt(tx: LedgerTransaction, input: CashRe
       idempotencyKey: input.idempotencyKey,
     },
   });
-  await tx.eventUser.update({ where: { id: input.userId }, data: { status: "BLOCKED" } });
   await tx.eventAuditEvent.create({
     data: {
       actorId: input.userId,
@@ -156,4 +155,48 @@ export async function getOutstandingBalance(tx: LedgerTransaction, userId: strin
   return Math.max(0,
     (totals.get("CASH_RECEIPT_DEBT") ?? 0) - (totals.get("CASH_SETTLEMENT") ?? 0),
   );
+}
+
+
+export async function blockOperatorsWithCashDebtsForClosedGroup(
+  tx: LedgerTransaction,
+  input: { groupId: string; occurrenceId: string; actorId: string | null },
+) {
+  const debts = await tx.eventOperatorLedgerEntry.findMany({
+    where: {
+      entryType: "CASH_RECEIPT_DEBT",
+      occurrenceId: input.occurrenceId,
+      coupon: { groupId: input.groupId },
+    },
+    select: { userId: true },
+    distinct: ["userId"],
+  });
+
+  for (const { userId } of debts) {
+    await tx.$queryRaw`SELECT "id" FROM "EventUser" WHERE "id" = ${userId} FOR UPDATE`;
+    const outstandingCents = await getOutstandingBalance(tx, userId);
+    if (outstandingCents <= 0) continue;
+
+    const operator = await tx.eventUser.findUnique({
+      where: { id: userId },
+      select: { status: true, role: true },
+    });
+    if (!operator || operator.role !== "OPERATOR" || operator.status === "BLOCKED") continue;
+
+    await tx.eventUser.update({ where: { id: userId }, data: { status: "BLOCKED" } });
+    await tx.eventAuditEvent.create({
+      data: {
+        actorId: input.actorId,
+        action: "EVENT_OPERATOR_CASH_BLOCKED_AFTER_GROUP_CLOSE",
+        entityType: "EventUser",
+        entityId: userId,
+        metadata: {
+          occurrenceId: input.occurrenceId,
+          groupId: input.groupId,
+          outstandingCents,
+          reason: "CASH_SETTLEMENT_PENDING",
+        },
+      },
+    });
+  }
 }
