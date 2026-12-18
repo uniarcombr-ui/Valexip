@@ -14,7 +14,6 @@ const mocks = vi.hoisted(() => ({
   occurrenceCreate: vi.fn(),
   occurrencePrizeCreate: vi.fn(),
   queueCreate: vi.fn(),
-  eventUpdate: vi.fn(),
   auditCreate: vi.fn(),
   transaction: vi.fn(),
   queryRaw: vi.fn(),
@@ -53,7 +52,7 @@ const prizes = Array.from({ length: 5 }, (_, index) => ({
 function makeTx() {
   return {
     $queryRaw: mocks.queryRaw,
-    event: { findUnique: mocks.eventFindUnique, update: mocks.eventUpdate },
+    event: { findUnique: mocks.eventFindUnique },
     eventOccurrence: { findMany: mocks.occurrenceFindMany, findUnique: mocks.occurrenceFindUnique, update: mocks.occurrenceUpdate, create: mocks.occurrenceCreate },
     eventPayment: { count: mocks.paymentCount },
     eventGroup: { count: mocks.groupCount, updateMany: mocks.groupUpdateMany },
@@ -108,7 +107,6 @@ describe("POST /api/admin/events/[eventId]/occurrences", () => {
     mocks.occurrenceCreate.mockResolvedValue({ id: "occurrence-new", status: "PAUSED" });
     mocks.occurrencePrizeCreate.mockImplementation(async ({ data }: { data: unknown }) => ({ id: "snapshot-new", ...data as object }));
     mocks.queueCreate.mockImplementation(async ({ data }: { data: unknown }) => ({ id: "queue-new", ...data as object }));
-    mocks.eventUpdate.mockResolvedValue({});
     mocks.auditCreate.mockResolvedValue({});
     mocks.transaction.mockImplementation(async (callback: (value: ReturnType<typeof makeTx>) => unknown) =>
       callback(tx),);
@@ -195,7 +193,7 @@ describe("POST /api/admin/events/[eventId]/occurrences", () => {
     expect(mocks.occurrenceCreate).not.toHaveBeenCalled();
   });
 
-  it("rejects an inactive prize selected for the new occurrence", async () => {
+  it("rejects a paused prize selected for the new occurrence", async () => {
     mocks.eventFindUnique.mockResolvedValueOnce({
       id: eventId,
       name: "Reusable event",
@@ -204,7 +202,7 @@ describe("POST /api/admin/events/[eventId]/occurrences", () => {
       endsAt: null,
       mode: "FREE",
       status: "ACTIVE",
-      prizes: prizes.map((prize) => prize.id === "prize-2" ? { ...prize, status: "INACTIVE" } : prize),
+      prizes: prizes.map((prize) => prize.id === "prize-2" ? { ...prize, status: "PAUSED" } : prize),
     });
     const response = await POST(request({ prizeIds: ["prize-2"] }), {
       params: Promise.resolve({ eventId }),
