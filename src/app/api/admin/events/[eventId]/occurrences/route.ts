@@ -86,7 +86,8 @@ export async function POST(request: NextRequest, context: Context) {
         ? event.prizes.filter((prize) => parsed.data.prizeIds!.includes(prize.id))
         : event.prizes.filter((prize) => prize.status === "ACTIVE");
       if (parsed.data.prizeIds && (
-        selected.length !== new Set(parsed.data.prizeIds).size
+        parsed.data.prizeIds.length !== new Set(parsed.data.prizeIds).size
+        || selected.length !== parsed.data.prizeIds.length
         || selected.some((prize) => prize.status !== "ACTIVE")
       )) {
         throw new Error("EVENT_SELECTED_PRIZES_INVALID");
