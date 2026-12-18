@@ -568,14 +568,22 @@ Esta seção registra a regra mais recente para o ciclo de vida dos eventos e pr
 - Toda emissão e movimentação continua identificando o usuário autenticado e a ocasião correspondente.
 - Pendências e bloqueios financeiros pertencem ao usuário e atravessam ocasiões; nunca são zerados ao iniciar uma nova realização.
 
-### 24.4 Exclusão de cadastro
+### 24.4 Manter o cadastro e preparar uma nova ocasião
 
-- O comando Excluir deve fazer o cadastro desaparecer das listagens e telas operacionais comuns. Não apresentar o evento excluído como evento arquivado ou encerrado na lista principal.
-- A exclusão não pode apagar fisicamente cupons, pagamentos, sorteios, resultados, resgates, prestações de contas, auditoria ou outros registros históricos/financeiros que precisem ser preservados.
-- Para cadastros com histórico ou vínculos que impeçam remoção física segura, implementar exclusão lógica com marcador próprio (por exemplo, deletedAt), ocultando o cadastro de todas as listagens e seletores operacionais padrão. O histórico permanece preservado e acessível somente por consulta administrativa/histórica apropriada.
-- Para cadastros sem qualquer operação ou vínculo histórico, a remoção física só poderá ocorrer se todas as relações e constraints permitirem sem deixar registros órfãos.
-- A exclusão deve ser confirmada pelo Administrador Geral, auditada e idempotente. Não oferecer restauração comum que faça o evento reaparecer inadvertidamente.
-- Excluir o cadastro não apaga nem desativa automaticamente as contas globais dos operadores, nem elimina obrigações financeiras já registradas.
+- A decisão padrão do produto é **não excluir eventos**. Os cadastros permanecem disponíveis para reutilização sempre que o Administrador Geral desejar.
+- Não é necessário criar outro evento a cada festa, reunião ou ocasião. O mesmo cadastro pode ser reaproveitado muitas vezes.
+- Disponibilizar uma ação clara, como **Preparar nova ocasião** ou **Limpar operação anterior**, dentro do cadastro do evento.
+- Essa ação não apaga nem altera o cadastro-base, os logins, as senhas, os vínculos dos operadores, nem o histórico da ocasião anterior.
+- A ação encerra a operação anterior, quando ainda estiver aberta de forma válida, e cria uma nova ocasião operacional vazia. Não deve simplesmente zerar contadores ou reutilizar as mesmas filas/grupos/cupons.
+- Antes de confirmar, mostrar claramente que será iniciada uma nova ocasião e que os registros da ocasião anterior continuarão preservados no histórico.
+- Na nova ocasião, o Administrador Geral poderá alterar o nome/descrição e datas da realização, editar os prêmios, valores, preço de cada participação/cupom, tamanho dos grupos, quantidade de ganhadores e demais configurações permitidas.
+- Cada prêmio do cadastro pode ser ativado ou desativado para a nova ocasião. Exemplo: um evento-base possui cinco prêmios; em uma realização o administrador ativa três e deixa dois desativados. Na ocasião seguinte poderá escolher outra combinação.
+- Também será possível adicionar novos prêmios à configuração reutilizável e selecionar quais estarão ativos em cada ocasião. A alteração de uma ocasião não modifica resultados nem configurações congeladas das ocasiões anteriores.
+- Os usuários operadores permanecem cadastrados e com suas credenciais. Ao iniciar uma nova ocasião, os mesmos logins continuam disponíveis nas maquininhas; não exigir recriação de usuários ou troca de senha apenas por reutilização.
+- Os vínculos dos operadores devem permitir reutilização nas ocasiões futuras do mesmo cadastro, respeitando autorização, status ACTIVE/BLOCKED e bloqueios financeiros individuais.
+- A operação anterior permanece disponível em histórico separado para consulta e auditoria. Cupons, grupos, sorteios, pagamentos, resgates, expirações, prestações de contas e saldos anteriores não são apagados, reiniciados nem somados aos da nova ocasião.
+- O botão de preparação deve ser protegido por confirmação administrativa, autorização no servidor, transação, concorrência segura, idempotência e auditoria.
+- Não oferecer botão de exclusão como fluxo normal de gestão de eventos. O evento-base é um cadastro permanente reutilizável.
 
 ### 24.5 Requisitos de implementação e migração
 
