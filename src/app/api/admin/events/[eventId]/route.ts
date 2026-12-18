@@ -116,6 +116,28 @@ export async function PATCH(request: NextRequest, context: Context) {
           });
         }
       }
+
+      if (parsed.data.status === undefined && (
+        parsed.data.name !== undefined || parsed.data.description !== undefined
+        || parsed.data.startsAt !== undefined || parsed.data.endsAt !== undefined
+      )) {
+        const currentOccurrence = await tx.eventOccurrence.findFirst({
+          where: { eventId, status: { in: ["ACTIVE", "PAUSED"] } },
+          orderBy: { createdAt: "desc" },
+          select: { id: true },
+        });
+        if (currentOccurrence) {
+          await tx.eventOccurrence.update({
+            where: { id: currentOccurrence.id },
+            data: {
+              name: updated.name,
+              description: updated.description,
+              startsAt: updated.startsAt,
+              endsAt: updated.endsAt,
+            },
+          });
+        }
+      }
       await tx.eventAuditEvent.create({
         data: {
           actorId: auth.user.id,
