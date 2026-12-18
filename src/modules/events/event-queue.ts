@@ -217,7 +217,8 @@ async function issueEligibleCoupon(input: {
       throw new Error("EVENT_FREE_PARTICIPATION_NOT_ALLOWED");
     }
 
-    const group = await openGroup(tx, queue);
+    const queueContext = await loadQueue(tx, queue.id);
+    const group = await openGroup(tx, queueContext);
     const actualCount = await tx.eventCoupon.count({
       where: { groupId: group.id, status: "ELIGIBLE" },
     });
@@ -260,7 +261,7 @@ async function issueEligibleCoupon(input: {
     });
 
     const draw = eligibleCount === group.targetGroupSize
-      ? await drawOpenGroup(tx, { queue, groupId: group.id, trigger: "AUTOMATIC", actorId: null })
+      ? await drawOpenGroup(tx, { queue: queueContext, groupId: group.id, trigger: "AUTOMATIC", actorId: null })
       : null;
     const finalGroup = draw
       ? await tx.eventGroup.findUniqueOrThrow({ where: { id: group.id } })
