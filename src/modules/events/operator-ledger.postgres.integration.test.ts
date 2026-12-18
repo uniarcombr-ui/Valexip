@@ -24,7 +24,7 @@ suite("PostgreSQL event operator cash ledger", () => {
   beforeAll(async () => {
     await eventsPrisma.$connect();
     await eventsPrisma.eventUser.create({
-      data: { id: operatorId, username: operatorId, passwordHash: "integration-test", role: "OPERATOR", status: "BLOCKED" },
+      data: { id: operatorId, username: operatorId, passwordHash: "integration-test", role: "OPERATOR", status: "BLOCKED", blockReason: "CASH_SETTLEMENT_PENDING" },
     });
     await eventsPrisma.eventUser.create({
       data: { id: adminId, username: adminId, passwordHash: "integration-test", role: "ADMIN" },
@@ -56,7 +56,9 @@ suite("PostgreSQL event operator cash ledger", () => {
       idempotencyKey: `ledger-settlement-final-${suffix}`,
     });
     expect(final.outstandingCents).toBe(0);
-    expect((await eventsPrisma.eventUser.findUniqueOrThrow({ where: { id: operatorId } })).status).toBe("ACTIVE");
+    const released = await eventsPrisma.eventUser.findUniqueOrThrow({ where: { id: operatorId } });
+    expect(released.status).toBe("ACTIVE");
+    expect(released.blockReason).toBeNull();
   });
 
   it("replays a settlement idempotently without creating another ledger entry", async () => {
@@ -77,6 +79,42 @@ suite("PostgreSQL event operator cash ledger", () => {
     expect(first.replayed).toBe(false);
     expect(replay.replayed).toBe(true);
     expect(await eventsPrisma.eventOperatorLedgerEntry.count({ where: { idempotencyKey: key } })).toBe(1);
+  });
+
+  it("does not release an administratively blocked operator after cash settlement", async () => {
+    const blockedId = `ledger-admin-block-${suffix}`;
+    await eventsPrisma.eventUser.create({
+      data: {
+        id: blockedId,
+        username: blockedId,
+        passwordHash: "integration-test",
+        role: "OPERATOR",
+        status: "BLOCKED",
+        blockReason: "ADMINISTRATIVE",
+      },
+    });
+    try {
+      await eventsPrisma.eventOperatorLedgerEntry.create({
+        data: {
+          userId: blockedId,
+          entryType: "CASH_RECEIPT_DEBT",
+          amountCents: 5000,
+          idempotencyKey: `ledger-admin-debt-${suffix}`,
+        },
+      });
+      await confirmOperatorCashSettlement({
+        userId: blockedId,
+        confirmedByUserId: adminId,
+        amountCents: 5000,
+        idempotencyKey: `ledger-admin-settlement-${suffix}`,
+      });
+      const account = await eventsPrisma.eventUser.findUniqueOrThrow({ where: { id: blockedId } });
+      expect(account.status).toBe("BLOCKED");
+      expect(account.blockReason).toBe("ADMINISTRATIVE");
+    } finally {
+      await eventsPrisma.eventOperatorLedgerEntry.deleteMany({ where: { userId: blockedId } });
+      await eventsPrisma.eventUser.deleteMany({ where: { id: blockedId } });
+    }
   });
 
   it("rejects settlement above the outstanding balance", async () => {
