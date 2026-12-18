@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { Prisma } from "@/generated/events-prisma/client";
 import { eventsPrisma } from "@/lib/events/prisma";
 import { getEventSessionUser, EVENTS_SESSION_COOKIE } from "@/lib/events/session";
-import { confirmOperatorCashSettlement, getOutstandingBalance, recordPartialCashReceipt } from "@/modules/events/operator-ledger";
+import { confirmOperatorCashSettlement, recordPartialCashReceipt } from "@/modules/events/operator-ledger";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
