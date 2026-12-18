@@ -87,6 +87,34 @@ export async function PATCH(request: NextRequest, context: Context) {
           where: { eventId, ...(parsed.data.status === "ACTIVE" ? { status: "PAUSED" } : { status: { in: ["ACTIVE", "PAUSED"] } }) },
           data: { status: queueStatus },
         });
+
+        // Keep the current occurrence in step with its reusable event.
+        // Historical CLOSED/ARCHIVED occurrences are never reopened or rewritten.
+        const currentOccurrences = await tx.eventOccurrence.findMany({
+          where: { eventId, status: { in: ["ACTIVE", "PAUSED"] } },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { id: true, status: true },
+        });
+        for (const occurrence of currentOccurrences) {
+          await tx.eventOccurrence.update({
+            where: { id: occurrence.id },
+            data: {
+              status: parsed.data.status,
+              name: updated.name,
+              description: updated.description,
+              startsAt: updated.startsAt,
+              endsAt: updated.endsAt,
+              mode: updated.mode,
+              ...(parsed.data.status === "ACTIVE" && !occurrence.status ? { openedAt: new Date() } : {}),
+              ...(parsed.data.status === "CLOSED" || parsed.data.status === "ARCHIVED" ? { closedAt: new Date() } : {}),
+            },
+          });
+          await tx.eventQueue.updateMany({
+            where: { occurrenceId: occurrence.id, status: { in: ["ACTIVE", "PAUSED"] } },
+            data: { status: queueStatus },
+          });
+        }
       }
       await tx.eventAuditEvent.create({
         data: {
