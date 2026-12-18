@@ -48,7 +48,7 @@ export async function PATCH(request: NextRequest, context: Context) {
       if (!current) throw new Error("EVENT_OCCURRENCE_NOT_FOUND");
       const requested = parsed.data.status;
       if (current.status === requested) return current;
-      if (current.status === "CLOSED" || current.status === "ARCHIVED") throw new Error("EVENT_OCCURRENCE_TERMINAL");
+      if (current.status === "ARCHIVED" || (current.status === "CLOSED" && requested !== "ARCHIVED")) throw new Error("EVENT_OCCURRENCE_TERMINAL");
       if (requested === "PAUSED" && current.status !== "ACTIVE") throw new Error("EVENT_OCCURRENCE_INVALID_TRANSITION");
       if (requested === "ARCHIVED" && current.status !== "CLOSED") throw new Error("EVENT_OCCURRENCE_ARCHIVE_REQUIRES_CLOSED");
 
@@ -91,7 +91,7 @@ export async function PATCH(request: NextRequest, context: Context) {
         : requested === "CLOSED" ? "CLOSED" : "ARCHIVED";
       if (queueIds.length > 0) {
         await tx.eventQueue.updateMany({
-          where: { id: { in: queueIds }, status: { in: ["ACTIVE", "PAUSED"] } },
+          where: { id: { in: queueIds }, status: requested === "ARCHIVED" ? "CLOSED" : { in: ["ACTIVE", "PAUSED"] } },
           data: { status: queueStatus },
         });
       }
