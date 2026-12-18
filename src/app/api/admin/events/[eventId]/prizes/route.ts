@@ -101,6 +101,7 @@ export async function POST(request: NextRequest, context: Context) {
 
   try {
     const prize = await eventsPrisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
       const event = await tx.event.findUnique({ where: { id: eventId }, select: { id: true, mode: true } });
       if (!event) throw new Error("EVENT_NOT_FOUND");
       if (event.mode === "FREE" && (parsed.data.participationMode !== "FREE_ONLY" || parsed.data.paidPriceCents != null || parsed.data.fundingSource !== "REGISTERED")) {
