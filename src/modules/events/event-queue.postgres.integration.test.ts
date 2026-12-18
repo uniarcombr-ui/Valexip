@@ -81,6 +81,17 @@ suite("PostgreSQL independent event queues", () => {
     });
   }
 
+
+  async function issueInOccurrence(prizeId: string, targetOccurrenceId: string, key: string) {
+    return issueFreeEventCoupon({
+      eventId,
+      occurrenceId: targetOccurrenceId,
+      prizeId,
+      issuedByUserId: operatorId,
+      idempotencyKey: `it-event-${suffix}-${key}`,
+    });
+  }
+
   beforeAll(async () => {
     await eventsPrisma.$connect();
     await eventsPrisma.eventUser.create({
@@ -187,5 +198,62 @@ suite("PostgreSQL independent event queues", () => {
     expect(a.group.sequence).toBe(1);
     expect(b.group.sequence).toBe(1);
     expect(a.group.queueId).not.toBe(b.group.queueId);
+  });
+
+  it("isolates the same reusable prize across separate event occurrences", async () => {
+    const { prize } = await createPrize("Reusable occurrence prize", 5);
+    const secondOccurrence = await eventsPrisma.eventOccurrence.create({
+      data: {
+        eventId,
+        name: "Second occurrence",
+        mode: "FREE",
+        status: "ACTIVE",
+        createdById: adminId,
+      },
+    });
+    occurrenceIds.push(secondOccurrence.id);
+    const secondSnapshot = await eventsPrisma.eventOccurrencePrize.create({
+      data: {
+        occurrenceId: secondOccurrence.id,
+        sourcePrizeId: prize.id,
+        name: prize.name,
+        prizeType: prize.prizeType,
+        fundingSource: prize.fundingSource,
+        declaredValueCents: prize.declaredValueCents,
+        participationMode: prize.participationMode,
+        paidPriceCents: prize.paidPriceCents,
+        targetGroupSize: prize.targetGroupSize,
+        winnersPerGroup: prize.winnersPerGroup,
+        ruleVersion: prize.ruleVersion,
+      },
+    });
+    const secondQueue = await eventsPrisma.eventQueue.create({
+      data: {
+        eventId,
+        prizeId: prize.id,
+        occurrenceId: secondOccurrence.id,
+        occurrencePrizeId: secondSnapshot.id,
+        status: "ACTIVE",
+        participationMode: secondSnapshot.participationMode,
+        paidPriceCents: secondSnapshot.paidPriceCents,
+        targetGroupSize: secondSnapshot.targetGroupSize,
+        winnersPerGroup: secondSnapshot.winnersPerGroup,
+        ruleVersion: secondSnapshot.ruleVersion,
+      },
+    });
+    queueIds.push(secondQueue.id);
+
+    const [firstCoupon, secondCoupon] = await Promise.all([
+      issueInOccurrence(prize.id, occurrenceId, "occurrence-one"),
+      issueInOccurrence(prize.id, secondOccurrence.id, "occurrence-two"),
+    ]);
+
+    expect(firstCoupon.coupon.occurrenceId).toBe(occurrenceId);
+    expect(secondCoupon.coupon.occurrenceId).toBe(secondOccurrence.id);
+    expect(firstCoupon.coupon.queueId).not.toBe(secondCoupon.coupon.queueId);
+    expect(firstCoupon.group.id).not.toBe(secondCoupon.group.id);
+    expect(await eventsPrisma.eventCoupon.count({ where: { occurrenceId } })).toBe(1);
+    expect(await eventsPrisma.eventCoupon.count({ where: { occurrenceId: secondOccurrence.id } })).toBe(1);
+    expect(await eventsPrisma.eventOperator.count({ where: { eventId, active: true } })).toBe(2);
   });
 });
