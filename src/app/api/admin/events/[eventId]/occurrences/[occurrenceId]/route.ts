@@ -102,7 +102,7 @@ export async function PATCH(request: NextRequest, context: Context) {
           ...(requested === "ACTIVE" && !current.openedAt ? { openedAt: new Date() } : {}),
           ...(requested === "CLOSED" || requested === "ARCHIVED" ? { closedAt: current.closedAt ?? new Date() } : {}),
         },
-        include: { prizes: { include: { queue: { include: { groups: { orderBy: { sequence: "desc" }, take: 1 } } } } },
+        include: { prizes: { include: { queue: { include: { groups: { orderBy: { sequence: "desc" }, take: 1 } } } } } },
       });
       await tx.eventAuditEvent.create({
         data: {
