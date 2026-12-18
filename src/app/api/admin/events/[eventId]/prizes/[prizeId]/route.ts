@@ -59,28 +59,8 @@ export async function PATCH(request: NextRequest, context: Context) {
         include: { event: { select: { status: true, mode: true } } },
       });
       if (!previous) return null;
-      const currentOccurrences = await tx.eventOccurrence.findMany({
-        where: { eventId, status: { in: ["ACTIVE", "PAUSED"] } },
-        orderBy: { createdAt: "desc" },
-        take: 2,
-        select: { id: true },
-      });
-      if (currentOccurrences.length > 1) throw new Error("EVENT_MULTIPLE_CURRENT_OCCURRENCES");
-      const currentOccurrence = currentOccurrences[0] ?? null;
-      if (currentOccurrence) {
-        await tx.$queryRaw`SELECT "id" FROM "EventQueue" WHERE "eventId" = ${eventId} AND "prizeId" = ${prizeId} AND "occurrenceId" = ${currentOccurrence.id} FOR UPDATE`;
-      }
-      const currentQueue = currentOccurrence
-        ? await tx.eventQueue.findFirst({ where: { eventId, prizeId, occurrenceId: currentOccurrence.id } })
-        : null;
-      if (currentOccurrence && !currentQueue) {
-        // This template's prize is not selected for the current occurrence.
-        // It remains editable for a future occurrence without touching history.
-      }
-      if (previous.status === "CLOSED" || previous.status === "ARCHIVED") {
-        throw new Error("EVENT_PRIZE_FINALIZED");
-      }
-
+      // This endpoint edits the reusable prize template only. Operational
+      // occurrence snapshots and queues are immutable through this route.
       const mode = parsed.data.participationMode ?? previous.participationMode;
       const price = parsed.data.paidPriceCents === undefined ? previous.paidPriceCents : parsed.data.paidPriceCents;
       const groupSize = parsed.data.targetGroupSize ?? previous.targetGroupSize;
@@ -121,45 +101,6 @@ export async function PATCH(request: NextRequest, context: Context) {
         },
       });
 
-      if (currentOccurrence && currentQueue) {
-        if (!currentQueue.occurrencePrizeId) throw new Error("EVENT_QUEUE_OCCURRENCE_SNAPSHOT_MISSING");
-        const nextQueueStatus = previous.event.status === "ARCHIVED" ? "ARCHIVED"
-          : previous.event.status === "CLOSED" ? "CLOSED"
-          : parsed.data.status === "CLOSED" ? "CLOSED"
-          : parsed.data.status === "ARCHIVED" ? "ARCHIVED"
-          : parsed.data.status === "PAUSED" || previous.event.status === "PAUSED" ? "PAUSED"
-          : parsed.data.status === "ACTIVE" ? "ACTIVE" : currentQueue.status;
-        await tx.eventOccurrencePrize.update({
-          where: { id: currentQueue.occurrencePrizeId },
-          data: {
-            name: updated.name,
-            description: updated.description,
-            imageUrl: updated.imageUrl,
-            prizeType: updated.prizeType,
-            fundingSource: updated.fundingSource,
-            declaredValueCents: updated.declaredValueCents,
-            redemptionInstructions: updated.redemptionInstructions,
-            status: updated.status,
-            participationMode: mode,
-            paidPriceCents: price,
-            targetGroupSize: groupSize,
-            winnersPerGroup: winners,
-            ruleVersion: nextVersion,
-          },
-        });
-        await tx.eventQueue.update({
-          where: { id: currentQueue.id },
-          data: {
-            participationMode: mode,
-            paidPriceCents: price,
-            targetGroupSize: groupSize,
-            winnersPerGroup: winners,
-            ruleVersion: nextVersion,
-            status: nextQueueStatus,
-          },
-        });
-      }
-
       await tx.eventAuditEvent.create({
         data: {
           actorId: auth.user.id,
@@ -174,12 +115,12 @@ export async function PATCH(request: NextRequest, context: Context) {
               targetGroupSize: previous.targetGroupSize, winnersPerGroup: previous.winnersPerGroup, ruleVersion: previous.ruleVersion,
             },
             after: { ...parsed.data, participationMode: mode, paidPriceCents: price, targetGroupSize: groupSize, winnersPerGroup: winners, ruleVersion: nextVersion },
-            appliesTo: "NEXT_GROUP_ONLY",
-            openGroupSnapshotPreserved: true,
+            appliesTo: "FUTURE_OCCURRENCES",
+            operationalSnapshotChanged: false,
           },
         },
       });
-      return tx.eventPrize.findUnique({ where: { id: prizeId }, include: { queues: { where: currentOccurrence ? { occurrenceId: currentOccurrence.id } : undefined, orderBy: { createdAt: "desc" }, take: 1 } } });
+      return tx.eventPrize.findUnique({ where: { id: prizeId } });
     });
     if (!prize) return NextResponse.json({ error: "Prêmio não encontrado." }, { status: 404, headers });
     return NextResponse.json({ prize }, { headers });
