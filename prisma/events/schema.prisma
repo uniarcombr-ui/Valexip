@@ -217,6 +217,7 @@ model EventOccurrencePrize {
   occurrence             EventOccurrence         @relation(fields: [occurrenceId], references: [id], onDelete: Restrict)
   sourcePrize            EventPrize?             @relation(fields: [sourcePrizeId], references: [id], onDelete: Restrict)
   queue                  EventQueue?
+  payments               EventPayment[]
 
   @@unique([id, occurrenceId])
   @@index([occurrenceId, status, createdAt])
@@ -283,7 +284,7 @@ model EventQueue {
   event              Event                  @relation(fields: [eventId], references: [id], onDelete: Restrict)
   prize              EventPrize             @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
   occurrence         EventOccurrence          @relation(fields: [occurrenceId, eventId], references: [id, eventId], onDelete: Restrict)
-  occurrencePrize    EventOccurrencePrize?   @relation(fields: [occurrencePrizeId, occurrenceId], references: [id, occurrenceId], onDelete: Restrict)
+  occurrencePrize    EventOccurrencePrize    @relation(fields: [occurrencePrizeId, occurrenceId], references: [id, occurrenceId], onDelete: Restrict)
   groups             EventGroup[]
   coupons            EventCoupon[]
   payments           EventPayment[]
@@ -355,6 +356,7 @@ model EventPayment {
   prizeId           String
   queueId           String
   occurrenceId      String
+  occurrencePrizeId String
   issuedByUserId    String
   amountCents       Int
   idempotencyKey    String             @unique
@@ -372,12 +374,14 @@ model EventPayment {
   updatedAt         DateTime           @updatedAt
   queue             EventQueue         @relation(fields: [queueId, eventId, prizeId], references: [id, eventId, prizeId], onDelete: Restrict)
   occurrence        EventOccurrence    @relation(fields: [occurrenceId, eventId], references: [id, eventId], onDelete: Restrict)
+  occurrencePrize   EventOccurrencePrize @relation(fields: [occurrencePrizeId, occurrenceId], references: [id, occurrenceId], onDelete: Restrict)
   issuedBy          EventUser          @relation("EventPaymentIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
   coupon            EventCoupon?
   distribution      EventPaymentDistribution?
 
   @@index([eventId, status, createdAt])
   @@index([queueId, status, createdAt])
+  @@index([occurrencePrizeId, status, createdAt])
   @@index([issuedByUserId, createdAt])
   @@index([status, updatedAt])
 }
