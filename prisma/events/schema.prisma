@@ -429,6 +429,8 @@ model EventDrawResult {
 enum EventOperatorLedgerEntryType {
   CASH_RECEIPT_DEBT
   CASH_SETTLEMENT
+  PARTIAL_CASH_RECEIPT
+  LEGACY_PARTIAL_CASH_SETTLEMENT
 }
 
 model EventOperatorLedgerEntry {
