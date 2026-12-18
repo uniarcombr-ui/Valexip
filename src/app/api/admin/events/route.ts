@@ -72,6 +72,18 @@ export async function POST(request: NextRequest) {
         },
         include: { operators: { include: { user: { select: { id: true, username: true, fullName: true } } } } },
       });
+      await tx.eventOccurrence.create({
+        data: {
+          eventId: created.id,
+          name: created.name,
+          description: created.description,
+          startsAt: created.startsAt,
+          endsAt: created.endsAt,
+          mode: created.mode,
+          status: "PAUSED",
+          createdById: auth.user.id,
+        },
+      });
       await tx.eventAuditEvent.create({
         data: {
           actorId: auth.user.id,

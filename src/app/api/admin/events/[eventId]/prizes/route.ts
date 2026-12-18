@@ -88,6 +88,13 @@ export async function POST(request: NextRequest, context: Context) {
       if (event.mode === "FREE" && (parsed.data.participationMode !== "FREE_ONLY" || parsed.data.paidPriceCents != null || parsed.data.fundingSource !== "REGISTERED")) {
         throw new Error("EVENT_FREE_PRIZE_CONFIGURATION_INVALID");
       }
+      const occurrence = await tx.eventOccurrence.findFirst({
+        where: { eventId, status: { in: ["PAUSED", "ACTIVE"] } },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, status: true },
+      });
+      if (!occurrence) throw new Error("EVENT_OCCURRENCE_NOT_FOUND");
+
       const created = await tx.eventPrize.create({
         data: {
           eventId,
@@ -114,6 +121,34 @@ export async function POST(request: NextRequest, context: Context) {
         },
         include: { queue: true },
       });
+      const occurrencePrize = await tx.eventOccurrencePrize.create({
+        data: {
+          occurrenceId: occurrence.id,
+          sourcePrizeId: created.id,
+          name: created.name,
+          description: created.description,
+          imageUrl: created.imageUrl,
+          prizeType: created.prizeType,
+          fundingSource: created.fundingSource,
+          declaredValueCents: created.declaredValueCents,
+          redemptionInstructions: created.redemptionInstructions,
+          status: created.status,
+          participationMode: created.participationMode,
+          paidPriceCents: created.paidPriceCents,
+          targetGroupSize: created.targetGroupSize,
+          winnersPerGroup: created.winnersPerGroup,
+          ruleVersion: created.ruleVersion,
+        },
+      });
+      const linkedQueue = await tx.eventQueue.update({
+        where: { id: created.queue!.id },
+        data: {
+          occurrenceId: occurrence.id,
+          occurrencePrizeId: occurrencePrize.id,
+          status: occurrence.status === "PAUSED" ? "PAUSED" : "ACTIVE",
+        },
+        include: { groups: true },
+      });
       await tx.eventAuditEvent.create({
         data: {
           actorId: auth.user.id,
@@ -130,7 +165,7 @@ export async function POST(request: NextRequest, context: Context) {
           },
         },
       });
-      return created;
+      return { ...created, queue: linkedQueue, occurrencePrize };
     });
     return NextResponse.json({ prize }, { status: 201, headers });
   } catch (error) {
