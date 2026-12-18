@@ -125,9 +125,6 @@ export async function PATCH(request: NextRequest, context: Context) {
     if (!prize) return NextResponse.json({ error: "Prêmio não encontrado." }, { status: 404, headers });
     return NextResponse.json({ prize }, { headers });
   } catch (error) {
-    if (error instanceof Error && error.message === "EVENT_PRIZE_FINALIZED") return NextResponse.json({ error: "Prêmio encerrado ou arquivado não pode ser reativado ou alterado." }, { status: 409, headers });
-    if (error instanceof Error && error.message === "EVENT_MULTIPLE_CURRENT_OCCURRENCES") return NextResponse.json({ error: "Há mais de uma ocasião operacional. Corrija a situação antes de editar o prêmio." }, { status: 409, headers });
-    if (error instanceof Error && error.message === "EVENT_QUEUE_OCCURRENCE_SNAPSHOT_MISSING") return NextResponse.json({ error: "A fila atual não possui snapshot da ocasião. Corrija a integridade antes de editar o prêmio." }, { status: 409, headers });
     if (error instanceof Error && error.message === "EVENT_PRIZE_WINNERS_INVALID") return NextResponse.json({ error: "A quantidade de ganhadores não pode superar o tamanho do grupo." }, { status: 400, headers });
     if (error instanceof Error && error.message === "EVENT_PRIZE_PRICE_REQUIRED") return NextResponse.json({ error: "Informe o valor para modalidade paga." }, { status: 400, headers });
     if (error instanceof Error && error.message === "EVENT_PRIZE_FREE_PRICE_INVALID") return NextResponse.json({ error: "Prêmio exclusivamente gratuito não deve ter preço de participação." }, { status: 400, headers });
