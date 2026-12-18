@@ -85,7 +85,7 @@ export async function confirmOperatorCashSettlement(input: {
     await tx.$queryRaw`SELECT "id" FROM "EventUser" WHERE "id" = ${input.userId} FOR UPDATE`;
     const operator = await tx.eventUser.findUnique({
       where: { id: input.userId },
-      select: { id: true, status: true, role: true },
+      select: { id: true, status: true, role: true, blockReason: true },
     });
     if (!operator || operator.role !== "OPERATOR") throw new Error("EVENT_OPERATOR_LEDGER_USER_NOT_FOUND");
     const admin = await tx.eventUser.findUnique({
@@ -122,10 +122,12 @@ export async function confirmOperatorCashSettlement(input: {
       },
     });
     const remainingCents = outstandingCents - input.amountCents;
-    await tx.eventUser.update({
-      where: { id: input.userId },
-      data: { status: remainingCents === 0 ? "ACTIVE" : "BLOCKED" },
-    });
+    if (remainingCents === 0 && operator.blockReason === "CASH_SETTLEMENT_PENDING") {
+      await tx.eventUser.update({
+        where: { id: input.userId },
+        data: { status: "ACTIVE", blockReason: null },
+      });
+    }
     await tx.eventAuditEvent.create({
       data: {
         actorId: admin.id,
@@ -179,11 +181,11 @@ export async function blockOperatorsWithCashDebtsForClosedGroup(
 
     const operator = await tx.eventUser.findUnique({
       where: { id: userId },
-      select: { status: true, role: true },
+      select: { status: true, role: true, blockReason: true },
     });
     if (!operator || operator.role !== "OPERATOR" || operator.status === "BLOCKED") continue;
 
-    await tx.eventUser.update({ where: { id: userId }, data: { status: "BLOCKED" } });
+    await tx.eventUser.update({ where: { id: userId }, data: { status: "BLOCKED", blockReason: "CASH_SETTLEMENT_PENDING" } });
     await tx.eventAuditEvent.create({
       data: {
         actorId: input.actorId,
