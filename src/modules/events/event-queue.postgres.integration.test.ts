@@ -252,8 +252,8 @@ suite("PostgreSQL independent event queues", () => {
     expect(secondCoupon.coupon.occurrenceId).toBe(secondOccurrence.id);
     expect(firstCoupon.coupon.queueId).not.toBe(secondCoupon.coupon.queueId);
     expect(firstCoupon.group.id).not.toBe(secondCoupon.group.id);
-    expect(await eventsPrisma.eventCoupon.count({ where: { occurrenceId } })).toBe(1);
-    expect(await eventsPrisma.eventCoupon.count({ where: { occurrenceId: secondOccurrence.id } })).toBe(1);
+    expect(await eventsPrisma.eventCoupon.count({ where: { queueId: firstCoupon.coupon.queueId } })).toBe(1);
+    expect(await eventsPrisma.eventCoupon.count({ where: { queueId: secondCoupon.coupon.queueId } })).toBe(1);
     expect(await eventsPrisma.eventOperator.count({ where: { eventId, active: true } })).toBe(2);
   });
 });
