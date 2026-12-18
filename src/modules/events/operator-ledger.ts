@@ -67,6 +67,29 @@ export async function recordCashReceiptDebt(tx: LedgerTransaction, input: CashRe
   return entry;
 }
 
+export async function recordPartialCashReceipt(input: {
+  userId: string; confirmedByUserId: string; amountCents: number; idempotencyKey: string;
+  reference?: string | null; notes?: string | null;
+}) {
+  validateAmount(input.amountCents);
+  if (!input.userId || !input.confirmedByUserId || input.idempotencyKey.length < 16 || input.idempotencyKey.length > 200) throw new Error("EVENT_OPERATOR_LEDGER_INPUT_INVALID");
+  return eventsPrisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "EventUser" WHERE "id" = ${input.userId} FOR UPDATE`;
+    const operator = await tx.eventUser.findUnique({ where: { id: input.userId }, select: { id: true, role: true } });
+    if (!operator || operator.role !== "OPERATOR") throw new Error("EVENT_OPERATOR_LEDGER_USER_NOT_FOUND");
+    const admin = await tx.eventUser.findUnique({ where: { id: input.confirmedByUserId }, select: { id: true, role: true, status: true, mustChangePassword: true } });
+    if (!admin || admin.role !== "ADMIN" || admin.status !== "ACTIVE" || admin.mustChangePassword) throw new Error("EVENT_OPERATOR_LEDGER_ADMIN_FORBIDDEN");
+    const replay = await tx.eventOperatorLedgerEntry.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
+    if (replay) {
+      if (replay.userId !== input.userId || replay.entryType !== "PARTIAL_CASH_RECEIPT" || replay.amountCents !== input.amountCents || replay.confirmedByUserId !== admin.id) throw new Error("EVENT_OPERATOR_LEDGER_IDEMPOTENCY_CONFLICT");
+      return { entry: replay, outstandingCents: await getOutstandingBalance(tx, input.userId), replayed: true };
+    }
+    const entry = await tx.eventOperatorLedgerEntry.create({ data: { userId: input.userId, entryType: "PARTIAL_CASH_RECEIPT", amountCents: input.amountCents, idempotencyKey: input.idempotencyKey, confirmedByUserId: admin.id, reference: input.reference?.trim() || null, notes: input.notes?.trim() || null } });
+    const outstandingCents = await getOutstandingBalance(tx, input.userId);
+    await tx.eventAuditEvent.create({ data: { actorId: admin.id, action: "EVENT_OPERATOR_PARTIAL_CASH_RECEIPT_RECORDED", entityType: "EventOperatorLedgerEntry", entityId: entry.id, metadata: { userId: input.userId, amountCents: input.amountCents, outstandingCents } } });
+    return { entry, outstandingCents, replayed: false };
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, maxWait: 15000, timeout: 30000 });
+}
 export async function confirmOperatorCashSettlement(input: {
   userId: string;
   confirmedByUserId: string;
@@ -108,7 +131,7 @@ export async function confirmOperatorCashSettlement(input: {
     }
 
     const outstandingCents = await getOutstandingBalance(tx, input.userId);
-    if (input.amountCents > outstandingCents) throw new Error("EVENT_OPERATOR_LEDGER_SETTLEMENT_EXCEEDS_BALANCE");
+    if (input.amountCents !== outstandingCents) throw new Error("EVENT_OPERATOR_LEDGER_SETTLEMENT_MUST_BE_FULL");
 
     const entry = await tx.eventOperatorLedgerEntry.create({
       data: {
