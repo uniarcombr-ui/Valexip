@@ -15,19 +15,12 @@ export async function GET(request: NextRequest) {
 
   const events = await eventsPrisma.event.findMany({
     where: {
-      status: "ACTIVE",
       operators: { some: { userId: user.id, active: true } },
       occurrences: { some: { status: "ACTIVE" } },
     },
     orderBy: { createdAt: "desc" },
     select: {
       id: true,
-      name: true,
-      description: true,
-      status: true,
-      mode: true,
-      startsAt: true,
-      endsAt: true,
       occurrences: {
         where: { status: "ACTIVE" },
         orderBy: { createdAt: "desc" },
@@ -36,9 +29,6 @@ export async function GET(request: NextRequest) {
           name: true,
           description: true,
           mode: true,
-          status: true,
-          startsAt: true,
-          endsAt: true,
           prizes: {
             where: { status: "ACTIVE", queue: { is: { status: "ACTIVE" } } },
             orderBy: { createdAt: "asc" },
@@ -74,5 +64,17 @@ export async function GET(request: NextRequest) {
       },
     },
   });
-  return NextResponse.json({ events }, { headers });
+  const availableEvents = events.flatMap((event) => {
+    const occurrence = event.occurrences[0];
+    if (!occurrence) return [];
+    return [{
+      id: event.id,
+      occurrenceId: occurrence.id,
+      name: occurrence.name,
+      description: occurrence.description,
+      mode: occurrence.mode,
+      prizes: occurrence.prizes,
+    }];
+  });
+  return NextResponse.json({ events: availableEvents }, { headers });
 }

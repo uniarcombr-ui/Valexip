@@ -146,7 +146,7 @@ async function drawOpenGroup(
   });
 
   const latestQueue = await tx.eventQueue.findUniqueOrThrow({ where: { id: input.queue.id } });
-  if (latestQueue.status === "ACTIVE" && input.queue.event.status === "ACTIVE" && input.queue.occurrence.status === "ACTIVE") {
+  if (latestQueue.status === "ACTIVE" && input.queue.occurrence.status === "ACTIVE") {
     const refreshed = await loadQueue(tx, latestQueue.id);
     await openGroup(tx, refreshed);
   }
@@ -204,14 +204,14 @@ async function issueEligibleCoupon(input: {
     }
 
     const now = new Date();
-    if (queue.event.status !== "ACTIVE" || queue.occurrence.status !== "ACTIVE" || queue.occurrencePrize.status !== "ACTIVE" || queue.prize.status !== "ACTIVE" || queue.status !== "ACTIVE") {
+    if (queue.occurrence.status !== "ACTIVE" || queue.occurrencePrize.status !== "ACTIVE" || queue.prize.status !== "ACTIVE" || queue.status !== "ACTIVE") {
       throw new Error("EVENT_QUEUE_INACTIVE");
     }
     if ((queue.occurrence.startsAt && queue.occurrence.startsAt > now) || (queue.occurrence.endsAt && queue.occurrence.endsAt <= now)) {
       throw new Error("EVENT_OUTSIDE_SCHEDULE");
     }
 
-    if (queue.event.mode === "FREE" && queue.participationMode !== "FREE_ONLY") {
+    if (queue.occurrence.mode === "FREE" && queue.participationMode !== "FREE_ONLY") {
       throw new Error("EVENT_FREE_MODE_CONFIGURATION_INVALID");
     }
     if (!["FREE_ONLY", "PAID_AND_FREE"].includes(queue.participationMode)) {

@@ -9,7 +9,7 @@ type Prize = {
   targetGroupSize: number; winnersPerGroup: number;
   queue: { id: string; status: string; groups: { id: string; sequence: number; status: string; targetGroupSize: number; eligibleCount: number }[] } | null;
 };
-type EventItem = { id: string; name: string; description: string | null; mode: "PAID" | "FREE"; prizes: Prize[] };
+type EventItem = { id: string; occurrenceId: string; name: string; description: string | null; mode: "PAID" | "FREE"; prizes: Prize[] };
 
 export function EventOperatorWorkspace() {
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -49,7 +49,7 @@ export function EventOperatorWorkspace() {
       const response = await fetch(`/api/cashier/events/${selectedEvent.id}/prizes/${selectedPrize.id}/coupons`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ idempotencyKey: crypto.randomUUID() }),
+        body: JSON.stringify({ occurrenceId: selectedEvent.occurrenceId, idempotencyKey: crypto.randomUUID() }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Não foi possível emitir a participação.");
