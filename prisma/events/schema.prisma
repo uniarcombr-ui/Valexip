@@ -93,6 +93,7 @@ model EventUser {
   sessions          EventSession[]
   createdEvents     Event[]            @relation("EventCreator")
   operatedEvents    EventOperator[]
+  auditedOccurrences EventOccurrence[] @relation("EventOccurrenceCreator")
   issuedCoupons     EventCoupon[]       @relation("EventCouponIssuer")
   initiatedPayments EventPayment[]      @relation("EventPaymentIssuer")
   drawResults       EventDrawResult[]   @relation("EventDrawActor")
@@ -155,9 +156,64 @@ model Event {
   prizes      EventPrize[]
   queues      EventQueue[]
   coupons     EventCoupon[]
+  occurrences EventOccurrence[]
 
   @@index([status, startsAt, endsAt])
   @@index([createdById, createdAt])
+}
+
+
+model EventOccurrence {
+  id          String      @id @default(cuid())
+  eventId     String
+  name        String
+  description String?
+  startsAt    DateTime?
+  endsAt      DateTime?
+  status      EventStatus @default(PAUSED)
+  mode        EventMode   @default(FREE)
+  createdById String?
+  openedAt    DateTime?
+  closedAt    DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  event       Event       @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  createdBy   EventUser?  @relation("EventOccurrenceCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  prizes      EventOccurrencePrize[]
+  queues      EventQueue[]
+  coupons     EventCoupon[]
+  payments    EventPayment[]
+
+  @@index([eventId, status, createdAt])
+  @@index([createdById, createdAt])
+}
+
+model EventOccurrencePrize {
+  id                     String                  @id @default(cuid())
+  occurrenceId           String
+  sourcePrizeId          String?
+  name                   String
+  description            String?
+  imageUrl               String?
+  prizeType              String
+  fundingSource          EventPrizeFundingSource @default(REGISTERED)
+  declaredValueCents     Int?
+  redemptionInstructions String?
+  status                 EventStatus             @default(ACTIVE)
+  participationMode      EventParticipationMode  @default(PAID_ONLY)
+  paidPriceCents         Int?
+  targetGroupSize        Int                     @default(250)
+  winnersPerGroup        Int                     @default(1)
+  ruleVersion            Int                     @default(1)
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  occurrence             EventOccurrence         @relation(fields: [occurrenceId], references: [id], onDelete: Restrict)
+  sourcePrize            EventPrize?             @relation(fields: [sourcePrizeId], references: [id], onDelete: Restrict)
+  queue                  EventQueue?
+
+  @@unique([id, occurrenceId])
+  @@index([occurrenceId, status, createdAt])
+  @@index([sourcePrizeId])
 }
 
 model EventOperator {
@@ -196,6 +252,7 @@ model EventPrize {
   event                  Event                   @relation(fields: [eventId], references: [id], onDelete: Restrict)
   queue                  EventQueue?
   coupons                EventCoupon[]
+  occurrenceCopies       EventOccurrencePrize[]
 
   @@unique([id, eventId])
   @@index([eventId, status, createdAt])
@@ -205,6 +262,8 @@ model EventQueue {
   id                 String                 @id @default(cuid())
   eventId            String
   prizeId            String                 @unique
+  occurrenceId       String?
+  occurrencePrizeId  String?
   status             EventQueueStatus       @default(ACTIVE)
   participationMode  EventParticipationMode
   paidPriceCents     Int?
@@ -216,6 +275,8 @@ model EventQueue {
   updatedAt          DateTime               @updatedAt
   event              Event                  @relation(fields: [eventId], references: [id], onDelete: Restrict)
   prize              EventPrize             @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
+  occurrence         EventOccurrence?        @relation(fields: [occurrenceId], references: [id], onDelete: Restrict)
+  occurrencePrize    EventOccurrencePrize?   @relation(fields: [occurrencePrizeId, occurrenceId], references: [id, occurrenceId], onDelete: Restrict)
   groups             EventGroup[]
   coupons            EventCoupon[]
   payments           EventPayment[]
@@ -264,7 +325,9 @@ model EventCoupon {
   eventPaymentId   String?           @unique
   createdAt        DateTime          @default(now())
   eligibleAt       DateTime?
+  occurrenceId     String?
   event            Event             @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  occurrence       EventOccurrence?  @relation(fields: [occurrenceId], references: [id], onDelete: Restrict)
   prize            EventPrize        @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
   queue            EventQueue        @relation(fields: [queueId, eventId, prizeId], references: [id, eventId, prizeId], onDelete: Restrict)
   group            EventGroup        @relation(fields: [groupId, queueId], references: [id, queueId], onDelete: Restrict)
@@ -282,6 +345,7 @@ model EventPayment {
   eventId           String
   prizeId           String
   queueId           String
+  occurrenceId      String?
   issuedByUserId    String
   amountCents       Int
   idempotencyKey    String             @unique
@@ -298,6 +362,7 @@ model EventPayment {
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   queue             EventQueue         @relation(fields: [queueId, eventId, prizeId], references: [id, eventId, prizeId], onDelete: Restrict)
+  occurrence        EventOccurrence?   @relation(fields: [occurrenceId], references: [id], onDelete: Restrict)
   issuedBy          EventUser          @relation("EventPaymentIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
   coupon            EventCoupon?
   distribution      EventPaymentDistribution?
