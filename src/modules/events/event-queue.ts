@@ -187,11 +187,12 @@ async function issueEligibleCoupon(input: {
       WHERE "eventId" = ${input.eventId} AND "occurrenceId" = ${input.occurrenceId} AND "prizeId" = ${input.prizeId}
       FOR UPDATE`;
 
-    const queue = await tx.eventQueue.findFirst({
+    const queueRecord = await tx.eventQueue.findFirst({
       where: { eventId: input.eventId, occurrenceId: input.occurrenceId, prizeId: input.prizeId },
-      include: { event: true, prize: true, occurrence: true, occurrencePrize: true },
+      select: { id: true },
     });
-    if (!queue) throw new Error("EVENT_QUEUE_NOT_FOUND");
+    if (!queueRecord) throw new Error("EVENT_QUEUE_NOT_FOUND");
+    const queue = await loadQueue(tx, queueRecord.id);
 
     const previous = await tx.eventCoupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
     if (previous) {
@@ -217,7 +218,7 @@ async function issueEligibleCoupon(input: {
       throw new Error("EVENT_FREE_PARTICIPATION_NOT_ALLOWED");
     }
 
-    const queueContext = await loadQueue(tx, queue.id);
+    const queueContext = queue;
     const group = await openGroup(tx, queueContext);
     const actualCount = await tx.eventCoupon.count({
       where: { groupId: group.id, status: "ELIGIBLE" },
