@@ -104,9 +104,6 @@ export async function POST(request: NextRequest, context: Context) {
       await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
       const event = await tx.event.findUnique({ where: { id: eventId }, select: { id: true, mode: true } });
       if (!event) throw new Error("EVENT_NOT_FOUND");
-      if (event.mode === "FREE" && (parsed.data.participationMode !== "FREE_ONLY" || parsed.data.paidPriceCents != null || parsed.data.fundingSource !== "REGISTERED")) {
-        throw new Error("EVENT_FREE_PRIZE_CONFIGURATION_INVALID");
-      }
       const currentOccurrences = await tx.eventOccurrence.findMany({
         where: { eventId, status: { in: ["PAUSED", "ACTIVE"] } },
         orderBy: { createdAt: "desc" },
@@ -131,18 +128,11 @@ export async function POST(request: NextRequest, context: Context) {
           paidPriceCents: parsed.data.paidPriceCents ?? null,
           targetGroupSize: parsed.data.targetGroupSize,
           winnersPerGroup: parsed.data.winnersPerGroup,
-          queues: {
-            create: {
-              status: occurrence.status === "PAUSED" ? "PAUSED" : "ACTIVE",
-              participationMode: parsed.data.participationMode,
-              paidPriceCents: parsed.data.paidPriceCents ?? null,
-              targetGroupSize: parsed.data.targetGroupSize,
-              winnersPerGroup: parsed.data.winnersPerGroup,
-            },
-          },
         },
-        include: { queues: true },
       });
+      if (occurrence.mode === "FREE" && (created.participationMode !== "FREE_ONLY" || created.paidPriceCents != null || created.fundingSource !== "REGISTERED")) {
+        throw new Error("EVENT_FREE_PRIZE_CONFIGURATION_INVALID");
+      }
       const occurrencePrize = await tx.eventOccurrencePrize.create({
         data: {
           occurrenceId: occurrence.id,
@@ -162,12 +152,18 @@ export async function POST(request: NextRequest, context: Context) {
           ruleVersion: created.ruleVersion,
         },
       });
-      const linkedQueue = await tx.eventQueue.update({
-        where: { id: created.queues[0]!.id },
+      const linkedQueue = await tx.eventQueue.create({
         data: {
+          eventId,
+          prizeId: created.id,
           occurrenceId: occurrence.id,
           occurrencePrizeId: occurrencePrize.id,
           status: occurrence.status === "PAUSED" ? "PAUSED" : "ACTIVE",
+          participationMode: occurrencePrize.participationMode,
+          paidPriceCents: occurrencePrize.paidPriceCents,
+          targetGroupSize: occurrencePrize.targetGroupSize,
+          winnersPerGroup: occurrencePrize.winnersPerGroup,
+          ruleVersion: occurrencePrize.ruleVersion,
         },
         include: { groups: true },
       });
