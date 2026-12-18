@@ -90,7 +90,6 @@ ALTER TABLE "EventQueue"
   FOREIGN KEY ("occurrencePrizeId", "occurrenceId")
   REFERENCES "EventOccurrencePrize"("id", "occurrenceId") ON DELETE RESTRICT ON UPDATE CASCADE;
 CREATE INDEX "EventQueue_occurrenceId_status_idx" ON "EventQueue"("occurrenceId", "status");
-CREATE UNIQUE INDEX "EventQueue_occurrencePrizeId_key" ON "EventQueue"("occurrencePrizeId");
 CREATE UNIQUE INDEX "EventQueue_occurrencePrizeId_occurrenceId_key" ON "EventQueue"("occurrencePrizeId", "occurrenceId");
 
 ALTER TABLE "EventCoupon" ADD COLUMN "occurrenceId" TEXT;
@@ -106,3 +105,8 @@ ALTER TABLE "EventPayment"
   ADD CONSTRAINT "EventPayment_occurrenceId_fkey"
   FOREIGN KEY ("occurrenceId") REFERENCES "EventOccurrence"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 CREATE INDEX "EventPayment_occurrenceId_status_createdAt_idx" ON "EventPayment"("occurrenceId", "status", "createdAt");
+
+-- Reusable prize templates may have one queue per occurrence snapshot.
+DROP INDEX IF EXISTS "EventQueue_prizeId_key";
+DROP INDEX IF EXISTS "EventQueue_prizeId_eventId_key";
+CREATE INDEX "EventQueue_prizeId_eventId_idx" ON "EventQueue"("prizeId", "eventId");

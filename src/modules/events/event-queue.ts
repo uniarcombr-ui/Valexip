@@ -40,13 +40,15 @@ async function openGroup(tx: Prisma.TransactionClient, queue: QueueContext) {
 
   const snapshot = {
     eventId: queue.eventId,
+    occurrenceId: queue.occurrenceId,
+    occurrencePrizeId: queue.occurrencePrizeId,
     prizeId: queue.prizeId,
     prize: {
-      name: queue.prize.name,
-      type: queue.prize.prizeType,
-      fundingSource: queue.prize.fundingSource,
-      declaredValueCents: queue.prize.declaredValueCents,
-      redemptionInstructions: queue.prize.redemptionInstructions,
+      name: queue.occurrencePrize.name,
+      type: queue.occurrencePrize.prizeType,
+      fundingSource: queue.occurrencePrize.fundingSource,
+      declaredValueCents: queue.occurrencePrize.declaredValueCents,
+      redemptionInstructions: queue.occurrencePrize.redemptionInstructions,
     },
     participation: {
       mode: queue.participationMode,
@@ -140,7 +142,7 @@ async function drawOpenGroup(
   });
 
   const latestQueue = await tx.eventQueue.findUniqueOrThrow({ where: { id: input.queue.id } });
-  if (latestQueue.status === "ACTIVE" && input.queue.event.status === "ACTIVE") {
+  if (latestQueue.status === "ACTIVE" && input.queue.event.status === "ACTIVE" && input.queue.occurrence.status === "ACTIVE") {
     const refreshed = await loadQueue(tx, latestQueue.id);
     await openGroup(tx, refreshed);
   }

@@ -166,6 +166,7 @@ suite("PostgreSQL independent event queues", () => {
     const { prize } = await createPrize("Per-terminal attribution", 5);
     const result = await issueFreeEventCoupon({
       eventId,
+      occurrenceId,
       prizeId: prize.id,
       issuedByUserId: secondOperatorId,
       idempotencyKey: "it-event-" + suffix + "-second-terminal",
