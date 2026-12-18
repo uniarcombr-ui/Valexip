@@ -57,14 +57,17 @@ export async function POST(request: NextRequest, context: Context) {
       const previous = current[0] ?? null;
       if (previous) {
         const queueIds = previous.queues.map((queue) => queue.id);
+        const pendingPayments = await tx.eventPayment.count({ where: { occurrenceId: previous.id, status: "PENDING" } });
+        if (pendingPayments > 0) throw new Error("EVENT_OCCURRENCE_PENDING_PAYMENTS");
         if (queueIds.length) {
           for (const queueId of queueIds) {
             await tx.$queryRaw`SELECT "id" FROM "EventQueue" WHERE "id" = ${queueId} FOR UPDATE`;
           }
-          const pendingPayments = await tx.eventPayment.count({ where: { occurrenceId: previous.id, status: "PENDING" } });
-          if (pendingPayments > 0) throw new Error("EVENT_OCCURRENCE_PENDING_PAYMENTS");
           const occupiedOpenGroups = await tx.eventGroup.count({
-            where: { queueId: { in: queueIds }, status: "OPEN", eligibleCount: { gt: 0 } },
+            where: { queueId: { in: queueIds }, status: "OPEN", OR: [
+              { eligibleCount: { gt: 0 } },
+              { coupons: { some: { status: "ELIGIBLE" } } },
+            ] },
           });
           if (occupiedOpenGroups > 0) throw new Error("EVENT_OCCURRENCE_OPEN_GROUPS");
           await tx.eventGroup.updateMany({
