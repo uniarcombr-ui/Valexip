@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes, randomInt } from "node:crypto";
 import { Prisma } from "@/generated/events-prisma/client";
 import { eventsPrisma } from "@/lib/events/prisma";
+import { blockOperatorsWithCashDebtsForClosedGroup } from "@/modules/events/operator-ledger";
 
 function publicCode() {
   return randomBytes(18).toString("base64url");
@@ -143,6 +144,12 @@ async function drawOpenGroup(
   await tx.eventGroup.update({
     where: { id: group.id },
     data: { status: "DRAWN", closedAt: new Date() },
+  });
+
+  await blockOperatorsWithCashDebtsForClosedGroup(tx, {
+    groupId: group.id,
+    occurrenceId: input.queue.occurrenceId,
+    actorId: input.actorId,
   });
 
   const latestQueue = await tx.eventQueue.findUniqueOrThrow({ where: { id: input.queue.id } });
