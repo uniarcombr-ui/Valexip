@@ -591,7 +591,7 @@ Esta seção registra a regra mais recente para o ciclo de vida dos eventos e pr
 - Migrar de forma consistente as relações atuais de prêmios, filas, grupos, cupons, pagamentos e resultados para a ocasião correspondente, preservando IDs, vínculos, snapshots e histórico existentes.
 - As migrations devem ser aditivas e executadas somente no banco isolado de testes/desenvolvimento nesta etapa; nunca em produção.
 - Todas as APIs, serviços, consultas, permissões, relatórios e testes devem receber/validar a ocasião correta e impedir mistura entre ocasiões.
-- A criação de nova ocasião, ativação, encerramento e exclusão devem ser transacionais, concorrentes com segurança, idempotentes e auditáveis.
+- A criação de nova ocasião, ativação e encerramento devem ser transacionais, concorrentes com segurança, idempotentes e auditáveis.
 - Não resolver reutilização reabrindo uma ocasião encerrada, zerando contadores ou apagando cupons e resultados anteriores.
 - Não duplicar usuários operadores nem redefinir senhas para cada ocasião.
 - A implementação só será considerada concluída depois de testes que comprovem: reutilização do cadastro; persistência dos mesmos operadores; nova ocasião sem dados operacionais anteriores; isolamento total entre duas ocasiões simultâneas ou sucessivas; preservação de histórico e financeiro; e ausência de alteração nos dados da ocasião anterior.
