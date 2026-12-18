@@ -150,12 +150,6 @@ export async function POST(request: NextRequest, context: Context) {
         createdPrizes.push({ snapshot, queue });
       }
 
-      await tx.event.update({
-        where: { id: eventId },
-        data: {
-          name, description, startsAt, endsAt,
-        },
-      });
       await tx.eventAuditEvent.create({
         data: {
           actorId: user.id,
