@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -62,7 +63,7 @@ function makeTx() {
 }
 
 function request(body: unknown, origin = "https://app.example.test") {
-  return new Request(`https://app.example.test/api/admin/events/${eventId}/occurrences`, {
+  return new NextRequest(`https://app.example.test/api/admin/events/${eventId}/occurrences`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -71,7 +72,7 @@ function request(body: unknown, origin = "https://app.example.test") {
       cookie: "events-session=valid",
     },
     body: JSON.stringify(body),
-  }) as never;
+  });
 }
 
 describe("POST /api/admin/events/[eventId]/occurrences", () => {
