@@ -83,19 +83,17 @@ export async function PATCH(request: NextRequest, context: Context) {
         const queueStatus = parsed.data.status === "PAUSED" ? "PAUSED"
           : parsed.data.status === "CLOSED" ? "CLOSED"
           : parsed.data.status === "ARCHIVED" ? "ARCHIVED" : "ACTIVE";
-        await tx.eventQueue.updateMany({
-          where: { eventId, ...(parsed.data.status === "ACTIVE" ? { status: "PAUSED" } : { status: { in: ["ACTIVE", "PAUSED"] } }) },
-          data: { status: queueStatus },
-        });
 
-        // Keep the current occurrence in step with its reusable event.
-        // Historical CLOSED/ARCHIVED occurrences are never reopened or rewritten.
+        // Only the current operational occurrence may change with the reusable
+        // event. Historical queues are immutable, even if legacy data left one
+        // of them in PAUSED state.
         const currentOccurrences = await tx.eventOccurrence.findMany({
           where: { eventId, status: { in: ["ACTIVE", "PAUSED"] } },
           orderBy: { createdAt: "desc" },
-          take: 1,
+          take: 2,
           select: { id: true, status: true },
         });
+        if (currentOccurrences.length > 1) throw new Error("EVENT_MULTIPLE_CURRENT_OCCURRENCES");
         for (const occurrence of currentOccurrences) {
           await tx.eventOccurrence.update({
             where: { id: occurrence.id },
@@ -111,7 +109,10 @@ export async function PATCH(request: NextRequest, context: Context) {
             },
           });
           await tx.eventQueue.updateMany({
-            where: { occurrenceId: occurrence.id, status: { in: ["ACTIVE", "PAUSED"] } },
+            where: {
+              occurrenceId: occurrence.id,
+              ...(parsed.data.status === "ACTIVE" ? { status: "PAUSED" } : { status: { in: ["ACTIVE", "PAUSED"] } }),
+            },
             data: { status: queueStatus },
           });
         }
