@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
     orderBy: [{ createdAt: "desc" }],
     include: {
       operators: { orderBy: { createdAt: "asc" }, include: { user: { select: { id: true, username: true, fullName: true, status: true } } } },
-      prizes: { orderBy: { createdAt: "asc" }, include: { queue: { include: { groups: { orderBy: { sequence: "desc" }, take: 1 } } } } },
+      prizes: { orderBy: { createdAt: "asc" }, include: { queues: { orderBy: { createdAt: "desc" }, include: { groups: { orderBy: { sequence: "desc" }, take: 1 } } } } },
       occurrences: {
         orderBy: { createdAt: "desc" },
         include: {

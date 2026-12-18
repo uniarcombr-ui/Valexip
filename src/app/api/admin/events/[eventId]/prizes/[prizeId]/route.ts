@@ -56,9 +56,10 @@ export async function PATCH(request: NextRequest, context: Context) {
       await tx.$queryRaw`SELECT "id" FROM "EventQueue" WHERE "eventId" = ${eventId} AND "prizeId" = ${prizeId} FOR UPDATE`;
       const previous = await tx.eventPrize.findFirst({
         where: { id: prizeId, eventId },
-        include: { queue: true, event: { select: { status: true, mode: true } } },
+        include: { queues: { orderBy: { createdAt: "desc" }, take: 1 }, event: { select: { status: true, mode: true } } },
       });
-      if (!previous || !previous.queue) return null;
+      const currentQueue = previous?.queues[0];
+      if (!previous || !currentQueue) return null;
       if (previous.status === "CLOSED" || previous.status === "ARCHIVED") {
         throw new Error("EVENT_PRIZE_FINALIZED");
       }
@@ -108,9 +109,9 @@ export async function PATCH(request: NextRequest, context: Context) {
         : parsed.data.status === "CLOSED" ? "CLOSED"
         : parsed.data.status === "ARCHIVED" ? "ARCHIVED"
         : parsed.data.status === "PAUSED" || previous.event.status === "PAUSED" ? "PAUSED"
-        : parsed.data.status === "ACTIVE" ? "ACTIVE" : previous.queue.status;
+        : parsed.data.status === "ACTIVE" ? "ACTIVE" : currentQueue.status;
       await tx.eventQueue.update({
-        where: { id: previous.queue.id },
+        where: { id: currentQueue.id },
         data: {
           participationMode: mode,
           paidPriceCents: price,
@@ -140,7 +141,7 @@ export async function PATCH(request: NextRequest, context: Context) {
           },
         },
       });
-      return tx.eventPrize.findUnique({ where: { id: prizeId }, include: { queue: true } });
+      return tx.eventPrize.findUnique({ where: { id: prizeId }, include: { queues: { orderBy: { createdAt: "desc" }, take: 1 } } });
     });
     if (!prize) return NextResponse.json({ error: "Prêmio não encontrado." }, { status: 404, headers });
     return NextResponse.json({ prize }, { headers });

@@ -250,7 +250,7 @@ model EventPrize {
   createdAt              DateTime                @default(now())
   updatedAt              DateTime                @updatedAt
   event                  Event                   @relation(fields: [eventId], references: [id], onDelete: Restrict)
-  queues                 EventQueue[]
+  queue                  EventQueue?
   coupons                EventCoupon[]
   occurrenceCopies       EventOccurrencePrize[]
 
@@ -261,7 +261,7 @@ model EventPrize {
 model EventQueue {
   id                 String                 @id @default(cuid())
   eventId            String
-  prizeId            String
+  prizeId            String                 @unique
   occurrenceId       String?
   occurrencePrizeId  String?
   status             EventQueueStatus       @default(ACTIVE)
@@ -282,6 +282,7 @@ model EventQueue {
   payments           EventPayment[]
 
   @@unique([id, eventId, prizeId])
+  @@unique([prizeId, eventId])
   @@unique([occurrencePrizeId, occurrenceId])
   @@index([eventId, status])
 }

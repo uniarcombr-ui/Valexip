@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store, private" };
 type Context = { params: Promise<{ eventId: string; prizeId: string }> };
-const schema = z.object({ idempotencyKey: z.string().trim().min(16).max(200) }).strict();
+const schema = z.object({ occurrenceId: z.string().trim().min(1).max(128), idempotencyKey: z.string().trim().min(16).max(200) }).strict();
 
 function validOrigin(request: NextRequest) {
   const origin = request.headers.get("origin");
@@ -37,6 +37,7 @@ export async function POST(request: NextRequest, context: Context) {
   try {
     const result = await issueFreeEventCoupon({
       eventId,
+      occurrenceId: parsed.data.occurrenceId,
       prizeId,
       issuedByUserId: user.id,
       idempotencyKey: parsed.data.idempotencyKey,

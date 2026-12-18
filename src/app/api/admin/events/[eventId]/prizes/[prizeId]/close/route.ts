@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { getEventSessionUser, EVENTS_SESSION_COOKIE } from "@/lib/events/session";
 import { closeEventQueueGroupManually } from "@/modules/events/event-queue";
 
@@ -6,6 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store, private" };
 type Context = { params: Promise<{ eventId: string; prizeId: string }> };
+const schema = z.object({ occurrenceId: z.string().trim().min(1).max(128) }).strict();
 
 function validOrigin(request: NextRequest) {
   const origin = request.headers.get("origin");
@@ -23,9 +25,13 @@ export async function POST(request: NextRequest, context: Context) {
   if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
   if (user.role !== "ADMIN" || user.mustChangePassword) return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
 
+  let body: unknown;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: "Identificador da ocasião inválido." }, { status: 400, headers });
   const { eventId, prizeId } = await context.params;
   try {
-    const outcome = await closeEventQueueGroupManually({ eventId, prizeId, actorId: user.id });
+    const outcome = await closeEventQueueGroupManually({ eventId, occurrenceId: parsed.data.occurrenceId, prizeId, actorId: user.id });
     return NextResponse.json({
       group: { id: outcome.result.groupId, status: "DRAWN", eligibleCount: outcome.eligibleCount },
       winners: outcome.winners.map((winner) => ({ code: winner.publicCode })),

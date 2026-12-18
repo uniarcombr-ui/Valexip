@@ -66,7 +66,7 @@ export async function GET(request: NextRequest, context: Context) {
       prizes: {
         orderBy: { createdAt: "asc" },
         include: {
-          queue: { include: { groups: { orderBy: { sequence: "desc" }, take: 10 } } },
+          queues: { orderBy: { createdAt: "desc" }, include: { groups: { orderBy: { sequence: "desc" }, take: 10 } } },
           occurrenceCopies: {
             orderBy: { createdAt: "desc" },
             include: { queue: { include: { groups: { orderBy: { sequence: "desc" }, take: 10 } } } },
@@ -129,7 +129,7 @@ export async function POST(request: NextRequest, context: Context) {
           paidPriceCents: parsed.data.paidPriceCents ?? null,
           targetGroupSize: parsed.data.targetGroupSize,
           winnersPerGroup: parsed.data.winnersPerGroup,
-          queue: {
+          queues: {
             create: {
               status: event.status === "PAUSED" ? "PAUSED" : "ACTIVE",
               participationMode: parsed.data.participationMode,
@@ -139,7 +139,7 @@ export async function POST(request: NextRequest, context: Context) {
             },
           },
         },
-        include: { queue: true },
+        include: { queues: true },
       });
       const occurrencePrize = await tx.eventOccurrencePrize.create({
         data: {
@@ -161,7 +161,7 @@ export async function POST(request: NextRequest, context: Context) {
         },
       });
       const linkedQueue = await tx.eventQueue.update({
-        where: { id: created.queue!.id },
+        where: { id: created.queues[0]!.id },
         data: {
           occurrenceId: occurrence.id,
           occurrencePrizeId: occurrencePrize.id,
@@ -185,7 +185,7 @@ export async function POST(request: NextRequest, context: Context) {
           },
         },
       });
-      return { ...created, queue: linkedQueue, occurrencePrize };
+      return { ...created, queues: [linkedQueue], occurrencePrize };
     });
     return NextResponse.json({ prize }, { status: 201, headers });
   } catch (error) {

@@ -181,8 +181,8 @@ async function issueEligibleCoupon(input: {
       FOR UPDATE`;
 
     const queue = await tx.eventQueue.findFirst({
-      where: { eventId: input.eventId, prizeId: input.prizeId },
-      include: { event: true, prize: true },
+      where: { eventId: input.eventId, occurrenceId: input.occurrenceId, prizeId: input.prizeId },
+      include: { event: true, prize: true, occurrence: true, occurrencePrize: true },
     });
     if (!queue) throw new Error("EVENT_QUEUE_NOT_FOUND");
 

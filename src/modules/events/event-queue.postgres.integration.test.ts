@@ -22,6 +22,7 @@ suite("PostgreSQL independent event queues", () => {
   const operatorId = `it-event-operator-${suffix}`;
   const secondOperatorId = `it-event-operator-2-${suffix}`;
   let eventId = "";
+  let occurrenceId = "";
   const prizeIds: string[] = [];
   const queueIds: string[] = [];
 
@@ -39,10 +40,25 @@ suite("PostgreSQL independent event queues", () => {
       },
     });
     prizeIds.push(prize.id);
+    const occurrencePrize = await eventsPrisma.eventOccurrencePrize.create({
+      data: {
+        occurrenceId,
+        sourcePrizeId: prize.id,
+        name: prize.name,
+        prizeType: prize.prizeType,
+        fundingSource: prize.fundingSource,
+        declaredValueCents: prize.declaredValueCents,
+        participationMode: "FREE_ONLY",
+        targetGroupSize,
+        winnersPerGroup: 1,
+      },
+    });
     const queue = await eventsPrisma.eventQueue.create({
       data: {
         eventId,
         prizeId: prize.id,
+        occurrenceId,
+        occurrencePrizeId: occurrencePrize.id,
         status: "ACTIVE",
         participationMode: "FREE_ONLY",
         paidPriceCents: null,
@@ -57,6 +73,7 @@ suite("PostgreSQL independent event queues", () => {
   async function issue(prizeId: string, key: string) {
     return issueFreeEventCoupon({
       eventId,
+      occurrenceId,
       prizeId,
       issuedByUserId: operatorId,
       idempotencyKey: `it-event-${suffix}-${key}`,
@@ -78,6 +95,8 @@ suite("PostgreSQL independent event queues", () => {
       data: { name: `Event queue integration ${suffix}`, createdById: adminId, status: "ACTIVE" },
     });
     eventId = event.id;
+    const occurrence = await eventsPrisma.eventOccurrence.create({ data: { eventId, name: event.name, mode: "FREE", status: "ACTIVE", createdById: adminId } });
+    occurrenceId = occurrence.id;
     await eventsPrisma.eventOperator.createMany({ data: [{ eventId, userId: operatorId }, { eventId, userId: secondOperatorId }] });
   });
 
@@ -88,8 +107,10 @@ suite("PostgreSQL independent event queues", () => {
       if (groups.length) await eventsPrisma.eventDrawResult.deleteMany({ where: { groupId: { in: groups.map((group) => group.id) } } });
       await eventsPrisma.eventGroup.deleteMany({ where: { queueId: { in: queueIds } } });
       await eventsPrisma.eventQueue.deleteMany({ where: { id: { in: queueIds } } });
+      await eventsPrisma.eventOccurrencePrize.deleteMany({ where: { occurrenceId } });
       await eventsPrisma.eventPrize.deleteMany({ where: { id: { in: prizeIds } } });
       await eventsPrisma.eventOperator.deleteMany({ where: { eventId } });
+      await eventsPrisma.eventOccurrence.deleteMany({ where: { id: occurrenceId } });
       await eventsPrisma.event.deleteMany({ where: { id: eventId } });
     }
     // Remove only test-owned audit records before deleting disposable actor users.
@@ -132,7 +153,7 @@ suite("PostgreSQL independent event queues", () => {
     const { prize, queue } = await createPrize("Manual draw", 5);
     await issue(prize.id, "manual-1");
     await issue(prize.id, "manual-2");
-    const outcome = await closeEventQueueGroupManually({ eventId, prizeId: prize.id, actorId: adminId });
+    const outcome = await closeEventQueueGroupManually({ eventId, occurrenceId, prizeId: prize.id, actorId: adminId });
     expect(outcome.eligibleCount).toBe(2);
     expect(outcome.winners).toHaveLength(1);
     const result = await eventsPrisma.eventDrawResult.findUniqueOrThrow({ where: { groupId: outcome.result.groupId } });
