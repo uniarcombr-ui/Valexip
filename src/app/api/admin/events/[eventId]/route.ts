@@ -106,7 +106,7 @@ export async function PATCH(request: NextRequest, context: Context) {
               startsAt: updated.startsAt,
               endsAt: updated.endsAt,
               mode: updated.mode,
-              ...(parsed.data.status === "ACTIVE" && !occurrence.status ? { openedAt: new Date() } : {}),
+              ...(parsed.data.status === "ACTIVE" && occurrence.status === "PAUSED" ? { openedAt: new Date() } : {}),
               ...(parsed.data.status === "CLOSED" || parsed.data.status === "ARCHIVED" ? { closedAt: new Date() } : {}),
             },
           });
