@@ -27,13 +27,7 @@ function validOrigin(request: NextRequest) {
 const createSchema = z.object({
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().max(4000).nullable().optional(),
-  startsAt: z.string().datetime().nullable().optional(),
-  endsAt: z.string().datetime().nullable().optional(),
-  mode: z.enum(["PAID", "FREE"]).default("FREE"),
-}).strict().refine((value) => !value.startsAt || !value.endsAt || new Date(value.endsAt) > new Date(value.startsAt), {
-  message: "A data final deve ser posterior à data inicial.",
-  path: ["endsAt"],
-});
+}).strict();
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
@@ -73,10 +67,6 @@ export async function POST(request: NextRequest) {
         data: {
           name: parsed.data.name,
           description: parsed.data.description ?? null,
-          startsAt: parsed.data.startsAt ? new Date(parsed.data.startsAt) : null,
-          endsAt: parsed.data.endsAt ? new Date(parsed.data.endsAt) : null,
-          mode: parsed.data.mode,
-          status: "PAUSED",
           createdById: auth.user.id,
         },
         include: { operators: { include: { user: { select: { id: true, username: true, fullName: true } } } } },
@@ -86,9 +76,9 @@ export async function POST(request: NextRequest) {
           eventId: created.id,
           name: created.name,
           description: created.description,
-          startsAt: created.startsAt,
-          endsAt: created.endsAt,
-          mode: created.mode,
+          startsAt: null,
+          endsAt: null,
+          mode: "FREE",
           status: "PAUSED",
           createdById: auth.user.id,
         },
@@ -99,7 +89,7 @@ export async function POST(request: NextRequest) {
           action: "EVENT_CREATED",
           entityType: "Event",
           entityId: created.id,
-          metadata: { name: created.name, mode: created.mode },
+          metadata: { name: created.name, initialOccurrenceMode: "FREE" },
         },
       });
       return created;
@@ -109,6 +99,6 @@ export async function POST(request: NextRequest) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       return NextResponse.json({ error: "Já existe um usuário com esse login. Escolha outro nome de usuário." }, { status: 409, headers });
     }
-    return NextResponse.json({ error: "Não foi possível criar o evento e o usuário operador." }, { status: 500, headers });
+    return NextResponse.json({ error: "Não foi possível criar o cadastro-base do evento e sua primeira ocasião." }, { status: 500, headers });
   }
 }
