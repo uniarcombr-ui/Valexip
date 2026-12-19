@@ -134,7 +134,7 @@ export function AdminEventManager() {
         name: createEvent.name, description: createEvent.description || null,
       });
       setCreateEvent(emptyEvent); setSelectedEventId(body.event.id);
-      setNotice("Evento criado. Agora cadastre uma conta para cada maquininha.");
+      setNotice("Cadastro-base criado. Configure a primeira ocasião e depois cadastre os operadores.");
       await load();
       setSelectedEventId(body.event.id);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao criar evento."); }
@@ -248,7 +248,7 @@ export function AdminEventManager() {
   return (
     <div className="feature-card admin-event-manager">
       <h2>Eventos, prêmios e filas independentes</h2>
-      <p>Crie eventos pagos ou gratuitos. Dentro de cada evento, cadastre um usuário exclusivo para cada maquininha; não é necessário identificar o aparelho físico.</p>
+      <p>Crie o cadastro-base do evento e configure datas, modalidade e estado em cada ocasião. Cadastre usuários operadores vinculados ao evento; o acesso é pelo login, não pelo aparelho físico.</p>
       {error ? <p role="alert" className="form-error">{error}</p> : null}
       {notice ? <p role="status" className="form-success">{notice}</p> : null}
 
