@@ -319,6 +319,12 @@ export async function closeEventQueueGroupManually(input: {
   if (input.idempotencyKey.length < 16 || input.idempotencyKey.length > 200) throw new Error("EVENT_DRAW_IDEMPOTENCY_KEY_INVALID");
   try {
     return await eventsPrisma.$transaction(async (tx) => {
+    const queue = await tx.eventQueue.findFirst({
+      where: { eventId: input.eventId, occurrenceId: input.occurrenceId, prizeId: input.prizeId },
+      select: { id: true },
+    });
+    if (!queue) throw new Error("EVENT_QUEUE_NOT_FOUND");
+    await tx.$queryRaw`SELECT "id" FROM "EventQueue" WHERE "id" = ${queue.id} FOR UPDATE`;
     const previous = await tx.eventDrawResult.findUnique({
       where: { idempotencyKey: input.idempotencyKey },
       include: { group: { include: { queue: true } } },
@@ -336,12 +342,6 @@ export async function closeEventQueueGroupManually(input: {
         replayed: true,
       };
     }
-    const queue = await tx.eventQueue.findFirst({
-      where: { eventId: input.eventId, occurrenceId: input.occurrenceId, prizeId: input.prizeId },
-      select: { id: true },
-    });
-    if (!queue) throw new Error("EVENT_QUEUE_NOT_FOUND");
-    await tx.$queryRaw`SELECT "id" FROM "EventQueue" WHERE "id" = ${queue.id} FOR UPDATE`;
     const currentQueue = await loadQueue(tx, queue.id);
     const group = await tx.eventGroup.findFirst({
       where: { queueId: queue.id, status: "OPEN" },
