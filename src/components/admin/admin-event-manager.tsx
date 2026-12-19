@@ -57,6 +57,7 @@ export function AdminEventManager() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [manualDrawIdempotencyKey, setManualDrawIdempotencyKey] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -106,8 +107,8 @@ export function AdminEventManager() {
     });
   }, [selectedPrize]);
 
-  async function send(url: string, method: string, data: unknown) {
-    const response = await fetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
+  async function send(url: string, method: string, data: unknown, extraHeaders: Record<string, string> = {}) {
+    const response = await fetch(url, { method, headers: { "content-type": "application/json", ...extraHeaders }, body: JSON.stringify(data) });
     const body = await response.json();
     if (!response.ok) throw new Error(body.error ?? "Não foi possível salvar as alterações.");
     return body;
@@ -205,9 +206,12 @@ export function AdminEventManager() {
     setError(""); setNotice(""); setSaving(true);
     try {
       if (!selectedOccurrence) throw new Error("Nenhuma ocasião operacional está selecionada.");
+      const idempotencyKey = manualDrawIdempotencyKey || crypto.randomUUID();
+      setManualDrawIdempotencyKey(idempotencyKey);
       const outcome = await send(`/api/admin/events/${selectedEvent.id}/prizes/${selectedPrize.id}/close`, "POST", {
         occurrenceId: selectedOccurrence.id,
-      });
+      }, { "idempotency-key": idempotencyKey });
+      setManualDrawIdempotencyKey("");
       setNotice(`Grupo apurado manualmente. Participações válidas: ${outcome.group.eligibleCount}. Ganhadores: ${outcome.winners.map((winner: { code: string }) => winner.code).join(", ")}.`);
       await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao finalizar grupo."); }
