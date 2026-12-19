@@ -366,6 +366,10 @@ export async function closeEventQueueGroupManually(input: {
     return { ...draw, replayed: false };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
   } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002"
+      && "meta" in error && JSON.stringify(error.meta).includes("idempotencyKey")) {
+      throw new Error("EVENT_DRAW_IDEMPOTENCY_CONFLICT");
+    }
     if (error instanceof Error && error.message === "EVENT_GROUP_COUNTER_DIVERGENCE") {
       await eventsPrisma.eventAuditEvent.create({
         data: {
