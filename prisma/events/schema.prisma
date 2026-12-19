@@ -428,6 +428,7 @@ model EventDrawResult {
   winners         Json
   drawnAt         DateTime        @default(now())
   actorId         String?
+  idempotencyKey  String?         @unique
   group           EventGroup      @relation(fields: [groupId], references: [id], onDelete: Restrict)
   actor           EventUser?      @relation("EventDrawActor", fields: [actorId], references: [id], onDelete: Restrict)
 
