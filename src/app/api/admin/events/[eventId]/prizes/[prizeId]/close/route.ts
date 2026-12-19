@@ -29,16 +29,23 @@ export async function POST(request: NextRequest, context: Context) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Identificador da ocasião inválido." }, { status: 400, headers });
+  const idempotencyKey = request.headers.get("idempotency-key")?.trim();
+  if (!idempotencyKey || idempotencyKey.length < 16 || idempotencyKey.length > 200) {
+    return NextResponse.json({ error: "Chave de idempotência inválida." }, { status: 400, headers });
+  }
   const { eventId, prizeId } = await context.params;
   try {
-    const outcome = await closeEventQueueGroupManually({ eventId, occurrenceId: parsed.data.occurrenceId, prizeId, actorId: user.id });
+    const outcome = await closeEventQueueGroupManually({ eventId, occurrenceId: parsed.data.occurrenceId, prizeId, actorId: user.id, idempotencyKey });
     return NextResponse.json({
       group: { id: outcome.result.groupId, status: "DRAWN", eligibleCount: outcome.eligibleCount },
       winners: outcome.winners.map((winner) => ({ code: winner.publicCode })),
       trigger: "MANUAL",
+      replayed: outcome.replayed,
     }, { headers });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
+    if (code === "EVENT_DRAW_IDEMPOTENCY_CONFLICT") return NextResponse.json({ error: "A chave de idempotência já foi usada em outro sorteio ou por outro administrador." }, { status: 409, headers });
+    if (code === "EVENT_DRAW_IDEMPOTENCY_KEY_INVALID") return NextResponse.json({ error: "Chave de idempotência inválida." }, { status: 400, headers });
     if (code === "EVENT_QUEUE_NOT_FOUND") return NextResponse.json({ error: "Prêmio ou fila não encontrados." }, { status: 404, headers });
     if (code === "EVENT_GROUP_NOT_OPEN") return NextResponse.json({ error: "Não existe grupo aberto para este sorteio." }, { status: 409, headers });
     if (code === "EVENT_GROUP_HAS_NO_ELIGIBLE_COUPONS") return NextResponse.json({ error: "Não é possível sortear um grupo sem participações válidas." }, { status: 409, headers });
