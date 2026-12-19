@@ -102,11 +102,8 @@ export async function POST(request: NextRequest, context: Context) {
   try {
     const prize = await eventsPrisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
-      const event = await tx.event.findUnique({ where: { id: eventId }, select: { id: true, mode: true } });
+      const event = await tx.event.findUnique({ where: { id: eventId }, select: { id: true } });
       if (!event) throw new Error("EVENT_NOT_FOUND");
-      if (event.mode === "FREE" && (parsed.data.participationMode !== "FREE_ONLY" || parsed.data.paidPriceCents != null || parsed.data.fundingSource !== "REGISTERED")) {
-        throw new Error("EVENT_FREE_PRIZE_CONFIGURATION_INVALID");
-      }
       const created = await tx.eventPrize.create({
         data: {
           eventId,
@@ -137,7 +134,6 @@ export async function POST(request: NextRequest, context: Context) {
     return NextResponse.json({ prize }, { status: 201, headers });
   } catch (error) {
     if (error instanceof Error && error.message === "EVENT_NOT_FOUND") return NextResponse.json({ error: "Evento não encontrado." }, { status: 404, headers });
-    if (error instanceof Error && error.message === "EVENT_FREE_PRIZE_CONFIGURATION_INVALID") return NextResponse.json({ error: "Evento gratuito exige participação gratuita, prêmio previamente cadastrado e nenhuma cobrança." }, { status: 400, headers });
     return NextResponse.json({ error: "Não foi possível cadastrar o modelo reutilizável do prêmio." }, { status: 500, headers });
   }
 }
