@@ -132,7 +132,7 @@ export async function PATCH(request: NextRequest, context: Context) {
       await tx.eventAuditEvent.create({
         data: {
           actorId: user.id,
-          action: "EVENT_OCCURRENCE_STATUS_CHANGED",
+          action: statusChanged ? "EVENT_OCCURRENCE_STATUS_CHANGED" : "EVENT_OCCURRENCE_CONFIGURATION_UPDATED",
           entityType: "EventOccurrence",
           entityId: occurrenceId,
           metadata: { eventId, fromStatus: current.status, toStatus: requested, changedFields: Object.keys(parsed.data), queueIds },
