@@ -13,7 +13,7 @@ type Prize = {
 type OccurrenceItem = {
   id: string; name: string; description: string | null; startsAt: string | null; endsAt: string | null;
   mode: "PAID" | "FREE"; status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED";
-  prizes: { id: string; name: string; status: string; queue: { id: string; status: string; groups: { id: string; sequence: number; status: string; eligibleCount: number; targetGroupSize: number }[] } | null }[];
+  prizes: { id: string; sourcePrizeId: string | null; name: string; status: string; queue: { id: string; status: string; groups: { id: string; sequence: number; status: string; eligibleCount: number; targetGroupSize: number }[] } | null }[];
 };
 type EventItem = {
   id: string; name: string; description: string | null; operators: Operator[]; prizes: Prize[]; occurrences: OccurrenceItem[];
@@ -81,6 +81,7 @@ export function AdminEventManager() {
   const selectedEvent = useMemo(() => events.find((event) => event.id === selectedEventId) ?? null, [events, selectedEventId]);
   const selectedOccurrence = useMemo(() => selectedEvent?.occurrences.find((occurrence) => occurrence.status === "ACTIVE" || occurrence.status === "PAUSED") ?? selectedEvent?.occurrences[0] ?? null, [selectedEvent]);
   const selectedPrize = useMemo(() => selectedEvent?.prizes.find((prize) => prize.id === selectedPrizeId) ?? null, [selectedEvent, selectedPrizeId]);
+  const selectedOccurrencePrize = useMemo(() => selectedOccurrence?.prizes.find((prize) => prize.sourcePrizeId === selectedPrizeId) ?? null, [selectedOccurrence, selectedPrizeId]);
 
   useEffect(() => {
     if (!selectedEvent) { // eslint-disable-line react-hooks/set-state-in-effect
@@ -227,14 +228,14 @@ export function AdminEventManager() {
 
 
   async function closePrizeGroupManually() {
-    if (!selectedEvent || !selectedPrize) return;
+    if (!selectedEvent || !selectedPrize || !selectedOccurrencePrize?.queue) return;
     if (!window.confirm("Confirma o fechamento e o sorteio de todas as participações válidas deste grupo?")) return;
     setError(""); setNotice(""); setSaving(true);
     try {
       if (!selectedOccurrence) throw new Error("Nenhuma ocasião operacional está selecionada.");
       const idempotencyKey = manualDrawIdempotencyKey || crypto.randomUUID();
       setManualDrawIdempotencyKey(idempotencyKey);
-      const outcome = await send(`/api/admin/events/${selectedEvent.id}/prizes/${selectedPrize.id}/close`, "POST", {
+      const outcome = await send(`/api/admin/events/${selectedEvent.id}/prizes/${selectedOccurrencePrize.id}/close`, "POST", {
         occurrenceId: selectedOccurrence.id,
       }, { "idempotency-key": idempotencyKey });
       setManualDrawIdempotencyKey("");
