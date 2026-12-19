@@ -52,6 +52,7 @@ export function AdminEventManager() {
   const [createEvent, setCreateEvent] = useState<EventForm>(emptyEvent);
   const [editEvent, setEditEvent] = useState<EventForm>(emptyEvent);
   const [editOccurrence, setEditOccurrence] = useState<OccurrenceForm>(emptyOccurrence);
+  const [editOccurrenceSourceId, setEditOccurrenceSourceId] = useState<string | null | undefined>(undefined);
   const [createPrize, setCreatePrize] = useState<PrizeForm>(emptyPrize);
   const [operatorForm, setOperatorForm] = useState({ fullName: "", username: "", password: "" });
   const [editPrize, setEditPrize] = useState<PrizeForm>(emptyPrize);
@@ -92,19 +93,17 @@ export function AdminEventManager() {
     setSelectedPrizeId((current) => selectedEvent.prizes.some((prize) => prize.id === current) ? current : selectedEvent.prizes[0]?.id ?? "");
   }, [selectedEvent]);
 
-  useEffect(() => {
-    if (!selectedOccurrence) {
-      setEditOccurrence(emptyOccurrence);
-      return;
-    }
-    setEditOccurrence({
+  const selectedOccurrenceId = selectedOccurrence?.id ?? null;
+  if (editOccurrenceSourceId !== selectedOccurrenceId) {
+    setEditOccurrenceSourceId(selectedOccurrenceId);
+    setEditOccurrence(selectedOccurrence ? {
       name: selectedOccurrence.name,
       description: selectedOccurrence.description ?? "",
       startsAt: dateToInput(selectedOccurrence.startsAt),
       endsAt: dateToInput(selectedOccurrence.endsAt),
       mode: selectedOccurrence.mode,
-    });
-  }, [selectedOccurrence]);
+    } : emptyOccurrence);
+  }
 
   useEffect(() => {
     if (!selectedPrize) { // eslint-disable-line react-hooks/set-state-in-effect
