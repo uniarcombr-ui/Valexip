@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
 
   if (user.role === "OPERATOR") {
     const assignment = await eventsPrisma.eventOperator.findFirst({
-      where: { userId: user.id, active: true, event: { status: "ACTIVE" } },
+      where: { userId: user.id, active: true, event: { occurrences: { some: { status: "ACTIVE" } } } },
       select: { id: true },
     });
     if (!assignment) {
