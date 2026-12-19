@@ -87,7 +87,7 @@ async function openGroup(tx: Prisma.TransactionClient, queue: QueueContext) {
 
 async function drawOpenGroup(
   tx: Prisma.TransactionClient,
-  input: { queue: QueueContext; groupId: string; trigger: "AUTOMATIC" | "MANUAL"; actorId: string | null },
+  input: { queue: QueueContext; groupId: string; trigger: "AUTOMATIC" | "MANUAL"; actorId: string | null; idempotencyKey?: string },
 ) {
   const group = await tx.eventGroup.findFirst({
     where: { id: input.groupId, queueId: input.queue.id, status: "OPEN" },
@@ -133,6 +133,7 @@ async function drawOpenGroup(
       prizeValueCents,
       trigger: input.trigger,
       actorId: input.actorId,
+      ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
       winners: winners.map((winner, index) => ({
         position: index + 1,
         couponId: winner.id,
@@ -313,9 +314,28 @@ export async function closeEventQueueGroupManually(input: {
   occurrenceId: string;
   prizeId: string;
   actorId: string;
+  idempotencyKey: string;
 }) {
+  if (input.idempotencyKey.length < 16 || input.idempotencyKey.length > 200) throw new Error("EVENT_DRAW_IDEMPOTENCY_KEY_INVALID");
   try {
     return await eventsPrisma.$transaction(async (tx) => {
+    const previous = await tx.eventDrawResult.findUnique({
+      where: { idempotencyKey: input.idempotencyKey },
+      include: { group: { include: { queue: true } } },
+    });
+    if (previous) {
+      const queue = previous.group.queue;
+      if (previous.actorId !== input.actorId || queue.eventId !== input.eventId
+        || queue.occurrenceId !== input.occurrenceId || queue.prizeId !== input.prizeId
+        || previous.trigger !== "MANUAL") throw new Error("EVENT_DRAW_IDEMPOTENCY_CONFLICT");
+      const storedWinners = previous.winners as Array<{ couponId: string; publicCode: string }>;
+      return {
+        result: previous,
+        eligibleCount: previous.eligibleCount,
+        winners: storedWinners.map((winner) => ({ id: winner.couponId, publicCode: winner.publicCode })),
+        replayed: true,
+      };
+    }
     const queue = await tx.eventQueue.findFirst({
       where: { eventId: input.eventId, occurrenceId: input.occurrenceId, prizeId: input.prizeId },
       select: { id: true },
@@ -332,6 +352,7 @@ export async function closeEventQueueGroupManually(input: {
       groupId: group.id,
       trigger: "MANUAL",
       actorId: input.actorId,
+      idempotencyKey: input.idempotencyKey,
     });
     await tx.eventAuditEvent.create({
       data: {
@@ -342,7 +363,7 @@ export async function closeEventQueueGroupManually(input: {
         metadata: { eventId: input.eventId, occurrenceId: input.occurrenceId, prizeId: input.prizeId, eligibleCount: draw.eligibleCount },
       },
     });
-    return draw;
+    return { ...draw, replayed: false };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
   } catch (error) {
     if (error instanceof Error && error.message === "EVENT_GROUP_COUNTER_DIVERGENCE") {
