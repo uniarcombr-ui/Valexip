@@ -164,13 +164,13 @@ async function drawOpenGroup(
 
 async function issueEligibleCoupon(input: {
   eventId: string;
-  prizeId: string;
+  occurrencePrizeId: string;
   issuedByUserId: string;
   idempotencyKey: string;
   origin: "FREE";
   occurrenceId: string;
 }) {
-  if (!input.eventId.trim() || !input.occurrenceId.trim() || !input.prizeId.trim() || !input.issuedByUserId.trim()
+  if (!input.eventId.trim() || !input.occurrenceId.trim() || !input.occurrencePrizeId.trim() || !input.issuedByUserId.trim()
     || input.idempotencyKey.length < 16 || input.idempotencyKey.length > 200) {
     throw new Error("EVENT_COUPON_INPUT_INVALID");
   }
@@ -192,11 +192,11 @@ async function issueEligibleCoupon(input: {
     }
 
     await tx.$queryRaw`SELECT "id" FROM "EventQueue"
-      WHERE "eventId" = ${input.eventId} AND "occurrenceId" = ${input.occurrenceId} AND "prizeId" = ${input.prizeId}
+      WHERE "eventId" = ${input.eventId} AND "occurrenceId" = ${input.occurrenceId} AND "occurrencePrizeId" = ${input.occurrencePrizeId}
       FOR UPDATE`;
 
     const queueRecord = await tx.eventQueue.findFirst({
-      where: { eventId: input.eventId, occurrenceId: input.occurrenceId, prizeId: input.prizeId },
+      where: { eventId: input.eventId, occurrenceId: input.occurrenceId, occurrencePrizeId: input.occurrencePrizeId },
       select: { id: true },
     });
     if (!queueRecord) throw new Error("EVENT_QUEUE_NOT_FOUND");
@@ -204,7 +204,7 @@ async function issueEligibleCoupon(input: {
 
     const previous = await tx.eventCoupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
     if (previous) {
-      if (previous.eventId !== input.eventId || previous.occurrenceId !== input.occurrenceId || previous.prizeId !== input.prizeId
+      if (previous.eventId !== input.eventId || previous.occurrenceId !== input.occurrenceId || previous.occurrencePrizeId !== input.occurrencePrizeId
         || previous.issuedByUserId !== input.issuedByUserId || previous.origin !== input.origin) {
         throw new Error("EVENT_COUPON_IDEMPOTENCY_CONFLICT");
       }
@@ -250,7 +250,7 @@ async function issueEligibleCoupon(input: {
         eventId: input.eventId,
         occurrenceId: input.occurrenceId,
         occurrencePrizeId: queue.occurrencePrizeId,
-        prizeId: input.prizeId,
+        prizeId: queue.prizeId,
         queueId: queue.id,
         groupId: group.id,
         issuedByUserId: actor.id,
@@ -291,7 +291,7 @@ async function issueEligibleCoupon(input: {
           actorId: input.issuedByUserId,
           action: "EVENT_GROUP_COUNTER_DIVERGENCE",
           entityType: "EventGroup",
-          metadata: { eventId: input.eventId, prizeId: input.prizeId, source: "event-coupon-issuance" },
+          metadata: { eventId: input.eventId, occurrenceId: input.occurrenceId, occurrencePrizeId: input.occurrencePrizeId, source: "event-coupon-issuance" },
         },
       });
     }
@@ -302,7 +302,7 @@ async function issueEligibleCoupon(input: {
 export function issueFreeEventCoupon(input: {
   eventId: string;
   occurrenceId: string;
-  prizeId: string;
+  occurrencePrizeId: string;
   issuedByUserId: string;
   idempotencyKey: string;
 }) {
