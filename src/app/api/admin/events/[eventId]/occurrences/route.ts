@@ -14,7 +14,7 @@ const schema = z.object({
   description: z.string().trim().max(4000).nullable().optional(),
   startsAt: z.string().datetime().nullable().optional(),
   endsAt: z.string().datetime().nullable().optional(),
-  mode: z.enum(["PAID", "FREE"]).default("FREE"),
+  mode: z.enum(["PAID", "FREE"]).optional(),
   prizeIds: z.array(z.string().trim().min(1).max(128)).optional(),
 }).strict().refine((value) => !value.startsAt || !value.endsAt || new Date(value.endsAt) > new Date(value.startsAt), {
   message: "A data final deve ser posterior à data inicial.",
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest, context: Context) {
       const description = parsed.data.description === undefined ? event.description : parsed.data.description;
       const occurrence = await tx.eventOccurrence.create({
         data: {
-          eventId, name, description, startsAt, endsAt, mode: parsed.data.mode, status: "PAUSED", createdById: user.id, preparationKey, preparationPayloadHash,
+          eventId, name, description, startsAt, endsAt, mode: parsed.data.mode ?? "FREE", status: "PAUSED", createdById: user.id, preparationKey, preparationPayloadHash,
         },
       });
 
