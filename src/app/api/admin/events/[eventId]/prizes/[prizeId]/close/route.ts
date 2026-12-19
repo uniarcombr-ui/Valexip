@@ -35,7 +35,7 @@ export async function POST(request: NextRequest, context: Context) {
   }
   const { eventId, prizeId } = await context.params;
   try {
-    const outcome = await closeEventQueueGroupManually({ eventId, occurrenceId: parsed.data.occurrenceId, prizeId, actorId: user.id, idempotencyKey });
+    const outcome = await closeEventQueueGroupManually({ eventId, occurrenceId: parsed.data.occurrenceId, occurrencePrizeId: prizeId, actorId: user.id, idempotencyKey });
     return NextResponse.json({
       group: { id: outcome.result.groupId, status: "DRAWN", eligibleCount: outcome.eligibleCount },
       winners: outcome.winners.map((winner) => ({ code: winner.publicCode })),
