@@ -15,7 +15,7 @@ const schema = z.object({
   startsAt: z.string().datetime().nullable().optional(),
   endsAt: z.string().datetime().nullable().optional(),
   mode: z.enum(["PAID", "FREE"]).optional(),
-  prizeIds: z.array(z.string().trim().min(1).max(128)).optional(),
+  prizeIds: z.array(z.string().trim().min(1).max(128)).max(200).optional(),
 }).strict().refine((value) => !value.startsAt || !value.endsAt || new Date(value.endsAt) > new Date(value.startsAt), {
   message: "A data final deve ser posterior à data inicial.",
   path: ["endsAt"],
