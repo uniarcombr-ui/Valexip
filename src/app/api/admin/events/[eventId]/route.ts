@@ -28,8 +28,6 @@ function validOrigin(request: NextRequest) {
 const patchSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
   description: z.string().trim().max(4000).nullable().optional(),
-  startsAt: z.string().datetime().nullable().optional(),
-  endsAt: z.string().datetime().nullable().optional(),
 }).strict().refine((value) => Object.keys(value).length > 0, "Informe ao menos um campo para alterar.");
 
 export async function PATCH(request: NextRequest, context: Context) {
@@ -51,17 +49,11 @@ export async function PATCH(request: NextRequest, context: Context) {
         include: { operators: { include: { user: { select: { username: true } } } } },
       });
       if (!previous) return null;
-      const startsAt = parsed.data.startsAt === undefined ? previous.startsAt : parsed.data.startsAt ? new Date(parsed.data.startsAt) : null;
-      const endsAt = parsed.data.endsAt === undefined ? previous.endsAt : parsed.data.endsAt ? new Date(parsed.data.endsAt) : null;
-      if (startsAt && endsAt && endsAt <= startsAt) throw new Error("EVENT_DATE_RANGE_INVALID");
-
       const updated = await tx.event.update({
         where: { id: eventId },
         data: {
           ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
           ...(parsed.data.description !== undefined ? { description: parsed.data.description } : {}),
-          ...(parsed.data.startsAt !== undefined ? { startsAt } : {}),
-          ...(parsed.data.endsAt !== undefined ? { endsAt } : {}),
         },
         include: { operators: { include: { user: { select: { id: true, username: true, fullName: true, status: true } } } } },
       });
@@ -72,7 +64,7 @@ export async function PATCH(request: NextRequest, context: Context) {
           entityType: "Event",
           entityId: eventId,
           metadata: {
-            before: { name: previous.name, description: previous.description, startsAt: previous.startsAt?.toISOString() ?? null, endsAt: previous.endsAt?.toISOString() ?? null, operatorCount: previous.operators.length, operatorUserIds: previous.operators.map((operator) => operator.userId) },
+            before: { name: previous.name, description: previous.description, operatorCount: previous.operators.length, operatorUserIds: previous.operators.map((operator) => operator.userId) },
             after: parsed.data,
           },
         },
@@ -82,7 +74,6 @@ export async function PATCH(request: NextRequest, context: Context) {
     if (!event) return NextResponse.json({ error: "Evento não encontrado." }, { status: 404, headers });
     return NextResponse.json({ event }, { headers });
   } catch (error) {
-    if (error instanceof Error && error.message === "EVENT_DATE_RANGE_INVALID") return NextResponse.json({ error: "A data final deve ser posterior à data inicial." }, { status: 400, headers });
     return NextResponse.json({ error: "Não foi possível atualizar o cadastro-base do evento." }, { status: 500, headers });
   }
 }
