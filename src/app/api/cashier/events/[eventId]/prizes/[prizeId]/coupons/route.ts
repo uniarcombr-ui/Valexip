@@ -38,7 +38,7 @@ export async function POST(request: NextRequest, context: Context) {
     const result = await issueFreeEventCoupon({
       eventId,
       occurrenceId: parsed.data.occurrenceId,
-      prizeId,
+      occurrencePrizeId: prizeId,
       issuedByUserId: user.id,
       idempotencyKey: parsed.data.idempotencyKey,
     });
