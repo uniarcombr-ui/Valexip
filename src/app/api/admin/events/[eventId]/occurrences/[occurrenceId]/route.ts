@@ -54,9 +54,11 @@ export async function PATCH(request: NextRequest, context: Context) {
       const requested = parsed.data.status ?? current.status;
       const changesConfiguration = parsed.data.name !== undefined || parsed.data.description !== undefined
         || parsed.data.startsAt !== undefined || parsed.data.endsAt !== undefined || parsed.data.mode !== undefined;
+      const statusChanged = parsed.data.status !== undefined && requested !== current.status;
+      if (!statusChanged && !changesConfiguration) return current;
       if (current.status === "ARCHIVED" || (current.status === "CLOSED" && (requested !== "ARCHIVED" || changesConfiguration))) throw new Error("EVENT_OCCURRENCE_TERMINAL");
-      if (requested === "PAUSED" && current.status !== "ACTIVE") throw new Error("EVENT_OCCURRENCE_INVALID_TRANSITION");
-      if (requested === "ARCHIVED" && current.status !== "CLOSED") throw new Error("EVENT_OCCURRENCE_ARCHIVE_REQUIRES_CLOSED");
+      if (statusChanged && requested === "PAUSED" && current.status !== "ACTIVE") throw new Error("EVENT_OCCURRENCE_INVALID_TRANSITION");
+      if (statusChanged && requested === "ARCHIVED" && current.status !== "CLOSED") throw new Error("EVENT_OCCURRENCE_ARCHIVE_REQUIRES_CLOSED");
       if (changesConfiguration && current.status !== "PAUSED") throw new Error("EVENT_OCCURRENCE_CONFIGURATION_LOCKED");
       const startsAt = parsed.data.startsAt === undefined ? current.startsAt : parsed.data.startsAt ? new Date(parsed.data.startsAt) : null;
       const endsAt = parsed.data.endsAt === undefined ? current.endsAt : parsed.data.endsAt ? new Date(parsed.data.endsAt) : null;
@@ -76,7 +78,7 @@ export async function PATCH(request: NextRequest, context: Context) {
       if (otherCurrent > 0) throw new Error("EVENT_MULTIPLE_CURRENT_OCCURRENCES");
 
       const queueIds = current.queues.map((queue) => queue.id);
-      if (requested === "ACTIVE") {
+      if (statusChanged && requested === "ACTIVE") {
         if (current.status !== "PAUSED") throw new Error("EVENT_OCCURRENCE_INVALID_TRANSITION");
         const [activeOperators, activePrizeQueues] = await Promise.all([
           tx.eventOperator.count({ where: { eventId, active: true, user: { status: "ACTIVE" } } }),
@@ -85,7 +87,7 @@ export async function PATCH(request: NextRequest, context: Context) {
         if (activeOperators < 1 || activePrizeQueues < 1 || queueIds.length < 1) throw new Error("EVENT_OCCURRENCE_REQUIRES_OPERATOR_AND_PRIZE");
       }
 
-      if (requested === "CLOSED") {
+      if (statusChanged && requested === "CLOSED") {
         const pendingPayments = await tx.eventPayment.count({ where: { occurrenceId, status: "PENDING" } });
         if (pendingPayments > 0) throw new Error("EVENT_OCCURRENCE_PENDING_PAYMENTS");
         if (queueIds.length > 0) {
@@ -107,7 +109,7 @@ export async function PATCH(request: NextRequest, context: Context) {
       const queueStatus = requested === "ACTIVE" ? "ACTIVE"
         : requested === "PAUSED" ? "PAUSED"
         : requested === "CLOSED" ? "CLOSED" : "ARCHIVED";
-      if (queueIds.length > 0) {
+      if (statusChanged && queueIds.length > 0) {
         await tx.eventQueue.updateMany({
           where: { id: { in: queueIds }, status: requested === "ARCHIVED" ? "CLOSED" : { in: ["ACTIVE", "PAUSED"] } },
           data: { status: queueStatus },
