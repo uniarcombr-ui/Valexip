@@ -56,7 +56,7 @@ export async function PATCH(request: NextRequest, context: Context) {
       await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
       const previous = await tx.eventPrize.findFirst({
         where: { id: prizeId, eventId },
-        include: { event: { select: { status: true, mode: true } } },
+        select: { id: true, eventId: true, name: true, description: true, imageUrl: true, prizeType: true, fundingSource: true, declaredValueCents: true, redemptionInstructions: true, status: true, participationMode: true, paidPriceCents: true, targetGroupSize: true, winnersPerGroup: true, ruleVersion: true },
       });
       if (!previous) return null;
       // This endpoint edits the reusable prize template only. Operational
@@ -73,7 +73,6 @@ export async function PATCH(request: NextRequest, context: Context) {
       const redemptionInstructions = parsed.data.redemptionInstructions === undefined ? previous.redemptionInstructions : parsed.data.redemptionInstructions;
       const declaredValueCents = parsed.data.declaredValueCents === undefined ? previous.declaredValueCents : parsed.data.declaredValueCents;
       const fundingSource = parsed.data.fundingSource ?? previous.fundingSource;
-      if (previous.event.mode === "FREE" && (mode !== "FREE_ONLY" || price != null || fundingSource !== "REGISTERED")) throw new Error("EVENT_FREE_PRIZE_CONFIGURATION_INVALID");
       if (!description?.trim() || !redemptionInstructions?.trim()) throw new Error("EVENT_PRIZE_DETAILS_REQUIRED");
       if (prizeType === "MONETARY" && fundingSource === "REGISTERED" && (declaredValueCents == null || declaredValueCents <= 0)) throw new Error("EVENT_PRIZE_VALUE_REQUIRED");
 
@@ -128,7 +127,6 @@ export async function PATCH(request: NextRequest, context: Context) {
     if (error instanceof Error && error.message === "EVENT_PRIZE_WINNERS_INVALID") return NextResponse.json({ error: "A quantidade de ganhadores não pode superar o tamanho do grupo." }, { status: 400, headers });
     if (error instanceof Error && error.message === "EVENT_PRIZE_PRICE_REQUIRED") return NextResponse.json({ error: "Informe o valor para modalidade paga." }, { status: 400, headers });
     if (error instanceof Error && error.message === "EVENT_PRIZE_FREE_PRICE_INVALID") return NextResponse.json({ error: "Prêmio exclusivamente gratuito não deve ter preço de participação." }, { status: 400, headers });
-    if (error instanceof Error && error.message === "EVENT_FREE_PRIZE_CONFIGURATION_INVALID") return NextResponse.json({ error: "Evento gratuito exige prêmio cadastrado, participação gratuita e nenhum meio de pagamento." }, { status: 400, headers });
     if (error instanceof Error && error.message === "EVENT_PRIZE_DETAILS_REQUIRED") return NextResponse.json({ error: "Descreva o prêmio e informe como será entregue ou resgatado." }, { status: 400, headers });
     if (error instanceof Error && error.message === "EVENT_PRIZE_VALUE_REQUIRED") return NextResponse.json({ error: "Informe o valor do prêmio em dinheiro." }, { status: 400, headers });
     return NextResponse.json({ error: "Não foi possível atualizar o prêmio." }, { status: 500, headers });
