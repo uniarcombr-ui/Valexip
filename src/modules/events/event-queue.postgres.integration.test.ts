@@ -166,9 +166,17 @@ suite("PostgreSQL independent event queues", () => {
     const { prize, queue } = await createPrize("Manual draw", 5);
     await issue(prize.id, "manual-1");
     await issue(prize.id, "manual-2");
-    const outcome = await closeEventQueueGroupManually({ eventId, occurrenceId, prizeId: prize.id, actorId: adminId });
+    const idempotencyKey = `it-manual-draw-${suffix}-${randomUUID()}`;
+    const outcome = await closeEventQueueGroupManually({ eventId, occurrenceId, prizeId: prize.id, actorId: adminId, idempotencyKey });
     expect(outcome.eligibleCount).toBe(2);
     expect(outcome.winners).toHaveLength(1);
+    expect(outcome.replayed).toBe(false);
+    const replay = await closeEventQueueGroupManually({ eventId, occurrenceId, prizeId: prize.id, actorId: adminId, idempotencyKey });
+    expect(replay.replayed).toBe(true);
+    expect(replay.result.id).toBe(outcome.result.id);
+    expect(replay.winners).toEqual(outcome.winners);
+    await expect(closeEventQueueGroupManually({ eventId, occurrenceId, prizeId: prize.id, actorId: secondOperatorId, idempotencyKey }))
+      .rejects.toThrow("EVENT_DRAW_IDEMPOTENCY_CONFLICT");
     const result = await eventsPrisma.eventDrawResult.findUniqueOrThrow({ where: { groupId: outcome.result.groupId } });
     expect(result.trigger).toBe("MANUAL");
     expect(await eventsPrisma.eventCoupon.count({ where: { queueId: queue.id, status: "WINNER" } })).toBe(1);
