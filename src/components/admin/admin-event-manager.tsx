@@ -11,15 +11,15 @@ type Prize = {
   queue: { id: string; status: string; groups: { id: string; sequence: number; status: string; eligibleCount: number; targetGroupSize: number }[] } | null;
 };
 type OccurrenceItem = {
-  id: string; name: string; startsAt: string | null; endsAt: string | null;
-  status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED";
+  id: string; name: string; description: string | null; startsAt: string | null; endsAt: string | null;
+  mode: "PAID" | "FREE"; status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED";
   prizes: { id: string; name: string; status: string; queue: { id: string; status: string; groups: { id: string; sequence: number; status: string; eligibleCount: number; targetGroupSize: number }[] } | null }[];
 };
 type EventItem = {
-  id: string; name: string; description: string | null; startsAt: string | null; endsAt: string | null;
-  status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED"; mode: "PAID" | "FREE"; operators: Operator[]; prizes: Prize[]; occurrences: OccurrenceItem[];
+  id: string; name: string; description: string | null; operators: Operator[]; prizes: Prize[]; occurrences: OccurrenceItem[];
 };
-type EventForm = { name: string; description: string; startsAt: string; endsAt: string; mode: "PAID" | "FREE" };
+type EventForm = { name: string; description: string };
+type OccurrenceForm = { name: string; description: string; startsAt: string; endsAt: string; mode: "PAID" | "FREE" };
 type PrizeForm = {
   name: string; description: string; imageUrl: string; prizeType: "MONETARY" | "PHYSICAL" | "SERVICE" | "OTHER"; fundingSource: "REVENUE_POOL" | "REGISTERED"; declaredValue: string;
   redemptionInstructions: string; status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED";
@@ -27,7 +27,8 @@ type PrizeForm = {
   targetGroupSize: string; winnersPerGroup: string;
 };
 
-const emptyEvent: EventForm = { name: "", description: "", startsAt: "", endsAt: "", mode: "FREE" };
+const emptyEvent: EventForm = { name: "", description: "" };
+const emptyOccurrence: OccurrenceForm = { name: "", description: "", startsAt: "", endsAt: "", mode: "FREE" };
 const emptyPrize: PrizeForm = { name: "", description: "", imageUrl: "", prizeType: "MONETARY", fundingSource: "REGISTERED", declaredValue: "", redemptionInstructions: "", status: "ACTIVE", participationMode: "PAID_ONLY", paidPrice: "5,00", targetGroupSize: "250", winnersPerGroup: "1" };
 
 function moneyToCents(value: string): number | null {
@@ -50,6 +51,7 @@ export function AdminEventManager() {
   const [selectedPrizeId, setSelectedPrizeId] = useState("");
   const [createEvent, setCreateEvent] = useState<EventForm>(emptyEvent);
   const [editEvent, setEditEvent] = useState<EventForm>(emptyEvent);
+  const [editOccurrence, setEditOccurrence] = useState<OccurrenceForm>(emptyOccurrence);
   const [createPrize, setCreatePrize] = useState<PrizeForm>(emptyPrize);
   const [operatorForm, setOperatorForm] = useState({ fullName: "", username: "", password: "" });
   const [editPrize, setEditPrize] = useState<PrizeForm>(emptyPrize);
@@ -83,15 +85,26 @@ export function AdminEventManager() {
     if (!selectedEvent) { // eslint-disable-line react-hooks/set-state-in-effect
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setEditEvent(emptyEvent);
+      setEditOccurrence(emptyOccurrence);
       setSelectedPrizeId(""); return;
     }
-    setEditEvent({
-      name: selectedEvent.name, description: selectedEvent.description ?? "",
-      startsAt: dateToInput(selectedEvent.startsAt), endsAt: dateToInput(selectedEvent.endsAt),
-      mode: selectedEvent.mode,
-    });
+    setEditEvent({ name: selectedEvent.name, description: selectedEvent.description ?? "" });
     setSelectedPrizeId((current) => selectedEvent.prizes.some((prize) => prize.id === current) ? current : selectedEvent.prizes[0]?.id ?? "");
   }, [selectedEvent]);
+
+  useEffect(() => {
+    if (!selectedOccurrence) {
+      setEditOccurrence(emptyOccurrence);
+      return;
+    }
+    setEditOccurrence({
+      name: selectedOccurrence.name,
+      description: selectedOccurrence.description ?? "",
+      startsAt: dateToInput(selectedOccurrence.startsAt),
+      endsAt: dateToInput(selectedOccurrence.endsAt),
+      mode: selectedOccurrence.mode,
+    });
+  }, [selectedOccurrence]);
 
   useEffect(() => {
     if (!selectedPrize) { // eslint-disable-line react-hooks/set-state-in-effect
@@ -118,9 +131,7 @@ export function AdminEventManager() {
     event.preventDefault(); setError(""); setNotice(""); setSaving(true);
     try {
       const body = await send("/api/admin/events", "POST", {
-        name: createEvent.name, description: createEvent.description || null, mode: createEvent.mode,
-        startsAt: createEvent.startsAt ? new Date(createEvent.startsAt).toISOString() : null,
-        endsAt: createEvent.endsAt ? new Date(createEvent.endsAt).toISOString() : null,
+        name: createEvent.name, description: createEvent.description || null,
       });
       setCreateEvent(emptyEvent); setSelectedEventId(body.event.id);
       setNotice("Evento criado. Agora cadastre uma conta para cada maquininha.");
@@ -136,12 +147,28 @@ export function AdminEventManager() {
     try {
       await send(`/api/admin/events/${selectedEvent.id}`, "PATCH", {
         name: editEvent.name, description: editEvent.description || null,
-        startsAt: editEvent.startsAt ? new Date(editEvent.startsAt).toISOString() : null,
-        endsAt: editEvent.endsAt ? new Date(editEvent.endsAt).toISOString() : null,
       });
-      setNotice("Dados do evento atualizados.");
+      setNotice("Cadastro-base do evento atualizado.");
       await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao atualizar evento."); }
+    finally { setSaving(false); }
+  }
+
+  async function submitEditOccurrence(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedEvent || !selectedOccurrence) return;
+    setError(""); setNotice(""); setSaving(true);
+    try {
+      await send(`/api/admin/events/${selectedEvent.id}/occurrences/${selectedOccurrence.id}`, "PATCH", {
+        name: editOccurrence.name,
+        description: editOccurrence.description || null,
+        startsAt: editOccurrence.startsAt ? new Date(editOccurrence.startsAt).toISOString() : null,
+        endsAt: editOccurrence.endsAt ? new Date(editOccurrence.endsAt).toISOString() : null,
+        mode: editOccurrence.mode,
+      });
+      setNotice("Configuração operacional da ocasião atualizada.");
+      await load();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao atualizar a ocasião."); }
     finally { setSaving(false); }
   }
 
@@ -164,14 +191,15 @@ export function AdminEventManager() {
     if (!Number.isSafeInteger(targetGroupSize) || !Number.isSafeInteger(winnersPerGroup) || targetGroupSize < 1 || winnersPerGroup < 1 || winnersPerGroup > targetGroupSize) {
       throw new Error("Confira o tamanho do grupo e a quantidade de ganhadores.");
     }
-    const participationMode = selectedEvent?.mode === "FREE" ? "FREE_ONLY" : form.participationMode;
+    const occurrenceMode = selectedOccurrence?.mode ?? "FREE";
+    const participationMode = occurrenceMode === "FREE" ? "FREE_ONLY" : form.participationMode;
     if (participationMode !== "FREE_ONLY" && (paidPriceCents == null || paidPriceCents < 100)) throw new Error("Informe um valor de participação válido.");
     if (!form.description.trim() || !form.redemptionInstructions.trim()) throw new Error("Descreva o prêmio e informe como será entregue ou resgatado.");
     if (form.prizeType === "MONETARY" && form.fundingSource === "REGISTERED" && (declaredValueCents == null || declaredValueCents <= 0)) throw new Error("Informe o valor do prêmio em dinheiro.");
     if (form.declaredValue.trim() && declaredValueCents == null) throw new Error("Informe o valor do prêmio corretamente.");
     return {
       name: form.name, description: form.description, imageUrl: form.imageUrl || null, prizeType: form.prizeType,
-      fundingSource: selectedEvent?.mode === "FREE" ? "REGISTERED" : form.fundingSource,
+      fundingSource: occurrenceMode === "FREE" ? "REGISTERED" : form.fundingSource,
       declaredValueCents, redemptionInstructions: form.redemptionInstructions, status: form.status,
       participationMode, paidPriceCents: participationMode === "FREE_ONLY" ? null : paidPriceCents, targetGroupSize, winnersPerGroup,
     };
@@ -229,12 +257,7 @@ export function AdminEventManager() {
         <h3>Novo evento</h3>
         <label>Nome do evento<input required minLength={2} maxLength={120} value={createEvent.name} onChange={(e) => setCreateEvent({ ...createEvent, name: e.target.value })} /></label>
         <label>Descrição<textarea value={createEvent.description} onChange={(e) => setCreateEvent({ ...createEvent, description: e.target.value })} /></label>
-        <label>Modalidade do evento<select value={createEvent.mode} onChange={(e) => setCreateEvent({ ...createEvent, mode: e.target.value as EventForm["mode"] })}><option value="FREE">Gratuito — sem pagamentos</option><option value="PAID">Pago — Pix e dinheiro</option></select></label>
-        <div className="admin-round-list">
-          <label>Início (opcional)<input type="datetime-local" value={createEvent.startsAt} onChange={(e) => setCreateEvent({ ...createEvent, startsAt: e.target.value })} /></label>
-          <label>Fim (opcional)<input type="datetime-local" value={createEvent.endsAt} onChange={(e) => setCreateEvent({ ...createEvent, endsAt: e.target.value })} /></label>
-        </div>
-        <button type="submit" disabled={saving}>{saving ? "Salvando..." : "Criar evento"}</button>
+                <button type="submit" disabled={saving}>{saving ? "Salvando..." : "Criar evento"}</button>
       </form>
 
       {loading ? <p>Carregando eventos...</p> : events.length === 0 ? <p>Nenhum evento cadastrado.</p> : (
@@ -250,18 +273,24 @@ export function AdminEventManager() {
                 <h3>Editar evento</h3>
                 <label>Nome<input required value={editEvent.name} onChange={(e) => setEditEvent({ ...editEvent, name: e.target.value })} /></label>
                 <label>Descrição<textarea value={editEvent.description} onChange={(e) => setEditEvent({ ...editEvent, description: e.target.value })} /></label>
-                <div className="admin-round-list">
-                  <label>Início<input type="datetime-local" value={editEvent.startsAt} onChange={(e) => setEditEvent({ ...editEvent, startsAt: e.target.value })} /></label>
-                  <label>Fim<input type="datetime-local" value={editEvent.endsAt} onChange={(e) => setEditEvent({ ...editEvent, endsAt: e.target.value })} /></label>
-                </div>
-                <button type="submit" disabled={saving}>Salvar cadastro-base</button>
+                                 <button type="submit" disabled={saving}>Salvar cadastro-base</button>
               </form>
 
               <div className="admin-round-create">
-                <h3>Controle da ocasião</h3>
+                <h3>Configuração da ocasião</h3>
                 {selectedOccurrence ? (
                   <>
                     <p><strong>{selectedOccurrence.name}</strong> — estado: {selectedOccurrence.status}</p>
+                    <form onSubmit={submitEditOccurrence}>
+                      <label>Nome da ocasião<input required minLength={2} value={editOccurrence.name} onChange={(e) => setEditOccurrence({ ...editOccurrence, name: e.target.value })} /></label>
+                      <label>Descrição<textarea value={editOccurrence.description} onChange={(e) => setEditOccurrence({ ...editOccurrence, description: e.target.value })} /></label>
+                      <label>Modalidade<select value={editOccurrence.mode} onChange={(e) => setEditOccurrence({ ...editOccurrence, mode: e.target.value as OccurrenceForm["mode"] })}><option value="FREE">Gratuita</option><option value="PAID">Paga</option></select></label>
+                      <div className="admin-round-list">
+                        <label>Início<input type="datetime-local" value={editOccurrence.startsAt} onChange={(e) => setEditOccurrence({ ...editOccurrence, startsAt: e.target.value })} /></label>
+                        <label>Fim<input type="datetime-local" value={editOccurrence.endsAt} onChange={(e) => setEditOccurrence({ ...editOccurrence, endsAt: e.target.value })} /></label>
+                      </div>
+                      <button type="submit" disabled={saving || selectedOccurrence.status !== "PAUSED"}>Salvar configuração da ocasião</button>
+                    </form>
                     <div className="round-actions">
                       {selectedOccurrence.status === "PAUSED" ? <button type="button" disabled={saving} onClick={() => void changeOccurrenceStatus("ACTIVE")}>Ativar ocasião</button> : null}
                       {selectedOccurrence.status === "ACTIVE" ? <button type="button" disabled={saving} onClick={() => void changeOccurrenceStatus("PAUSED")}>Pausar ocasião</button> : null}
@@ -299,7 +328,7 @@ export function AdminEventManager() {
                 <label>Nome do prêmio<input required value={createPrize.name} onChange={(e) => setCreatePrize({ ...createPrize, name: e.target.value })} /></label>
                 <label>Descrição<textarea value={createPrize.description} onChange={(e) => setCreatePrize({ ...createPrize, description: e.target.value })} /></label>
                 <label>Natureza do prêmio<select value={createPrize.prizeType} onChange={(e) => setCreatePrize({ ...createPrize, prizeType: e.target.value as PrizeForm["prizeType"] })}><option value="MONETARY">Dinheiro</option><option value="PHYSICAL">Produto / bem físico</option><option value="SERVICE">Serviço</option><option value="OTHER">Outro</option></select></label>
-                {selectedEvent.mode === "PAID" ? <label>Origem do prêmio<select value={createPrize.fundingSource} onChange={(e) => setCreatePrize({ ...createPrize, fundingSource: e.target.value as PrizeForm["fundingSource"] })}><option value="REVENUE_POOL">Formado pela arrecadação</option><option value="REGISTERED">Prêmio previamente cadastrado</option></select></label> : null}
+                {selectedOccurrence?.mode === "PAID" ? <label>Origem do prêmio<select value={createPrize.fundingSource} onChange={(e) => setCreatePrize({ ...createPrize, fundingSource: e.target.value as PrizeForm["fundingSource"] })}><option value="REVENUE_POOL">Formado pela arrecadação</option><option value="REGISTERED">Prêmio previamente cadastrado</option></select></label> : null}
                 <label>Valor declarado do prêmio (R$)<input inputMode="decimal" value={createPrize.declaredValue} onChange={(e) => setCreatePrize({ ...createPrize, declaredValue: e.target.value })} /></label>
                 <label>Instruções de resgate/entrega<textarea value={createPrize.redemptionInstructions} onChange={(e) => setCreatePrize({ ...createPrize, redemptionInstructions: e.target.value })} /></label>
                 {selectedEvent.mode === "PAID" ? <label>Modalidade de participação<select value={createPrize.participationMode} onChange={(e) => setCreatePrize({ ...createPrize, participationMode: e.target.value as PrizeForm["participationMode"] })}><option value="PAID_ONLY">Somente paga</option><option value="FREE_ONLY">Somente gratuita</option><option value="PAID_AND_FREE">Paga e gratuita</option></select></label> : <p>Evento gratuito: sem cobrança, Pix ou recebimento em dinheiro. Os cupons serão emitidos gratuitamente.</p>}
@@ -313,7 +342,7 @@ export function AdminEventManager() {
 
               <div className="admin-round-create">
                 <h3>Prêmios cadastrados</h3>
-                <p>Modalidade do evento: {selectedEvent.mode === "FREE" ? "Gratuito — sem pagamentos" : "Pago — cobrança Pix/dinheiro será controlada pelo módulo financeiro."}</p>
+                <p>Modalidade do evento: {selectedOccurrence?.mode === "FREE" ? "Gratuito — sem pagamentos" : "Pago — cobrança Pix/dinheiro será controlada pelo módulo financeiro."}</p>
                 {selectedEvent.prizes.length === 0 ? <p>Este evento ainda não possui prêmios.</p> : (
                   <label>Selecionar prêmio
                     <select value={selectedPrizeId} onChange={(e) => setSelectedPrizeId(e.target.value)}>
