@@ -72,24 +72,13 @@ suite("PostgreSQL independent event queues", () => {
   }
 
   async function issue(prizeId: string, key: string) {
-    return issueFreeEventCoupon({
-      eventId,
-      occurrenceId,
-      prizeId,
-      issuedByUserId: operatorId,
-      idempotencyKey: `it-event-${suffix}-${key}`,
-    });
+    const snapshot = await eventsPrisma.eventOccurrencePrize.findFirstOrThrow({ where: { occurrenceId, sourcePrizeId: prizeId }, select: { id: true } });
+    return issueFreeEventCoupon({ eventId, occurrenceId, occurrencePrizeId: snapshot.id, issuedByUserId: operatorId, idempotencyKey: `it-event-${suffix}-${key}` });
   }
 
-
   async function issueInOccurrence(prizeId: string, targetOccurrenceId: string, key: string) {
-    return issueFreeEventCoupon({
-      eventId,
-      occurrenceId: targetOccurrenceId,
-      prizeId,
-      issuedByUserId: operatorId,
-      idempotencyKey: `it-event-${suffix}-${key}`,
-    });
+    const snapshot = await eventsPrisma.eventOccurrencePrize.findFirstOrThrow({ where: { occurrenceId: targetOccurrenceId, sourcePrizeId: prizeId }, select: { id: true } });
+    return issueFreeEventCoupon({ eventId, occurrenceId: targetOccurrenceId, occurrencePrizeId: snapshot.id, issuedByUserId: operatorId, idempotencyKey: `it-event-${suffix}-${key}` });
   }
 
   beforeAll(async () => {
@@ -188,7 +177,7 @@ suite("PostgreSQL independent event queues", () => {
     const result = await issueFreeEventCoupon({
       eventId,
       occurrenceId,
-      prizeId: prize.id,
+      occurrencePrizeId: (await eventsPrisma.eventOccurrencePrize.findFirstOrThrow({ where: { occurrenceId, sourcePrizeId: prize.id }, select: { id: true } })).id,
       issuedByUserId: secondOperatorId,
       idempotencyKey: "it-event-" + suffix + "-second-terminal",
     });
