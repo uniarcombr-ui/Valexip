@@ -14,7 +14,8 @@ const schema = z.object({
   description: z.string().trim().max(4000).nullable().optional(),
   startsAt: z.string().datetime().nullable().optional(),
   endsAt: z.string().datetime().nullable().optional(),
-  prizeIds: z.array(z.string().trim().min(1).max(128)).max(200).optional(),
+  mode: z.enum(["PAID", "FREE"]).default("FREE"),
+  prizeIds: z.array(z.string().trim().min(1).max(128)).optional(),
 }).strict().refine((value) => !value.startsAt || !value.endsAt || new Date(value.endsAt) > new Date(value.startsAt), {
   message: "A data final deve ser posterior à data inicial.",
   path: ["endsAt"],
@@ -107,14 +108,14 @@ export async function POST(request: NextRequest, context: Context) {
       }
       if (selected.length === 0) throw new Error("EVENT_OCCURRENCE_REQUIRES_PRIZE");
 
-      const startsAt = parsed.data.startsAt === undefined ? event.startsAt : parsed.data.startsAt ? new Date(parsed.data.startsAt) : null;
-      const endsAt = parsed.data.endsAt === undefined ? event.endsAt : parsed.data.endsAt ? new Date(parsed.data.endsAt) : null;
+      const startsAt = parsed.data.startsAt ? new Date(parsed.data.startsAt) : null;
+      const endsAt = parsed.data.endsAt ? new Date(parsed.data.endsAt) : null;
       if (startsAt && endsAt && endsAt <= startsAt) throw new Error("EVENT_DATE_RANGE_INVALID");
       const name = parsed.data.name ?? event.name;
       const description = parsed.data.description === undefined ? event.description : parsed.data.description;
       const occurrence = await tx.eventOccurrence.create({
         data: {
-          eventId, name, description, startsAt, endsAt, mode: event.mode, status: "PAUSED", createdById: user.id, preparationKey, preparationPayloadHash,
+          eventId, name, description, startsAt, endsAt, mode: parsed.data.mode, status: "PAUSED", createdById: user.id, preparationKey, preparationPayloadHash,
         },
       });
 
