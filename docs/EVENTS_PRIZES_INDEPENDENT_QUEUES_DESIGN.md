@@ -1,6 +1,6 @@
 # Plataforma independente de eventos, prêmios e filas
 
-Status: implementação incremental em andamento. A plataforma de eventos possui domínio, identidade e banco próprios em construção; checkout pago, confirmação canônica, ledger de dinheiro e impressão específica continuam pendentes.  
+Status: implementação incremental em andamento. A plataforma de eventos possui domínio, identidade e banco próprios. A separação de `Event` e `EventOccurrence` passou por CI completo no commit `04cb4db`; checkout pago, confirmação canônica, remessa automática de dinheiro e impressão específica continuam pendentes. A auditoria estrutural identificou relações legadas diretas entre filas e o modelo reutilizável `EventPrize`, ainda incompatíveis com a seção 24.6 e pendentes de refatoração.  
 Branch: `feature/multiplos-grupos-filas-independentes-2026-12`  
 A plataforma inicia com banco vazio e primeiro Administrador Geral próprio. Não importa usuários, histórico ou dados do sistema legado.
 
@@ -112,24 +112,24 @@ Proibir exclusão física, duplicação, transferência ou reassociação de cup
 
 A modelagem final deverá ser validada contra o schema Prisma completo e as migrations existentes. Entidades sugeridas:
 
-### Event
-- `id`, `name`, `description`, `location`
-- `status`: `ACTIVE | PAUSED | CLOSED | ARCHIVED`
-- timestamps, criador e auditoria.
+### Event — cadastro-base reutilizável
+- `id`, `name`, `description`, criador e timestamps.
+- Não possui datas, modalidade nem status operacional. O estado e o período pertencem a `EventOccurrence`.
 
 ### EventOperator
 - `eventId`, `userId`, identificação/nome operacional da maquininha, estado e timestamps.
 - Permitir vários usuários operadores por evento; impedir duplicação do mesmo vínculo usuário-evento (unique composto `eventId + userId`).
 - Cada usuário representa uma maquininha lógica e deve ter credenciais próprias. Não criar entidade de terminal físico nem exigir identificação do aparelho.
 
-### EventPrize
-- `eventId`, nome, descrição, tipo, valor/descrição do prêmio, instruções de resgate e status.
-- Um evento tem muitos prêmios; cada prêmio tem uma fila.
+### EventPrize — modelo reutilizável
+- `eventId`, nome padrão, descrição, imagem, natureza, valor/origem padrão e instruções de resgate.
+- Não representa prêmio operacional de uma ocasião. A ativação, modalidade, preço, tamanho do grupo, quantidade de ganhadores e snapshot operacional pertencem a `EventOccurrencePrize`.
+- Um cadastro-base pode ter vários modelos de prêmio; a seleção para cada ocasião cria snapshots independentes.
 
 ### EventQueue
-- `eventId`, `prizeId`, estado, modalidade permitida, preço em centavos quando aplicável, tamanho-alvo, ganhadores, versão da regra, grupo atual e próxima sequência.
-- Unique `prizeId`; unique composta que garanta coerência entre evento e prêmio.
-- Configuração vigente e estado operacional separados do snapshot do grupo.
+- Deve pertencer à `EventOccurrence` e a exatamente um `EventOccurrencePrize`, nunca diretamente ao modelo reutilizável `EventPrize`.
+- Estado, modalidade, preço, tamanho-alvo, ganhadores, versão da regra e próxima sequência são operacionais da ocasião.
+- Constraints compostas devem garantir coerência entre ocasião e snapshot do prêmio.
 
 ### EventGroup
 - `queueId`, sequência, estado, tamanho-alvo congelado, ganhadores congelados, preço/modalidades e versão/snapshot de regra, contagens e timestamps de abertura/fechamento.
@@ -260,16 +260,16 @@ Mesmo assim:
 
 ## 14. Plano de implementação por etapas
 
-1. **Documentação e inventário:** registrar arquitetura atual, decisões, divergências e contratos. Nenhuma mudança funcional de código nesta etapa.
-2. **Modelo de dados:** adicionar entidades, enums, constraints, índices e migration aditiva; validar Prisma e migration em PostgreSQL descartável.
-3. **Serviços de domínio:** catálogo, autorização, emissão de participação, idempotência e fila independente por prêmio.
-4. **Motor de grupos:** fechamento automático e manual compartilhando o mesmo serviço transacional, resultados únicos e próximo grupo.
-5. **APIs administrativas e de maquininha:** eventos, prêmios, permissões, sincronização e status.
-6. **Interface do Administrador Geral:** CRUD, monitoramento, vínculos, pausa/encerramento/arquivo, finalização manual, ganhadores e histórico.
-7. **Interface da maquininha:** eventos autorizados, catálogo dinâmico de prêmios e emissão por prêmio.
-8. **Pagamentos:** integração ao fluxo de confirmação existente, sem confirmar por webhook isolado quando a reconciliação for exigida; fluxo gratuito sem pagamento.
-9. **APK/impressão:** incluir evento/prêmio/grupo no DTO e impressão térmica.
-10. **Regressão e validação:** testes unitários, API, PostgreSQL concorrente, lint, typecheck, Prisma, build web e build APK. Nenhum deploy, merge para `main` ou publicação sem autorização expressa.
+1. **Documentação e inventário:** concluída em caráter incremental; o documento permanece como referência única e deve refletir as auditorias posteriores.
+2. **Modelo de dados:** schema isolado, primeira migration, ocorrências reutilizáveis e remoção dos campos operacionais de `Event` implementados e validados em PostgreSQL limpo. **Pendente:** remover a dependência direta de `EventQueue` em `EventPrize` e concluir o isolamento das relações de prêmio na ocasião, conforme seção 24.6.
+3. **Serviços de domínio:** emissão gratuita, autorização, idempotência e filas independentes implementadas; auditoria adicional de isolamento por ocasião e de bloqueios financeiros ainda necessária.
+4. **Motor de grupos:** fechamento automático e manual usam serviço transacional compartilhado, resultado único e abertura do próximo grupo; CI PostgreSQL aprovado.
+5. **APIs administrativas e de maquininha:** APIs-base de evento, ocasião, prêmio e catálogo implementadas; revisar todos os contratos para exigir ocasião e snapshot operacional.
+6. **Interface do Administrador Geral:** cadastro-base, edição da ocasião existente, prêmios-modelo e operadores implementados. **Pendente:** fluxo completo de preparação de nova ocasião, seleção de modelos para cópia e navegação/consulta do histórico de ocasiões.
+7. **Interface da maquininha:** catálogo e emissão gratuita em evolução; validar seleção explícita da ocasião e isolamento completo.
+8. **Pagamentos:** não habilitar participação paga; checkout, confirmação canônica e emissão transacional continuam pendentes.
+9. **APK/impressão:** DTO e impressão específica de evento/prêmio/grupo continuam pendentes.
+10. **Regressão e validação:** CI completo aprovado no commit `04cb4db` (typecheck, testes unitários/rotas, lint, schemas, migrations limpas, integração PostgreSQL e build web). Revalidar após cada alteração estrutural subsequente. Nenhum deploy, merge para `main` ou publicação sem autorização expressa.
 
 ## 15. Matriz mínima de testes
 
@@ -347,19 +347,18 @@ Implementado na branch de desenvolvimento, sujeito à validação integral do CI
 Ainda não habilitado:
 - cobrança Pix individual de participação paga e confirmação centralizada por webhook + consulta direta ao Asaas;
 - emissão do cupom pago dentro da mesma transação de confirmação financeira;
+- fluxo de remessa automática do saldo do operador com QR Asaas e conciliação canônica;
 - impressão térmica do comprovante específico de evento/prêmio/QR Code;
-- validação completa de TypeScript, testes, lint, migrations, testes PostgreSQL e build após as últimas correções. A última execução completa observada parou no TypeScript por referência incorreta ao relacionamento do operador; a referência foi corrigida, mas o resultado de uma nova execução ainda não foi confirmado.
+- remoção das relações legadas diretas entre `EventQueue` e `EventPrize`, e conclusão da preparação/navegação de novas ocasiões.
+
+CI completo mais recente: commit `04cb4db062233de8132e9e5cb3057bb3ee140abc`, execução `50487662812`, conclusão `success`. TypeScript, testes unitários/rotas, lint, Prisma, migrations limpas, testes PostgreSQL de integração e build web passaram.
 
 Nenhuma migration foi aplicada em produção, nenhum merge na `main` foi feito e nenhum APK foi publicado.
 
 
 ### CI — execução 1100 (commit 0241e983d6b1a88ed70a4bf67c9b16ebf6c0b2c5)
 
-- Prisma validate/generate: aprovado.- TypeScript: aprovado.
-- Testes unitários e de rotas: 123 aprovados, 19 ignorados; 23 arquivos aprovados e 4 ignorados.
-- Build de depuração Android: aprovado.
-- Lint: falhou por três erros react-hooks/set-state-in-effect, em dois efeitos de admin-event-manager.tsx e um efeito em event-operator-workspace.tsx. Há também avisos de lint menores.
-- Por causa da falha no lint, as etapas seguintes de migration limpa, testes PostgreSQL de integração e build web foram ignoradas. Portanto, essas validações ainda não estão concluídas.
+Histórico: execução 1100 falhou no lint e foi superada por correções posteriores. Não usar esse resultado como estado atual da branch. O estado atual é registrado na seção 18.
 
 
 
