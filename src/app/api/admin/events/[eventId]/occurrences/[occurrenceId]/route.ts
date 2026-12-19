@@ -8,9 +8,14 @@ export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store, private" };
 
 type Context = { params: Promise<{ eventId: string; occurrenceId: string }> };
-const statusSchema = z.object({
-  status: z.enum(["ACTIVE", "PAUSED", "CLOSED", "ARCHIVED"]),
-}).strict();
+const patchSchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  description: z.string().trim().max(4000).nullable().optional(),
+  startsAt: z.string().datetime().nullable().optional(),
+  endsAt: z.string().datetime().nullable().optional(),
+  mode: z.enum(["PAID", "FREE"]).optional(),
+  status: z.enum(["ACTIVE", "PAUSED", "CLOSED", "ARCHIVED"]).optional(),
+}).strict().refine((value) => Object.keys(value).length > 0, "Informe ao menos um campo para alterar.");
 
 function validOrigin(request: NextRequest) {
   const origin = request.headers.get("origin");
@@ -31,8 +36,8 @@ export async function PATCH(request: NextRequest, context: Context) {
   let body: unknown;
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
-  const parsed = statusSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Informe um estado operacional válido para a ocasião." }, { status: 400, headers });
+  const parsed = patchSchema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: "Informe dados válidos para a ocasião." }, { status: 400, headers });
 
   const { eventId, occurrenceId } = await context.params;
   try {
@@ -46,11 +51,24 @@ export async function PATCH(request: NextRequest, context: Context) {
         include: { queues: { select: { id: true } } },
       });
       if (!current) throw new Error("EVENT_OCCURRENCE_NOT_FOUND");
-      const requested = parsed.data.status;
-      if (current.status === requested) return current;
-      if (current.status === "ARCHIVED" || (current.status === "CLOSED" && requested !== "ARCHIVED")) throw new Error("EVENT_OCCURRENCE_TERMINAL");
+      const requested = parsed.data.status ?? current.status;
+      const changesConfiguration = parsed.data.name !== undefined || parsed.data.description !== undefined
+        || parsed.data.startsAt !== undefined || parsed.data.endsAt !== undefined || parsed.data.mode !== undefined;
+      if (current.status === "ARCHIVED" || (current.status === "CLOSED" && (requested !== "ARCHIVED" || changesConfiguration))) throw new Error("EVENT_OCCURRENCE_TERMINAL");
       if (requested === "PAUSED" && current.status !== "ACTIVE") throw new Error("EVENT_OCCURRENCE_INVALID_TRANSITION");
       if (requested === "ARCHIVED" && current.status !== "CLOSED") throw new Error("EVENT_OCCURRENCE_ARCHIVE_REQUIRES_CLOSED");
+      if (changesConfiguration && current.status !== "PAUSED") throw new Error("EVENT_OCCURRENCE_CONFIGURATION_LOCKED");
+      const startsAt = parsed.data.startsAt === undefined ? current.startsAt : parsed.data.startsAt ? new Date(parsed.data.startsAt) : null;
+      const endsAt = parsed.data.endsAt === undefined ? current.endsAt : parsed.data.endsAt ? new Date(parsed.data.endsAt) : null;
+      if (startsAt && endsAt && endsAt <= startsAt) throw new Error("EVENT_DATE_RANGE_INVALID");
+      if (parsed.data.mode !== undefined && parsed.data.mode !== current.mode) {
+        const [prizeCount, couponCount, paymentCount] = await Promise.all([
+          tx.eventOccurrencePrize.count({ where: { occurrenceId } }),
+          tx.eventCoupon.count({ where: { occurrenceId } }),
+          tx.eventPayment.count({ where: { occurrenceId } }),
+        ]);
+        if (prizeCount > 0 || couponCount > 0 || paymentCount > 0) throw new Error("EVENT_OCCURRENCE_MODE_LOCKED");
+      }
 
       const otherCurrent = await tx.eventOccurrence.count({
         where: { eventId, id: { not: occurrenceId }, status: { in: ["ACTIVE", "PAUSED"] } },
@@ -99,6 +117,11 @@ export async function PATCH(request: NextRequest, context: Context) {
         where: { id: occurrenceId },
         data: {
           status: requested,
+          ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+          ...(parsed.data.description !== undefined ? { description: parsed.data.description } : {}),
+          ...(parsed.data.startsAt !== undefined ? { startsAt } : {}),
+          ...(parsed.data.endsAt !== undefined ? { endsAt } : {}),
+          ...(parsed.data.mode !== undefined ? { mode: parsed.data.mode } : {}),
           ...(requested === "ACTIVE" && !current.openedAt ? { openedAt: new Date() } : {}),
           ...(requested === "CLOSED" || requested === "ARCHIVED" ? { closedAt: current.closedAt ?? new Date() } : {}),
         },
@@ -110,7 +133,7 @@ export async function PATCH(request: NextRequest, context: Context) {
           action: "EVENT_OCCURRENCE_STATUS_CHANGED",
           entityType: "EventOccurrence",
           entityId: occurrenceId,
-          metadata: { eventId, fromStatus: current.status, toStatus: requested, queueIds },
+          metadata: { eventId, fromStatus: current.status, toStatus: requested, changedFields: Object.keys(parsed.data), queueIds },
         },
       });
       return updated;
@@ -120,7 +143,10 @@ export async function PATCH(request: NextRequest, context: Context) {
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     if (code === "EVENT_OCCURRENCE_NOT_FOUND") return NextResponse.json({ error: "Ocasião não encontrada neste cadastro." }, { status: 404, headers });
-    if (code === "EVENT_OCCURRENCE_TERMINAL" || code === "EVENT_OCCURRENCE_INVALID_TRANSITION" || code === "EVENT_OCCURRENCE_ARCHIVE_REQUIRES_CLOSED") return NextResponse.json({ error: "Transição de estado não permitida. Uma ocasião encerrada não pode ser reaberta." }, { status: 409, headers });
+    if (code === "EVENT_OCCURRENCE_TERMINAL" || code === "EVENT_OCCURRENCE_INVALID_TRANSITION" || code === "EVENT_OCCURRENCE_ARCHIVE_REQUIRES_CLOSED") return NextResponse.json({ error: "Transição de estado não permitida. Uma ocasião encerrada não pode ser reaberta nem reconfigurada." }, { status: 409, headers });
+    if (code === "EVENT_OCCURRENCE_CONFIGURATION_LOCKED") return NextResponse.json({ error: "A configuração só pode ser alterada enquanto a ocasião estiver pausada." }, { status: 409, headers });
+    if (code === "EVENT_OCCURRENCE_MODE_LOCKED") return NextResponse.json({ error: "A modalidade não pode ser alterada depois que prêmios, cupons ou pagamentos forem vinculados à ocasião." }, { status: 409, headers });
+    if (code === "EVENT_DATE_RANGE_INVALID") return NextResponse.json({ error: "A data final deve ser posterior à data inicial." }, { status: 400, headers });
     if (code === "EVENT_MULTIPLE_CURRENT_OCCURRENCES") return NextResponse.json({ error: "Existe outra ocasião operacional ativa ou pausada neste cadastro." }, { status: 409, headers });
     if (code === "EVENT_OCCURRENCE_REQUIRES_OPERATOR_AND_PRIZE") return NextResponse.json({ error: "Para ativar a ocasião, cadastre ao menos uma maquininha ativa e um prêmio ativo com fila configurada." }, { status: 409, headers });
     if (code === "EVENT_OCCURRENCE_PENDING_PAYMENTS") return NextResponse.json({ error: "Existem pagamentos pendentes nesta ocasião. Resolva-os antes de encerrar." }, { status: 409, headers });
