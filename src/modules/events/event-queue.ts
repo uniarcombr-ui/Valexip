@@ -312,7 +312,7 @@ export function issueFreeEventCoupon(input: {
 export async function closeEventQueueGroupManually(input: {
   eventId: string;
   occurrenceId: string;
-  prizeId: string;
+  occurrencePrizeId: string;
   actorId: string;
   idempotencyKey: string;
 }) {
@@ -320,7 +320,7 @@ export async function closeEventQueueGroupManually(input: {
   try {
     return await eventsPrisma.$transaction(async (tx) => {
     const queue = await tx.eventQueue.findFirst({
-      where: { eventId: input.eventId, occurrenceId: input.occurrenceId, prizeId: input.prizeId },
+      where: { eventId: input.eventId, occurrenceId: input.occurrenceId, occurrencePrizeId: input.occurrencePrizeId },
       select: { id: true },
     });
     if (!queue) throw new Error("EVENT_QUEUE_NOT_FOUND");
@@ -332,7 +332,7 @@ export async function closeEventQueueGroupManually(input: {
     if (previous) {
       const queue = previous.group.queue;
       if (previous.actorId !== input.actorId || queue.eventId !== input.eventId
-        || queue.occurrenceId !== input.occurrenceId || queue.prizeId !== input.prizeId
+        || queue.occurrenceId !== input.occurrenceId || queue.occurrencePrizeId !== input.occurrencePrizeId
         || previous.trigger !== "MANUAL") throw new Error("EVENT_DRAW_IDEMPOTENCY_CONFLICT");
       const storedWinners = previous.winners as Array<{ couponId: string; publicCode: string }>;
       return {
@@ -360,7 +360,7 @@ export async function closeEventQueueGroupManually(input: {
         action: "EVENT_GROUP_CLOSED_MANUALLY",
         entityType: "EventGroup",
         entityId: group.id,
-        metadata: { eventId: input.eventId, occurrenceId: input.occurrenceId, prizeId: input.prizeId, eligibleCount: draw.eligibleCount },
+        metadata: { eventId: input.eventId, occurrenceId: input.occurrenceId, occurrencePrizeId: input.occurrencePrizeId, eligibleCount: draw.eligibleCount },
       },
     });
     return { ...draw, replayed: false };
@@ -376,7 +376,7 @@ export async function closeEventQueueGroupManually(input: {
           actorId: input.actorId,
           action: "EVENT_GROUP_COUNTER_DIVERGENCE",
           entityType: "EventGroup",
-          metadata: { eventId: input.eventId, occurrenceId: input.occurrenceId, prizeId: input.prizeId, source: "event-manual-draw" },
+          metadata: { eventId: input.eventId, occurrenceId: input.occurrenceId, occurrencePrizeId: input.occurrencePrizeId, source: "event-manual-draw" },
         },
       });
     }
