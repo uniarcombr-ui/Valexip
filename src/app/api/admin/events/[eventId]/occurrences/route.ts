@@ -54,12 +54,12 @@ export async function POST(request: NextRequest, context: Context) {
       await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
       const event = await tx.event.findUnique({ where: { id: eventId }, include: { prizes: { orderBy: { createdAt: "asc" } } } });
       if (!event) throw new Error("EVENT_NOT_FOUND");
-      const replay = await tx.eventOccurrence.findUnique({ where: { preparationKey }, include: { prizes: { orderBy: { createdAt: "asc" }, include: { queue: true } } } });
+      const replay = await tx.eventOccurrence.findUnique({ where: { preparationKey }, include: { prizes: { orderBy: { createdAt: "asc" }, include: { queues: true } } } });
       if (replay) {
         if (replay.eventId !== eventId || !replay.preparationPayloadHash || replay.preparationPayloadHash !== preparationPayloadHash) {
           throw new Error("EVENT_OCCURRENCE_IDEMPOTENCY_CONFLICT");
         }
-        return { occurrence: replay, prizes: replay.prizes.map((snapshot) => ({ snapshot, queue: snapshot.queue })), previousOccurrenceId: null, replayed: true };
+        return { occurrence: replay, prizes: replay.prizes.map((snapshot) => ({ snapshot, queues: snapshot.queues })), previousOccurrenceId: null, replayed: true };
       }
 
       const current = await tx.eventOccurrence.findMany({
@@ -140,7 +140,10 @@ export async function POST(request: NextRequest, context: Context) {
             ruleVersion: prize.ruleVersion,
           },
         });
-        const queue = await tx.eventQueue.create({
+        const origins = snapshot.participationMode === "PAID_AND_FREE"
+          ? (["FREE", "PAID"] as const)
+          : snapshot.participationMode === "FREE_ONLY" ? (["FREE"] as const) : (["PAID"] as const);
+        const queues = await Promise.all(origins.map((queueOrigin) => tx.eventQueue.create({
           data: {
             eventId,
             prizeId: prize.id,
@@ -148,13 +151,14 @@ export async function POST(request: NextRequest, context: Context) {
             occurrencePrizeId: snapshot.id,
             status: "PAUSED",
             participationMode: snapshot.participationMode,
-            paidPriceCents: snapshot.paidPriceCents,
+            queueOrigin,
+            paidPriceCents: queueOrigin === "FREE" ? null : snapshot.paidPriceCents,
             targetGroupSize: snapshot.targetGroupSize,
             winnersPerGroup: snapshot.winnersPerGroup,
             ruleVersion: snapshot.ruleVersion,
           },
-        });
-        createdPrizes.push({ snapshot, queue });
+        })));
+        createdPrizes.push({ snapshot, queues });
       }
 
       await tx.eventAuditEvent.create({
@@ -168,7 +172,7 @@ export async function POST(request: NextRequest, context: Context) {
             previousOccurrenceId: previous?.id ?? null,
             occurrenceId: occurrence.id,
             prizeIds: selected.map((prize) => prize.id),
-            queueIds: createdPrizes.map((item) => item.queue.id),
+            queueIds: createdPrizes.flatMap((item) => item.queues.map((queue) => queue.id)),
             operatorsPreserved: true,
             financialDebtsPreserved: true,
           },
