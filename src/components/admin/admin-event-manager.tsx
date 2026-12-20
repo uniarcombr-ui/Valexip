@@ -3,17 +3,18 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
 type Operator = { id: string; userId: string; active: boolean; user: { id: string; username: string; fullName: string | null; status: string } };
+type Queue = { id: string; queueOrigin: "FREE" | "PAID"; status: string; groups: { id: string; sequence: number; status: string; eligibleCount: number; targetGroupSize: number }[] };
 type Prize = {
   id: string; name: string; description: string | null; imageUrl: string | null; prizeType: string; fundingSource: "REVENUE_POOL" | "REGISTERED";
   declaredValueCents: number | null; redemptionInstructions: string | null; status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED";
   participationMode: "PAID_ONLY" | "FREE_ONLY" | "PAID_AND_FREE"; paidPriceCents: number | null;
   targetGroupSize: number; winnersPerGroup: number; ruleVersion: number;
-  queue: { id: string; status: string; groups: { id: string; sequence: number; status: string; eligibleCount: number; targetGroupSize: number }[] } | null;
+  queues: Queue[];
 };
 type OccurrenceItem = {
   id: string; name: string; description: string | null; startsAt: string | null; endsAt: string | null;
   mode: "PAID" | "FREE"; status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED";
-  prizes: { id: string; sourcePrizeId: string | null; name: string; status: string; queue: { id: string; status: string; groups: { id: string; sequence: number; status: string; eligibleCount: number; targetGroupSize: number }[] } | null }[];
+  prizes: { id: string; sourcePrizeId: string | null; name: string; status: string; queues: Queue[] }[];
 };
 type EventItem = {
   id: string; name: string; description: string | null; operators: Operator[]; prizes: Prize[]; occurrences: OccurrenceItem[];
@@ -49,6 +50,7 @@ export function AdminEventManager() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [selectedEventId, setSelectedEventId] = useState("");
   const [selectedPrizeId, setSelectedPrizeId] = useState("");
+  const [selectedQueueOrigin, setSelectedQueueOrigin] = useState<"FREE" | "PAID">("FREE");
   const [createEvent, setCreateEvent] = useState<EventForm>(emptyEvent);
   const [editEvent, setEditEvent] = useState<EventForm>(emptyEvent);
   const [editOccurrence, setEditOccurrence] = useState<OccurrenceForm>(emptyOccurrence);
@@ -82,6 +84,7 @@ export function AdminEventManager() {
   const selectedOccurrence = useMemo(() => selectedEvent?.occurrences.find((occurrence) => occurrence.status === "ACTIVE" || occurrence.status === "PAUSED") ?? selectedEvent?.occurrences[0] ?? null, [selectedEvent]);
   const selectedPrize = useMemo(() => selectedEvent?.prizes.find((prize) => prize.id === selectedPrizeId) ?? null, [selectedEvent, selectedPrizeId]);
   const selectedOccurrencePrize = useMemo(() => selectedOccurrence?.prizes.find((prize) => prize.sourcePrizeId === selectedPrizeId) ?? null, [selectedOccurrence, selectedPrizeId]);
+  const selectedQueue = selectedOccurrencePrize?.queues.find((queue) => queue.queueOrigin === selectedQueueOrigin) ?? selectedOccurrencePrize?.queues[0] ?? null;
 
   useEffect(() => {
     if (!selectedEvent) { // eslint-disable-line react-hooks/set-state-in-effect
@@ -228,7 +231,7 @@ export function AdminEventManager() {
 
 
   async function closePrizeGroupManually() {
-    if (!selectedEvent || !selectedPrize || !selectedOccurrencePrize?.queue) return;
+    if (!selectedEvent || !selectedPrize || !selectedQueue || !selectedOccurrencePrize) return;
     if (!window.confirm("Confirma o fechamento e o sorteio de todas as participações válidas deste grupo?")) return;
     setError(""); setNotice(""); setSaving(true);
     try {
@@ -237,6 +240,7 @@ export function AdminEventManager() {
       setManualDrawIdempotencyKey(idempotencyKey);
       const outcome = await send(`/api/admin/events/${selectedEvent.id}/prizes/${selectedOccurrencePrize.id}/close`, "POST", {
         occurrenceId: selectedOccurrence.id,
+        queueOrigin: selectedQueue.queueOrigin,
       }, { "idempotency-key": idempotencyKey });
       setManualDrawIdempotencyKey("");
       setNotice(`Grupo apurado manualmente. Participações válidas: ${outcome.group.eligibleCount}. Ganhadores: ${outcome.winners.map((winner: { code: string }) => winner.code).join(", ")}.`);
@@ -351,8 +355,13 @@ export function AdminEventManager() {
                 )}
                 {selectedPrize ? (
                   <>
-                    <p>Fila: {selectedPrize.queue?.status ?? "não configurada"} · Grupo mais recente: {selectedPrize.queue?.groups[0]?.sequence ?? "ainda não aberto"} · Cupons elegíveis no grupo: {selectedPrize.queue?.groups[0]?.eligibleCount ?? 0} / {selectedPrize.queue?.groups[0]?.targetGroupSize ?? selectedPrize.targetGroupSize}</p>
-                    {selectedPrize.queue?.groups[0]?.status === "OPEN" ? <button type="button" disabled={saving} onClick={() => void closePrizeGroupManually()}>Fechar grupo e sortear agora</button> : null}
+                    {selectedOccurrencePrize?.queues.length ? (
+                      <>
+                        <label>Fila para administrar<select value={selectedQueue?.queueOrigin ?? selectedQueueOrigin} onChange={(e) => setSelectedQueueOrigin(e.target.value as "FREE" | "PAID")}><option value="FREE" disabled={!selectedOccurrencePrize.queues.some((queue) => queue.queueOrigin === "FREE")}>Gratuita</option><option value="PAID" disabled={!selectedOccurrencePrize.queues.some((queue) => queue.queueOrigin === "PAID")}>Paga</option></select></label>
+                        <p>Fila {selectedQueue?.queueOrigin === "FREE" ? "gratuita" : "paga"}: {selectedQueue?.status ?? "não configurada"} · Grupo mais recente: {selectedQueue?.groups[0]?.sequence ?? "ainda não aberto"} · Cupons elegíveis: {selectedQueue?.groups[0]?.eligibleCount ?? 0} / {selectedQueue?.groups[0]?.targetGroupSize ?? selectedPrize.targetGroupSize}</p>
+                        {selectedQueue?.groups[0]?.status === "OPEN" ? <button type="button" disabled={saving} onClick={() => void closePrizeGroupManually()}>Fechar grupo e sortear agora</button> : null}
+                      </>
+                    ) : <p>As filas desta ocasião ainda não foram configuradas.</p>}
                     <form onSubmit={submitEditPrize}>
                       <h3>Editar cadastro padrão do prêmio</h3>
                       <label>Nome<input required value={editPrize.name} onChange={(e) => setEditPrize({ ...editPrize, name: e.target.value })} /></label>
