@@ -56,6 +56,8 @@ ALTER TABLE "EventPayment"
 ALTER TABLE "EventPayment"
   ADD COLUMN "queueOrigin" "EventCouponOrigin" NOT NULL DEFAULT 'PAID';
 
+DROP INDEX IF EXISTS "EventQueue_occurrencePrizeId_occurrenceId_key";
+
 ALTER TABLE "EventQueue"
   DROP CONSTRAINT IF EXISTS "EventQueue_occurrencePrizeId_occurrenceId_key",
   DROP CONSTRAINT IF EXISTS "EventQueue_id_eventId_prizeId_key",
