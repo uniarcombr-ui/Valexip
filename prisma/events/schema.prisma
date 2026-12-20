@@ -352,7 +352,7 @@ model EventCoupon {
   occurrence       EventOccurrence   @relation(fields: [occurrenceId, eventId], references: [id, eventId], onDelete: Restrict)
   occurrencePrize  EventOccurrencePrize @relation(fields: [occurrencePrizeId, occurrenceId], references: [id, occurrenceId], onDelete: Restrict)
   prize            EventPrize        @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
-  queue            EventQueue        @relation(fields: [queueId, eventId, prizeId], references: [id, eventId, prizeId], onDelete: Restrict)
+  queue            EventQueue        @relation(fields: [queueId, eventId, prizeId, origin], references: [id, eventId, prizeId, queueOrigin], onDelete: Restrict)
   group            EventGroup        @relation(fields: [groupId, queueId], references: [id, queueId], onDelete: Restrict)
   issuedBy         EventUser         @relation("EventCouponIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
   eventPayment     EventPayment?     @relation(fields: [eventPaymentId], references: [id], onDelete: Restrict)
