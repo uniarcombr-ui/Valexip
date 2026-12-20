@@ -57,6 +57,7 @@ async function openGroup(tx: Prisma.TransactionClient, queue: QueueContext) {
     },
     participation: {
       mode: queue.participationMode,
+      queueOrigin: queue.queueOrigin,
       paidPriceCents: queue.paidPriceCents,
     },
     group: {
@@ -196,7 +197,7 @@ async function issueEligibleCoupon(input: {
       FOR UPDATE`;
 
     const queueRecord = await tx.eventQueue.findFirst({
-      where: { eventId: input.eventId, occurrenceId: input.occurrenceId, occurrencePrizeId: input.occurrencePrizeId },
+      where: { eventId: input.eventId, occurrenceId: input.occurrenceId, occurrencePrizeId: input.occurrencePrizeId, queueOrigin: "FREE" },
       select: { id: true },
     });
     if (!queueRecord) throw new Error("EVENT_QUEUE_NOT_FOUND");
@@ -219,10 +220,13 @@ async function issueEligibleCoupon(input: {
       throw new Error("EVENT_OUTSIDE_SCHEDULE");
     }
 
-    if (queue.occurrence.mode === "FREE" && queue.participationMode !== "FREE_ONLY") {
+    if (queue.queueOrigin !== "FREE" || !["FREE_ONLY", "PAID_AND_FREE"].includes(queue.participationMode)) {
+      throw new Error("EVENT_FREE_PARTICIPATION_NOT_ALLOWED");
+    }
+    if (queue.occurrence.mode === "FREE" && queue.queueOrigin !== "FREE") {
       throw new Error("EVENT_FREE_MODE_CONFIGURATION_INVALID");
     }
-    if (!["FREE_ONLY", "PAID_AND_FREE"].includes(queue.participationMode)) {
+    if (queue.queueOrigin !== "FREE" || !["FREE_ONLY", "PAID_AND_FREE"].includes(queue.participationMode)) {
       throw new Error("EVENT_FREE_PARTICIPATION_NOT_ALLOWED");
     }
 
@@ -313,6 +317,7 @@ export async function closeEventQueueGroupManually(input: {
   eventId: string;
   occurrenceId: string;
   occurrencePrizeId: string;
+  queueOrigin: "FREE" | "PAID";
   actorId: string;
   idempotencyKey: string;
 }) {
@@ -320,7 +325,7 @@ export async function closeEventQueueGroupManually(input: {
   try {
     return await eventsPrisma.$transaction(async (tx) => {
     const queue = await tx.eventQueue.findFirst({
-      where: { eventId: input.eventId, occurrenceId: input.occurrenceId, occurrencePrizeId: input.occurrencePrizeId },
+      where: { eventId: input.eventId, occurrenceId: input.occurrenceId, occurrencePrizeId: input.occurrencePrizeId, queueOrigin: input.queueOrigin },
       select: { id: true },
     });
     if (!queue) throw new Error("EVENT_QUEUE_NOT_FOUND");
@@ -332,7 +337,7 @@ export async function closeEventQueueGroupManually(input: {
     if (previous) {
       const queue = previous.group.queue;
       if (previous.actorId !== input.actorId || queue.eventId !== input.eventId
-        || queue.occurrenceId !== input.occurrenceId || queue.occurrencePrizeId !== input.occurrencePrizeId
+        || queue.occurrenceId !== input.occurrenceId || queue.occurrencePrizeId !== input.occurrencePrizeId || queue.queueOrigin !== input.queueOrigin
         || previous.trigger !== "MANUAL") throw new Error("EVENT_DRAW_IDEMPOTENCY_CONFLICT");
       const storedWinners = previous.winners as Array<{ couponId: string; publicCode: string }>;
       return {
@@ -360,7 +365,7 @@ export async function closeEventQueueGroupManually(input: {
         action: "EVENT_GROUP_CLOSED_MANUALLY",
         entityType: "EventGroup",
         entityId: group.id,
-        metadata: { eventId: input.eventId, occurrenceId: input.occurrenceId, occurrencePrizeId: input.occurrencePrizeId, eligibleCount: draw.eligibleCount },
+        metadata: { eventId: input.eventId, occurrenceId: input.occurrenceId, occurrencePrizeId: input.occurrencePrizeId, queueOrigin: input.queueOrigin, eligibleCount: draw.eligibleCount },
       },
     });
     return { ...draw, replayed: false };
