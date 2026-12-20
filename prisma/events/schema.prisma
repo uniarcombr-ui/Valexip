@@ -352,7 +352,7 @@ model EventCoupon {
   occurrence       EventOccurrence   @relation(fields: [occurrenceId, eventId], references: [id, eventId], onDelete: Restrict)
   occurrencePrize  EventOccurrencePrize @relation(fields: [occurrencePrizeId, occurrenceId], references: [id, occurrenceId], onDelete: Restrict)
   prize            EventPrize        @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
-  queue            EventQueue        @relation(fields: [queueId, eventId, prizeId, origin], references: [id, eventId, prizeId, queueOrigin], onDelete: Restrict)
+  queue            EventQueue        @relation(fields: [queueId, eventId, prizeId, origin], references: [id, eventId, prizeId, queueOrigin], onDelete: Restrict, map: "EventCoupon_queue_origin_fkey")
   group            EventGroup        @relation(fields: [groupId, queueId], references: [id, queueId], onDelete: Restrict)
   issuedBy         EventUser         @relation("EventCouponIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
   eventPayment     EventPayment?     @relation(fields: [eventPaymentId], references: [id], onDelete: Restrict)
@@ -388,7 +388,7 @@ model EventPayment {
   confirmedAt       DateTime?
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
-  queue             EventQueue         @relation(fields: [queueId, eventId, prizeId, queueOrigin], references: [id, eventId, prizeId, queueOrigin], onDelete: Restrict)
+  queue             EventQueue         @relation(fields: [queueId, eventId, prizeId, queueOrigin], references: [id, eventId, prizeId, queueOrigin], onDelete: Restrict, map: "EventPayment_queue_origin_fkey")
   occurrence        EventOccurrence    @relation(fields: [occurrenceId, eventId], references: [id, eventId], onDelete: Restrict)
   occurrencePrize   EventOccurrencePrize @relation(fields: [occurrencePrizeId, occurrenceId], references: [id, occurrenceId], onDelete: Restrict)
   issuedBy          EventUser          @relation("EventPaymentIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
