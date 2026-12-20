@@ -226,7 +226,7 @@ model EventOccurrencePrize {
   updatedAt              DateTime                @updatedAt
   occurrence             EventOccurrence         @relation(fields: [occurrenceId], references: [id], onDelete: Restrict)
   sourcePrize            EventPrize?             @relation(fields: [sourcePrizeId], references: [id], onDelete: Restrict)
-  queue                  EventQueue?
+  queues                 EventQueue[]
   payments               EventPayment[]
   coupons                EventCoupon[]
 
@@ -285,6 +285,7 @@ model EventQueue {
   occurrencePrizeId  String
   status             EventQueueStatus       @default(ACTIVE)
   participationMode  EventParticipationMode
+  queueOrigin        EventCouponOrigin
   paidPriceCents     Int?
   targetGroupSize    Int
   winnersPerGroup    Int
@@ -300,9 +301,9 @@ model EventQueue {
   coupons            EventCoupon[]
   payments           EventPayment[]
 
-  @@unique([id, eventId, prizeId])
+  @@unique([id, eventId, prizeId, queueOrigin])
+  @@unique([occurrencePrizeId, occurrenceId, queueOrigin])
   @@index([prizeId, eventId])
-  @@unique([occurrencePrizeId, occurrenceId])
   @@index([eventId, status])
 }
 
@@ -369,6 +370,7 @@ model EventPayment {
   eventId           String
   prizeId           String
   queueId           String
+  queueOrigin       EventCouponOrigin @default(PAID)
   occurrenceId      String
   occurrencePrizeId String
   issuedByUserId    String
@@ -386,7 +388,7 @@ model EventPayment {
   confirmedAt       DateTime?
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
-  queue             EventQueue         @relation(fields: [queueId, eventId, prizeId], references: [id, eventId, prizeId], onDelete: Restrict)
+  queue             EventQueue         @relation(fields: [queueId, eventId, prizeId, queueOrigin], references: [id, eventId, prizeId, queueOrigin], onDelete: Restrict)
   occurrence        EventOccurrence    @relation(fields: [occurrenceId, eventId], references: [id, eventId], onDelete: Restrict)
   occurrencePrize   EventOccurrencePrize @relation(fields: [occurrencePrizeId, occurrenceId], references: [id, occurrenceId], onDelete: Restrict)
   issuedBy          EventUser          @relation("EventPaymentIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
