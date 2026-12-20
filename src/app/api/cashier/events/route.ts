@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
           description: true,
           mode: true,
           prizes: {
-            where: { status: "ACTIVE", queue: { is: { status: "ACTIVE" } } },
+            where: { status: "ACTIVE", queues: { some: { status: "ACTIVE", queueOrigin: "FREE" } } },
             orderBy: { createdAt: "asc" },
             select: {
               id: true,
@@ -46,9 +46,11 @@ export async function GET(request: NextRequest) {
               paidPriceCents: true,
               targetGroupSize: true,
               winnersPerGroup: true,
-              queue: {
+              queues: {
+                where: { queueOrigin: "FREE" },
                 select: {
                   id: true,
+                  queueOrigin: true,
                   status: true,
                   groups: {
                     where: { status: "OPEN" },
