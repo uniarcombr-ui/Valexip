@@ -167,7 +167,7 @@ suite("PostgreSQL independent event queues", () => {
     });
     await eventsPrisma.eventQueue.update({
       where: { id: freeQueue.id },
-      data: { participationMode: "PAID_AND_FREE" },
+      data: { participationMode: "PAID_AND_FREE", targetGroupSize: 1 },
     });
     const paidQueue = await eventsPrisma.eventQueue.create({
       data: {
@@ -181,6 +181,8 @@ suite("PostgreSQL independent event queues", () => {
     const freeCoupon = await issue(prize.id, "mixed-free");
     expect(freeCoupon.coupon.origin).toBe("FREE");
     expect(freeCoupon.coupon.queueId).toBe(freeQueue.id);
+    expect(freeCoupon.draw?.winners).toHaveLength(1);
+    expect(freeCoupon.draw?.winners[0]?.id).toBe(freeCoupon.coupon.id);
     const paidGroup = await eventsPrisma.eventGroup.create({
       data: {
         queueId: paidQueue.id, sequence: 1, targetGroupSize: 5, winnersPerGroup: 1,
@@ -194,8 +196,9 @@ suite("PostgreSQL independent event queues", () => {
     })).rejects.toMatchObject({ code: "P2003" });
     expect(await eventsPrisma.eventCoupon.count({ where: { queueId: freeQueue.id, origin: "FREE" } })).toBe(1);
     expect(await eventsPrisma.eventCoupon.count({ where: { queueId: paidQueue.id } })).toBe(0);
-    expect(await eventsPrisma.eventGroup.count({ where: { queueId: freeQueue.id } })).toBe(1);
-    expect(await eventsPrisma.eventGroup.count({ where: { queueId: paidQueue.id } })).toBe(1);
+    expect(await eventsPrisma.eventGroup.count({ where: { queueId: freeQueue.id, status: "DRAWN" } })).toBe(1);
+    expect(await eventsPrisma.eventGroup.count({ where: { queueId: paidQueue.id, status: "OPEN", eligibleCount: 0 } })).toBe(1);
+    expect(await eventsPrisma.eventCoupon.count({ where: { queueId: paidQueue.id, origin: "PAID" } })).toBe(0);
 
     await expect(eventsPrisma.eventPayment.create({
       data: {
