@@ -67,8 +67,8 @@ ALTER TABLE "EventQueue"
     UNIQUE ("occurrencePrizeId", "occurrenceId", "queueOrigin"),
   ADD CONSTRAINT "EventQueue_origin_price_check"
     CHECK (
-      ("queueOrigin" = 'FREE' AND "paidPriceCents" IS NULL)
-      OR ("queueOrigin" = 'PAID' AND "paidPriceCents" IS NOT NULL AND "paidPriceCents" >= 100)
+      ("queueOrigin" = 'FREE' AND "participationMode" IN ('FREE_ONLY', 'PAID_AND_FREE') AND "paidPriceCents" IS NULL)
+      OR ("queueOrigin" = 'PAID' AND "participationMode" IN ('PAID_ONLY', 'PAID_AND_FREE') AND "paidPriceCents" IS NOT NULL AND "paidPriceCents" >= 100)
     );
 
 ALTER TABLE "EventCoupon"
