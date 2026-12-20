@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store, private" };
 type Context = { params: Promise<{ eventId: string; prizeId: string }> };
-const schema = z.object({ occurrenceId: z.string().trim().min(1).max(128) }).strict();
+const schema = z.object({ occurrenceId: z.string().trim().min(1).max(128), queueOrigin: z.enum(["FREE", "PAID"]) }).strict();
 
 function validOrigin(request: NextRequest) {
   const origin = request.headers.get("origin");
@@ -28,14 +28,14 @@ export async function POST(request: NextRequest, context: Context) {
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = schema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Identificador da ocasião inválido." }, { status: 400, headers });
+  if (!parsed.success) return NextResponse.json({ error: "Identificador da ocasião ou modalidade da fila inválidos." }, { status: 400, headers });
   const idempotencyKey = request.headers.get("idempotency-key")?.trim();
   if (!idempotencyKey || idempotencyKey.length < 16 || idempotencyKey.length > 200) {
     return NextResponse.json({ error: "Chave de idempotência inválida." }, { status: 400, headers });
   }
   const { eventId, prizeId } = await context.params;
   try {
-    const outcome = await closeEventQueueGroupManually({ eventId, occurrenceId: parsed.data.occurrenceId, occurrencePrizeId: prizeId, actorId: user.id, idempotencyKey });
+    const outcome = await closeEventQueueGroupManually({ eventId, occurrenceId: parsed.data.occurrenceId, occurrencePrizeId: prizeId, queueOrigin: parsed.data.queueOrigin, actorId: user.id, idempotencyKey });
     return NextResponse.json({
       group: { id: outcome.result.groupId, status: "DRAWN", eligibleCount: outcome.eligibleCount },
       winners: outcome.winners.map((winner) => ({ code: winner.publicCode })),
