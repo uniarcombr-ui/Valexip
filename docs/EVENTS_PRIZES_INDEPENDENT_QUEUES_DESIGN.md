@@ -10,7 +10,7 @@ A hierarquia do módulo será:
 
 `EVENTO → PRÊMIOS/SORTEIOS → FILAS → GRUPOS → CUPONS`
 
-Um evento pode conter qualquer quantidade de prêmios. Cada prêmio possui uma única fila própria; uma fila pertence a um único prêmio e evento. A arquitetura não imporá limite funcional fixo de eventos, prêmios, filas ou maquininhas. Limites operacionais deverão decorrer de capacidade, cotas e proteção contra abuso da infraestrutura, não de enums ou arrays fixos no código.
+Um evento pode conter qualquer quantidade de prêmios. Cada prêmio operacional da ocasião pode possuir uma fila gratuita, uma fila paga ou ambas, conforme sua modalidade. Uma fila pertence a exatamente uma ocasião, um snapshot de prêmio e uma única origem de participação (`FREE` ou `PAID`). As filas gratuita e paga nunca compartilham grupos, cupons, contadores ou resultados. A arquitetura não imporá limite funcional fixo de eventos, prêmios, filas ou maquininhas. Limites operacionais deverão decorrer de capacidade, cotas e proteção contra abuso da infraestrutura, não de enums ou arrays fixos no código.
 
 A fila geral existente continua sendo um contexto separado e não será convertida em filas por estabelecimento. O módulo de eventos será adicional e isolado.
 
@@ -80,8 +80,11 @@ Cada cupom registra se sua origem foi paga ou gratuita. Participação gratuita 
 
 ## 5. Filas e grupos
 
-- Uma fila pertence a exatamente um prêmio e um evento.
-- Grupos sucessivos são exclusivos da fila.
+- Cada fila pertence a exatamente um `EventOccurrencePrize` e uma `EventOccurrence`, e representa exclusivamente uma origem de participação: gratuita (`FREE`) ou paga (`PAID`).
+- Para `FREE_ONLY`, existe somente a fila gratuita; para `PAID_ONLY`, somente a fila paga; para `PAID_AND_FREE`, existem duas filas independentes para o mesmo snapshot do prêmio.
+- A modalidade do snapshot é configuração permitida, não autorização para misturar origens: `EventQueue` deve armazenar uma única origem concreta, nunca `PAID_AND_FREE`.
+- Grupos sucessivos são exclusivos da fila. Um grupo contém cupons de uma única origem, e a contagem, meta, fechamento, sorteio e sequência são independentes entre as filas gratuita e paga.
+- Emissão gratuita localiza exclusivamente a fila `FREE`; confirmação financeira localiza exclusivamente a fila `PAID`. Nenhum cupom pendente de pagamento entra em grupo ou contagem.
 - O tamanho configurado é meta de fechamento, nunca teto que autorize descartar cupom.
 - O grupo captura um snapshot de preço, modalidade permitida, tamanho, ganhadores, versão de regra e demais parâmetros no momento de sua abertura.
 - Alterações de regras do sorteio/participação — incluindo tamanho-alvo, preço, modalidade, quantidade de ganhadores e critérios — valem somente para o próximo grupo.
@@ -128,7 +131,8 @@ A modelagem final deverá ser validada contra o schema Prisma completo e as migr
 
 ### EventQueue
 - Deve pertencer à `EventOccurrence` e a exatamente um `EventOccurrencePrize`, nunca diretamente ao modelo reutilizável `EventPrize`.
-- Estado, modalidade, preço, tamanho-alvo, ganhadores, versão da regra e próxima sequência são operacionais da ocasião.
+- Deve possuir uma origem concreta e imutável (`FREE` ou `PAID`). A unicidade deve permitir até duas filas por snapshot, uma por origem, sem permitir duplicação da mesma origem.
+- Estado, origem, preço, tamanho-alvo, ganhadores, versão da regra e próxima sequência são operacionais da ocasião.
 - Constraints compostas devem garantir coerência entre ocasião e snapshot do prêmio.
 
 ### EventGroup
@@ -138,6 +142,7 @@ A modelagem final deverá ser validada contra o schema Prisma completo e as migr
 
 ### EventCoupon
 - `eventId`, `prizeId`, `queueId`, `groupId`, `operatorUserId`, código público, chave idempotente global, modalidade paga/gratuita, estado e timestamps.
+- A origem do cupom deve coincidir com a origem concreta da fila por integridade referencial/constraint no banco, não apenas por validação de aplicação.
 - Valores financeiros e identificadores do pagamento vinculados somente para modalidade paga.
 - Unique global de código e idempotência; índices por grupo/estado, fila/data, evento/data e usuário operador/data.
 - FKs restritivas e validação de consistência entre evento/prêmio/fila/grupo.
@@ -611,6 +616,8 @@ Esta seção registra a regra mais recente para o ciclo de vida dos eventos e pr
 - Introduzir `EventOccurrencePrize`, associado a uma ocasião e opcionalmente ao modelo `EventPrize`, contendo snapshot independente de nome, descrição, imagem, natureza, origem/valor do prêmio, instruções, ativação, modalidade de participação, preço, tamanho do grupo, quantidade de ganhadores e versão das regras. Prêmios adicionais criados durante uma ocasião podem existir sem modelo-base, mas devem permanecer isolados daquela ocasião até o administrador decidir incorporá-los ao catálogo reutilizável.
 - `EventQueue` deve pertencer a `EventOccurrencePrize` e à `EventOccurrence`, nunca diretamente ao modelo `EventPrize`. A fila e os grupos são novos para cada ocasião, com sequência iniciando na primeira posição da nova operação.
 - `EventGroup`, `EventCoupon`, `EventPayment`, `EventPaymentDistribution` e `EventDrawResult` devem referenciar a ocasião e a configuração de prêmio da ocasião. Cupons e pagamentos devem manter também o vínculo ao cadastro-base quando necessário para relatórios, sem usar esse vínculo para misturar operações.
+- A relação entre `EventOccurrencePrize` e `EventQueue` é um-para-muitos, com no máximo uma fila `FREE` e uma fila `PAID` por snapshot. `PAID_AND_FREE` no snapshot gera duas filas distintas; jamais uma fila mista.
+- A origem da fila deve integrar as chaves compostas de `EventCoupon` e `EventPayment`, garantindo que cupom gratuito só referencie fila gratuita e pagamento só referencie fila paga. `EventGroup` herda a origem exclusivamente por sua fila.
 - `EventOperator` permanece associado ao cadastro-base `Event`; os operadores autorizados para esse cadastro podem entrar e operar a ocasião ativa correspondente sem recriar usuário/senha. O servidor deve validar que o operador pertence ao cadastro-base e que a ocasião está disponível. O status financeiro/bloqueio permanece na conta global `EventUser`, não na ocasião.
 - O catálogo-base de prêmios e operadores não deve ser editado retroativamente por uma operação já iniciada. Ao preparar ocasião, copiar os modelos selecionados para `EventOccurrencePrize`; mudanças na ocasião ficam no snapshot dela. Se o administrador quiser atualizar o modelo para ocasiões futuras, isso deve ser uma ação separada e explícita.
 - As APIs administrativas e do operador devem receber o identificador da ocasião nas operações, listar apenas ocasiões/prêmios ativos e verificar no servidor a relação entre cadastro, ocasião, prêmio, fila e usuário. O identificador do cadastro-base sozinho não pode resolver implicitamente uma fila.
