@@ -47,7 +47,6 @@ async function openGroup(tx: Prisma.TransactionClient, queue: QueueContext) {
     eventId: queue.eventId,
     occurrenceId: queue.occurrenceId,
     occurrencePrizeId: queue.occurrencePrizeId,
-    prizeId: queue.prizeId,
     prize: {
       name: queue.occurrencePrize.name,
       type: queue.occurrencePrize.prizeType,
@@ -96,7 +95,7 @@ async function drawOpenGroup(
   if (!group) throw new Error("EVENT_GROUP_NOT_OPEN");
 
   const eligible = await tx.eventCoupon.findMany({
-    where: { groupId: group.id, queueId: input.queue.id, status: "ELIGIBLE" },
+    where: { groupId: group.id, queueId: input.queue.id, origin: input.queue.queueOrigin, status: "ELIGIBLE" },
     select: { id: true, publicCode: true },
     orderBy: { createdAt: "asc" },
   });
@@ -118,7 +117,7 @@ async function drawOpenGroup(
   const winners = drawDistinct(eligible, group.winnersPerGroup);
   const winnerIds = winners.map((winner) => winner.id);
   const marked = await tx.eventCoupon.updateMany({
-    where: { id: { in: winnerIds }, groupId: group.id, status: "ELIGIBLE" },
+    where: { id: { in: winnerIds }, groupId: group.id, queueId: input.queue.id, origin: input.queue.queueOrigin, status: "ELIGIBLE" },
     data: { status: "WINNER" },
   });
   if (marked.count !== winnerIds.length) throw new Error("EVENT_DRAW_WINNER_INVARIANT");
@@ -193,7 +192,7 @@ async function issueEligibleCoupon(input: {
     }
 
     await tx.$queryRaw`SELECT "id" FROM "EventQueue"
-      WHERE "eventId" = ${input.eventId} AND "occurrenceId" = ${input.occurrenceId} AND "occurrencePrizeId" = ${input.occurrencePrizeId}
+      WHERE "eventId" = ${input.eventId} AND "occurrenceId" = ${input.occurrenceId} AND "occurrencePrizeId" = ${input.occurrencePrizeId} AND "queueOrigin" = 'FREE'
       FOR UPDATE`;
 
     const queueRecord = await tx.eventQueue.findFirst({
@@ -226,7 +225,7 @@ async function issueEligibleCoupon(input: {
     const queueContext = queue;
     const group = await openGroup(tx, queueContext);
     const actualCount = await tx.eventCoupon.count({
-      where: { groupId: group.id, status: "ELIGIBLE" },
+      where: { groupId: group.id, queueId: queue.id, origin: "FREE", status: "ELIGIBLE" },
     });
     if (actualCount !== group.eligibleCount) {
       await tx.eventAuditEvent.create({
