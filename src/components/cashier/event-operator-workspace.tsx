@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+type FreeQueue = { id: string; queueOrigin: "FREE"; status: string; groups: { id: string; sequence: number; status: string; targetGroupSize: number; eligibleCount: number }[] };
 type Prize = {
   id: string; name: string; description: string | null; imageUrl: string | null; prizeType: string;
   declaredValueCents: number | null; redemptionInstructions: string | null;
   participationMode: "PAID_ONLY" | "FREE_ONLY" | "PAID_AND_FREE"; paidPriceCents: number | null;
   targetGroupSize: number; winnersPerGroup: number;
-  queue: { id: string; status: string; groups: { id: string; sequence: number; status: string; targetGroupSize: number; eligibleCount: number }[] } | null;
+  queues: FreeQueue[];
 };
 type EventItem = { id: string; occurrenceId: string; name: string; description: string | null; mode: "PAID" | "FREE"; prizes: Prize[] };
 
@@ -40,6 +41,7 @@ export function EventOperatorWorkspace() {
     ? selectedPrizeId
     : selectedEvent?.prizes[0]?.id ?? "";
   const selectedPrize = selectedEvent?.prizes.find((prize) => prize.id === effectiveSelectedPrizeId) ?? null;
+  const freeQueue = selectedPrize?.queues.find((queue) => queue.queueOrigin === "FREE") ?? null;
 
 
   async function issueFreeParticipation() {
@@ -91,11 +93,11 @@ export function EventOperatorWorkspace() {
                       {selectedPrize.description ? <p>{selectedPrize.description}</p> : null}
                       <p>Modalidade: {selectedPrize.participationMode === "PAID_ONLY" ? "Somente paga" : selectedPrize.participationMode === "FREE_ONLY" ? "Somente gratuita" : "Paga e gratuita"}</p>
                       {selectedPrize.paidPriceCents != null ? <p>Valor da participação: R$ {(selectedPrize.paidPriceCents / 100).toFixed(2).replace(".", ",")}</p> : null}
-                      <p>Grupo atual: {selectedPrize.queue?.groups[0]?.sequence ?? "aguardando primeira participação"}</p>
-                      <p>Progresso: {selectedPrize.queue?.groups[0]?.eligibleCount ?? 0} / {selectedPrize.queue?.groups[0]?.targetGroupSize ?? selectedPrize.targetGroupSize}</p>
+                      <p>Grupo atual: {freeQueue?.groups[0]?.sequence ?? "aguardando primeira participação"}</p>
+                      <p>Progresso: {freeQueue?.groups[0]?.eligibleCount ?? 0} / {freeQueue?.groups[0]?.targetGroupSize ?? selectedPrize.targetGroupSize}</p>
                       <p>Ganhadores por grupo: {selectedPrize.winnersPerGroup}</p>
                       {selectedPrize.redemptionInstructions ? <p>Resgate: {selectedPrize.redemptionInstructions}</p> : null}
-                      {["FREE_ONLY", "PAID_AND_FREE"].includes(selectedPrize.participationMode) ? <button type="button" disabled={issuing || selectedPrize.queue?.status !== "ACTIVE"} onClick={() => void issueFreeParticipation()}>{issuing ? "Emitindo..." : "Emitir participação gratuita"}</button> : null}
+                      {["FREE_ONLY", "PAID_AND_FREE"].includes(selectedPrize.participationMode) ? <button type="button" disabled={issuing || freeQueue?.status !== "ACTIVE"} onClick={() => void issueFreeParticipation()}>{issuing ? "Emitindo..." : "Emitir participação gratuita"}</button> : null}
                       {selectedPrize.participationMode !== "FREE_ONLY" ? <p>A participação paga será liberada após a integração da cobrança Pix e confirmação canônica do pagamento.</p> : null}
                     </article>
                   ) : null}
