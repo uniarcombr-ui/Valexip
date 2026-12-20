@@ -62,6 +62,7 @@ suite("PostgreSQL independent event queues", () => {
         occurrencePrizeId: occurrencePrize.id,
         status: "ACTIVE",
         participationMode: "FREE_ONLY",
+        queueOrigin: "FREE",
         paidPriceCents: null,
         targetGroupSize,
         winnersPerGroup: 1,
@@ -160,7 +161,7 @@ suite("PostgreSQL independent event queues", () => {
       where: { occurrenceId, sourcePrizeId: prize.id },
       select: { id: true },
     });
-    const outcome = await closeEventQueueGroupManually({ eventId, occurrenceId, occurrencePrizeId: occurrencePrize.id, actorId: adminId, idempotencyKey });
+    const outcome = await closeEventQueueGroupManually({ eventId, occurrenceId, occurrencePrizeId: occurrencePrize.id, queueOrigin: "FREE", actorId: adminId, idempotencyKey });
     expect(outcome.eligibleCount).toBe(2);
     expect(outcome.winners).toHaveLength(1);
     expect(outcome.replayed).toBe(false);
@@ -168,7 +169,7 @@ suite("PostgreSQL independent event queues", () => {
     expect(replay.replayed).toBe(true);
     expect(replay.result.id).toBe(outcome.result.id);
     expect(replay.winners).toEqual(outcome.winners);
-    await expect(closeEventQueueGroupManually({ eventId, occurrenceId, occurrencePrizeId: occurrencePrize.id, actorId: secondOperatorId, idempotencyKey }))
+    await expect(closeEventQueueGroupManually({ eventId, occurrenceId, occurrencePrizeId: occurrencePrize.id, queueOrigin: "FREE", actorId: secondOperatorId, idempotencyKey }))
       .rejects.toThrow("EVENT_DRAW_IDEMPOTENCY_CONFLICT");
     const result = await eventsPrisma.eventDrawResult.findUniqueOrThrow({ where: { groupId: outcome.result.groupId } });
     expect(result.trigger).toBe("MANUAL");
@@ -249,6 +250,7 @@ suite("PostgreSQL independent event queues", () => {
         occurrencePrizeId: secondSnapshot.id,
         status: "ACTIVE",
         participationMode: secondSnapshot.participationMode,
+        queueOrigin: "FREE",
         paidPriceCents: secondSnapshot.paidPriceCents,
         targetGroupSize: secondSnapshot.targetGroupSize,
         winnersPerGroup: secondSnapshot.winnersPerGroup,
