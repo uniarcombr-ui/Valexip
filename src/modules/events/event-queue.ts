@@ -21,7 +21,7 @@ function drawDistinct<T>(items: T[], count: number): T[] {
 }
 
 type QueueContextBase = Prisma.EventQueueGetPayload<{
-  include: { event: true; prize: true; occurrence: true; occurrencePrize: true };
+  include: { occurrence: true; occurrencePrize: true };
 }>;
 type QueueContext = QueueContextBase & {
   occurrence: NonNullable<QueueContextBase["occurrence"]>;
@@ -31,9 +31,9 @@ type QueueContext = QueueContextBase & {
 async function loadQueue(tx: Prisma.TransactionClient, queueId: string): Promise<QueueContext> {
   const queue = await tx.eventQueue.findUnique({
     where: { id: queueId },
-    include: { event: true, prize: true, occurrence: true, occurrencePrize: true },
+    include: { occurrence: true, occurrencePrize: true },
   });
-  if (!queue || queue.prize.eventId !== queue.eventId || !queue.occurrence || !queue.occurrencePrize || queue.occurrence.eventId !== queue.eventId || queue.occurrencePrize.occurrenceId !== queue.occurrenceId) throw new Error("EVENT_QUEUE_NOT_FOUND");
+  if (!queue || !queue.occurrence || !queue.occurrencePrize || queue.occurrence.eventId !== queue.eventId || queue.occurrencePrize.occurrenceId !== queue.occurrenceId) throw new Error("EVENT_QUEUE_NOT_FOUND");
   return queue as QueueContext;
 }
 
