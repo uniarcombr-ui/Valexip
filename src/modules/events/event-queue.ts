@@ -223,9 +223,6 @@ async function issueEligibleCoupon(input: {
     if (queue.queueOrigin !== "FREE" || !["FREE_ONLY", "PAID_AND_FREE"].includes(queue.participationMode)) {
       throw new Error("EVENT_FREE_PARTICIPATION_NOT_ALLOWED");
     }
-    if (queue.occurrence.mode === "FREE" && queue.queueOrigin !== "FREE") {
-      throw new Error("EVENT_FREE_MODE_CONFIGURATION_INVALID");
-    }
     const queueContext = queue;
     const group = await openGroup(tx, queueContext);
     const actualCount = await tx.eventCoupon.count({
