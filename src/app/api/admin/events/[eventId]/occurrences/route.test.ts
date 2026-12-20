@@ -146,7 +146,7 @@ describe("POST /api/admin/events/[eventId]/occurrences", () => {
 
   it("replays a preparation request without closing or creating another occurrence", async () => {
     const preparationPayloadHash = createHash("sha256").update(JSON.stringify({ name: "Next edition" })).digest("hex");
-    const existing = { id: "occurrence-already-prepared", eventId, status: "PAUSED", preparationPayloadHash, prizes: [{ id: "snapshot-existing", queue: { id: "queue-existing" } }] };
+    const existing = { id: "occurrence-already-prepared", eventId, status: "PAUSED", preparationPayloadHash, prizes: [{ id: "snapshot-existing", queues: [{ id: "queue-existing", queueOrigin: "FREE" }] }] };
     mocks.occurrenceFindUnique.mockResolvedValueOnce(existing);
     const response = await POST(request({ name: "Next edition" }), { params: Promise.resolve({ eventId }) });
     expect(response.status).toBe(200);
