@@ -71,7 +71,10 @@ export async function POST(request: NextRequest, context: Context) {
           ruleVersion: prize.ruleVersion,
         },
       });
-      const queue = await tx.eventQueue.create({
+      const origins = snapshot.participationMode === "PAID_AND_FREE"
+        ? (["FREE", "PAID"] as const)
+        : snapshot.participationMode === "FREE_ONLY" ? (["FREE"] as const) : (["PAID"] as const);
+      const queues = await Promise.all(origins.map((queueOrigin) => tx.eventQueue.create({
         data: {
           eventId,
           prizeId: prize.id,
@@ -79,22 +82,23 @@ export async function POST(request: NextRequest, context: Context) {
           occurrencePrizeId: snapshot.id,
           status: occurrence.status === "PAUSED" ? "PAUSED" : "ACTIVE",
           participationMode: snapshot.participationMode,
-          paidPriceCents: snapshot.paidPriceCents,
+          queueOrigin,
+          paidPriceCents: queueOrigin === "FREE" ? null : snapshot.paidPriceCents,
           targetGroupSize: snapshot.targetGroupSize,
           winnersPerGroup: snapshot.winnersPerGroup,
           ruleVersion: snapshot.ruleVersion,
         },
-      });
+      })));
       await tx.eventAuditEvent.create({
         data: {
           actorId: user.id,
           action: "EVENT_OCCURRENCE_PRIZE_ATTACHED",
           entityType: "EventOccurrencePrize",
           entityId: snapshot.id,
-          metadata: { eventId, occurrenceId, sourcePrizeId: prize.id, queueId: queue.id },
+          metadata: { eventId, occurrenceId, sourcePrizeId: prize.id, queueIds: queues.map((queue) => queue.id), queueOrigins: origins },
         },
       });
-      return { snapshot, queue };
+      return { snapshot, queues };
     });
     return NextResponse.json(result, { status: 201, headers });
   } catch (error) {
