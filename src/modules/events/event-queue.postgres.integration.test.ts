@@ -230,6 +230,13 @@ suite("PostgreSQL independent event queues", () => {
       },
     });
     queueIds.push(paidQueue.id);
+    await expect(eventsPrisma.eventQueue.create({
+      data: {
+        eventId, prizeId: prize.id, occurrenceId, occurrencePrizeId: snapshot.id,
+        status: "ACTIVE", participationMode: "PAID_ONLY", queueOrigin: "FREE",
+        paidPriceCents: null, targetGroupSize: 5, winnersPerGroup: 1,
+      },
+    })).rejects.toThrow();
     await expect(issueFreeEventCoupon({
       eventId, occurrenceId, occurrencePrizeId: snapshot.id, issuedByUserId: operatorId,
       idempotencyKey: `it-event-${suffix}-paid-only-free-attempt`,
