@@ -78,7 +78,7 @@ export async function GET(request: NextRequest, context: Context) {
         include: {
           prizes: {
             orderBy: { createdAt: "asc" },
-            include: { queue: { include: { groups: { orderBy: { sequence: "desc" }, take: 10 } } } },
+            include: { queues: { orderBy: { createdAt: "desc" }, include: { groups: { orderBy: { sequence: "desc" }, take: 10 } } } },
           },
         },
       },
