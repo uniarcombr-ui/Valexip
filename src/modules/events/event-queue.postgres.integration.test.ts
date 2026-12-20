@@ -152,6 +152,91 @@ suite("PostgreSQL independent event queues", () => {
     expect(await eventsPrisma.eventCoupon.count({ where: { prizeId: prize.id } })).toBe(1);
   });
 
+  it("keeps FREE and PAID queues, groups, and coupon origins structurally isolated", async () => {
+    const { prize, queue: freeQueue } = await createPrize("Mixed participation", 5);
+    const snapshot = await eventsPrisma.eventOccurrencePrize.findFirstOrThrow({
+      where: { occurrenceId, sourcePrizeId: prize.id },
+    });
+    await eventsPrisma.eventPrize.update({
+      where: { id: prize.id },
+      data: { participationMode: "PAID_AND_FREE", paidPriceCents: 500 },
+    });
+    await eventsPrisma.eventOccurrencePrize.update({
+      where: { id: snapshot.id },
+      data: { participationMode: "PAID_AND_FREE", paidPriceCents: 500 },
+    });
+    await eventsPrisma.eventQueue.update({
+      where: { id: freeQueue.id },
+      data: { participationMode: "PAID_AND_FREE" },
+    });
+    const paidQueue = await eventsPrisma.eventQueue.create({
+      data: {
+        eventId, prizeId: prize.id, occurrenceId, occurrencePrizeId: snapshot.id,
+        status: "ACTIVE", participationMode: "PAID_AND_FREE", queueOrigin: "PAID",
+        paidPriceCents: 500, targetGroupSize: 5, winnersPerGroup: 1,
+      },
+    });
+    queueIds.push(paidQueue.id);
+
+    const freeCoupon = await issue(prize.id, "mixed-free");
+    expect(freeCoupon.coupon.origin).toBe("FREE");
+    expect(freeCoupon.coupon.queueId).toBe(freeQueue.id);
+    const paidGroup = await eventsPrisma.eventGroup.create({
+      data: {
+        queueId: paidQueue.id, sequence: 1, targetGroupSize: 5, winnersPerGroup: 1,
+        participationMode: "PAID_AND_FREE", paidPriceCents: 500, ruleVersion: 1,
+        ruleSnapshot: { queueOrigin: "PAID" },
+      },
+    });
+    await expect(eventsPrisma.eventCoupon.update({
+      where: { id: freeCoupon.coupon.id },
+      data: { queueId: paidQueue.id, groupId: paidGroup.id },
+    })).rejects.toMatchObject({ code: "P2003" });
+    expect(await eventsPrisma.eventCoupon.count({ where: { queueId: freeQueue.id, origin: "FREE" } })).toBe(1);
+    expect(await eventsPrisma.eventCoupon.count({ where: { queueId: paidQueue.id } })).toBe(0);
+    expect(await eventsPrisma.eventGroup.count({ where: { queueId: freeQueue.id } })).toBe(1);
+    expect(await eventsPrisma.eventGroup.count({ where: { queueId: paidQueue.id } })).toBe(1);
+
+    await expect(eventsPrisma.eventPayment.create({
+      data: {
+        eventId, prizeId: prize.id, queueId: freeQueue.id, occurrenceId,
+        occurrencePrizeId: snapshot.id, issuedByUserId: operatorId, amountCents: 500,
+        idempotencyKey: `it-event-payment-${suffix}-free-queue`,
+        externalReference: `it-event-payment-ref-${suffix}-free-queue`,
+      },
+    })).rejects.toMatchObject({ code: "P2003" });
+  });
+
+  it("does not find a paid-only queue during free coupon issuance", async () => {
+    const prize = await eventsPrisma.eventPrize.create({
+      data: {
+        eventId, name: "Paid only", prizeType: "MONETARY", declaredValueCents: 10000,
+        participationMode: "PAID_ONLY", paidPriceCents: 500, targetGroupSize: 5, winnersPerGroup: 1,
+      },
+    });
+    prizeIds.push(prize.id);
+    const snapshot = await eventsPrisma.eventOccurrencePrize.create({
+      data: {
+        occurrenceId, sourcePrizeId: prize.id, name: prize.name, prizeType: prize.prizeType,
+        declaredValueCents: prize.declaredValueCents, participationMode: "PAID_ONLY",
+        paidPriceCents: 500, targetGroupSize: 5, winnersPerGroup: 1,
+      },
+    });
+    const paidQueue = await eventsPrisma.eventQueue.create({
+      data: {
+        eventId, prizeId: prize.id, occurrenceId, occurrencePrizeId: snapshot.id,
+        status: "ACTIVE", participationMode: "PAID_ONLY", queueOrigin: "PAID",
+        paidPriceCents: 500, targetGroupSize: 5, winnersPerGroup: 1,
+      },
+    });
+    queueIds.push(paidQueue.id);
+    await expect(issueFreeEventCoupon({
+      eventId, occurrenceId, occurrencePrizeId: snapshot.id, issuedByUserId: operatorId,
+      idempotencyKey: `it-event-${suffix}-paid-only-free-attempt`,
+    })).rejects.toThrow("EVENT_QUEUE_NOT_FOUND");
+    expect(await eventsPrisma.eventCoupon.count({ where: { queueId: paidQueue.id } })).toBe(0);
+  });
+
   it("manually draws all real eligible coupons below the target", async () => {
     const { prize, queue } = await createPrize("Manual draw", 5);
     await issue(prize.id, "manual-1");
@@ -165,7 +250,7 @@ suite("PostgreSQL independent event queues", () => {
     expect(outcome.eligibleCount).toBe(2);
     expect(outcome.winners).toHaveLength(1);
     expect(outcome.replayed).toBe(false);
-    const replay = await closeEventQueueGroupManually({ eventId, occurrenceId, occurrencePrizeId: occurrencePrize.id, actorId: adminId, idempotencyKey });
+    const replay = await closeEventQueueGroupManually({ eventId, occurrenceId, occurrencePrizeId: occurrencePrize.id, queueOrigin: "FREE", actorId: adminId, idempotencyKey });
     expect(replay.replayed).toBe(true);
     expect(replay.result.id).toBe(outcome.result.id);
     expect(replay.winners).toEqual(outcome.winners);
