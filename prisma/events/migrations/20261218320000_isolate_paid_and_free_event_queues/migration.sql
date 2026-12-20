@@ -48,6 +48,21 @@ WHERE "participationMode" = 'PAID_AND_FREE';
 
 ALTER TABLE "EventQueue" ALTER COLUMN "queueOrigin" SET NOT NULL;
 
+ALTER TABLE "EventQueue" DROP CONSTRAINT "EventQueue_values_check";
+ALTER TABLE "EventQueue"
+  ADD CONSTRAINT "EventQueue_values_check" CHECK (
+    "targetGroupSize" > 0
+    AND "winnersPerGroup" > 0
+    AND "winnersPerGroup" <= "targetGroupSize"
+    AND "nextGroupSequence" > 0
+    AND ("paidPriceCents" IS NULL OR "paidPriceCents" >= 100)
+    AND (
+      ("queueOrigin" = 'FREE' AND "participationMode" IN ('FREE_ONLY', 'PAID_AND_FREE') AND "paidPriceCents" IS NULL)
+      OR ("queueOrigin" = 'PAID' AND "participationMode" IN ('PAID_ONLY', 'PAID_AND_FREE') AND "paidPriceCents" IS NOT NULL)
+    )
+  );
+
+
 ALTER TABLE "EventCoupon"
   DROP CONSTRAINT "EventCoupon_queueId_eventId_prizeId_fkey";
 ALTER TABLE "EventPayment"
