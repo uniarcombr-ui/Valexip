@@ -82,7 +82,7 @@ export async function PATCH(request: NextRequest, context: Context) {
         if (current.status !== "PAUSED") throw new Error("EVENT_OCCURRENCE_INVALID_TRANSITION");
         const [activeOperators, activePrizeQueues] = await Promise.all([
           tx.eventOperator.count({ where: { eventId, active: true, user: { status: "ACTIVE" } } }),
-          tx.eventOccurrencePrize.count({ where: { occurrenceId, status: "ACTIVE", queue: { isNot: null } } }),
+          tx.eventOccurrencePrize.count({ where: { occurrenceId, status: "ACTIVE", queues: { some: {} } } }),
         ]);
         if (activeOperators < 1 || activePrizeQueues < 1 || queueIds.length < 1) throw new Error("EVENT_OCCURRENCE_REQUIRES_OPERATOR_AND_PRIZE");
       }
@@ -127,7 +127,7 @@ export async function PATCH(request: NextRequest, context: Context) {
           ...(requested === "ACTIVE" && !current.openedAt ? { openedAt: new Date() } : {}),
           ...(requested === "CLOSED" || requested === "ARCHIVED" ? { closedAt: current.closedAt ?? new Date() } : {}),
         },
-        include: { prizes: { include: { queue: { include: { groups: { orderBy: { sequence: "desc" }, take: 1 } } } } } },
+        include: { prizes: { include: { queues: { include: { groups: { orderBy: { sequence: "desc" }, take: 1 } } } } } },
       });
       await tx.eventAuditEvent.create({
         data: {
