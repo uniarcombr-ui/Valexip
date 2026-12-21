@@ -1,5 +1,5 @@
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   --background: #00237f;
   --surface: #10203f;
   --text: #f4f6fb;
@@ -3280,7 +3280,7 @@ body:has(.home-page-compact) {
   font: inherit;
   font-size: 1.05rem;
   line-height: 1.3;
-  color-scheme: dark;
+  color-scheme: light;
 }
 .player-wallet-withdrawals-content form.admin-round-create input:focus-visible,
 .player-wallet-withdrawals-content form.admin-round-create select:focus-visible {
@@ -3622,7 +3622,7 @@ body:has(.home-page-compact) {
   font-weight: 700;
   line-height: 1.3;
   cursor: pointer;
-  color-scheme: dark;
+  color-scheme: light;
 }
 .player-wallet-withdrawals-content .wallet-pix-type-select:focus-visible {
   outline: 3px solid #59d5f2;
@@ -5946,4 +5946,152 @@ html.is-apk .cashier-coupon-summary-simple {
 html.is-apk .cashier-workspace-app .cashier-workspace-footer {
   flex: 0 0 auto !important;
   min-height: 50px !important;
+}
+
+
+/* Identidade visual clara — Assessoria de Promoção e Eventos.
+   Tokens centrais para manter contraste consistente em todas as áreas. */
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --text: #111827;
+  --muted: #536174;
+  --border: #d9e1ec;
+  --accent: #073fbd;
+  --accent-soft: #edf3ff;
+  --site-blue: #073fbd;
+  --site-blue-deep: #062b82;
+  --ss-royal: #073fbd;
+  --sena-royal: #073fbd;
+}
+
+html,
+body,
+.page-shell,
+.auth-page,
+.area-page,
+.site-page-shell,
+.auth-layout,
+.home-page,
+.home-page.home-page-compact,
+.home-page-compact .home-entry,
+.home-page-compact .home-entry > .home-how-infographic,
+.site-header.site-header-scenery,
+.home-header,
+.home-footer,
+.landing-footer,
+.area-content,
+.public-results-page,
+footer {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  background-image: none !important;
+  color: #111827 !important;
+}
+
+.welcome-card,
+.auth-card,
+.feature-card,
+.ticket-check,
+.ticket-check-result,
+.player-history-card,
+.player-history-purchase,
+.cashier-purchase-result,
+.round-option,
+.admin-round-create,
+.modal-panel,
+.pix-modal,
+.cashier-workspace-app,
+.cashier-terminal-sale,
+.cashier-terminal-lookup,
+.cashier-terminal-keypad,
+.cashier-coupon-summary,
+.cashier-coupon-ticket,
+.home-entry,
+.home-how-infographic,
+.public-result-row,
+.public-winner-card,
+.public-state,
+.public-winners-empty {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border-color: #d9e1ec !important;
+  box-shadow: 0 8px 28px rgb(15 35 70 / 6%);
+}
+
+.auth-card :is(h1,h2,h3,h4,p,label,span,strong,small,li),
+.feature-card :is(h1,h2,h3,h4,p,label,span,strong,small,li),
+.admin-round-create :is(h1,h2,h3,h4,p,label,span,strong,small,li),
+.modal-panel :is(h1,h2,h3,h4,p,label,span,strong,small,li),
+.cashier-workspace-app :is(h1,h2,h3,h4,p,label,span,strong,small,li),
+.home-entry :is(h1,h2,h3,h4,p,label,span,strong,small,li) {
+  color: #111827;
+}
+
+:is(input, select, textarea) {
+  color-scheme: light;
+  background-color: #ffffff !important;
+  color: #111827 !important;
+  border-color: #cbd5e1 !important;
+}
+
+:is(input, select, textarea)::placeholder {
+  color: #68778a !important;
+  opacity: 1;
+}
+
+:is(input, select, textarea) option {
+  background: #ffffff !important;
+  color: #111827 !important;
+}
+
+a:not(.primary-button):not(.site-header-login) {
+  color: #073fbd;
+}
+
+.primary-button,
+.purchase-form button,
+.purchase-form button[type="submit"],
+.thermal-receipt-print-button,
+.cashier-terminal-primary,
+.cashier-terminal-scan,
+.cashier-workspace-app .cashier-workspace-footer .logout-button {
+  background: #073fbd !important;
+  border-color: #073fbd !important;
+  color: #ffffff !important;
+}
+
+.secondary-button,
+.logout-button,
+.thermal-receipt-actions button:not(.thermal-receipt-print-button) {
+  background: #f3f6fb !important;
+  border-color: #cbd5e1 !important;
+  color: #17212b !important;
+}
+
+.site-header,
+.site-header.site-header-scenery,
+.home-header,
+.home-footer,
+.landing-footer,
+.area-header {
+  border-color: #d9e1ec !important;
+}
+
+.home-wordmark .wordmark-joga,
+.home-wordmark .wordmark-placas {
+  color: #073fbd !important;
+}
+
+.public-results-brand,
+.public-results-brand span,
+.public-results-eyebrow {
+  color: #073fbd !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: light; }
+  html, body { background: #ffffff !important; color: #111827 !important; }
 }
