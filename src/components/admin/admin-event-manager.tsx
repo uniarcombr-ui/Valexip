@@ -55,6 +55,7 @@ export function AdminEventManager() {
   const [editOccurrence, setEditOccurrence] = useState<OccurrenceForm>(emptyOccurrence);
   const [newOccurrence, setNewOccurrence] = useState<OccurrenceForm>(emptyOccurrence);
   const [selectedTemplatePrizeIds, setSelectedTemplatePrizeIds] = useState<string[]>([]);
+  const [occurrencePreparationKey, setOccurrencePreparationKey] = useState("");
   const [editOccurrenceSourceId, setEditOccurrenceSourceId] = useState<string | null | undefined>(undefined);
   const [createPrize, setCreatePrize] = useState<PrizeForm>(emptyPrize);
   const [operatorForm, setOperatorForm] = useState({ fullName: "", username: "", password: "" });
@@ -181,6 +182,11 @@ export function AdminEventManager() {
     finally { setSaving(false); }
   }
 
+  function updateNewOccurrence(patch: Partial<OccurrenceForm>) {
+    setOccurrencePreparationKey("");
+    setNewOccurrence((current) => ({ ...current, ...patch }));
+  }
+
   async function submitPrepareOccurrence(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedEvent) return;
@@ -193,6 +199,8 @@ export function AdminEventManager() {
     }
     setError(""); setNotice(""); setSaving(true);
     try {
+      const idempotencyKey = occurrencePreparationKey || crypto.randomUUID();
+      setOccurrencePreparationKey(idempotencyKey);
       await send(`/api/admin/events/${selectedEvent.id}/occurrences`, "POST", {
         name: newOccurrence.name,
         description: newOccurrence.description || null,
@@ -200,7 +208,8 @@ export function AdminEventManager() {
         endsAt: newOccurrence.endsAt ? new Date(newOccurrence.endsAt).toISOString() : null,
         mode: newOccurrence.mode,
         prizeIds,
-      }, { "idempotency-key": crypto.randomUUID() });
+      }, { "idempotency-key": idempotencyKey });
+      setOccurrencePreparationKey("");
       setNewOccurrence(emptyOccurrence);
       setNotice("Nova ocasião preparada e pausada. Revise os prêmios e operadores e ative quando estiver pronto.");
       await load();
@@ -342,12 +351,12 @@ export function AdminEventManager() {
                 <form className="admin-round-create" onSubmit={submitPrepareOccurrence}>
                   <h3>Preparar nova ocasião</h3>
                   <p>Será criada uma nova operação com IDs, snapshots e filas independentes. O histórico das ocasiões anteriores será preservado.</p>
-                  <label>Nome da nova ocasião<input required minLength={2} maxLength={120} value={newOccurrence.name} onChange={(e) => setNewOccurrence({ ...newOccurrence, name: e.target.value })} /></label>
-                  <label>Descrição<textarea value={newOccurrence.description} onChange={(e) => setNewOccurrence({ ...newOccurrence, description: e.target.value })} /></label>
+                  <label>Nome da nova ocasião<input required minLength={2} maxLength={120} value={newOccurrence.name} onChange={(e) => updateNewOccurrence({ name: e.target.value })} /></label>
+                  <label>Descrição<textarea value={newOccurrence.description} onChange={(e) => updateNewOccurrence({ description: e.target.value })} /></label>
                   <label>Modalidade da ocasião
                     <select value={newOccurrence.mode} onChange={(e) => {
                       const mode = e.target.value as OccurrenceForm["mode"];
-                      setNewOccurrence({ ...newOccurrence, mode });
+                      updateNewOccurrence({ mode });
                       if (mode === "FREE") {
                         setSelectedTemplatePrizeIds((current) => current.filter((id) => {
                           const prize = selectedEvent.prizes.find((item) => item.id === id);
@@ -361,8 +370,8 @@ export function AdminEventManager() {
                     </select>
                   </label>
                   <div className="admin-round-list">
-                    <label>Início<input type="datetime-local" value={newOccurrence.startsAt} onChange={(e) => setNewOccurrence({ ...newOccurrence, startsAt: e.target.value })} /></label>
-                    <label>Fim<input type="datetime-local" value={newOccurrence.endsAt} onChange={(e) => setNewOccurrence({ ...newOccurrence, endsAt: e.target.value })} /></label>
+                    <label>Início<input type="datetime-local" value={newOccurrence.startsAt} onChange={(e) => updateNewOccurrence({ startsAt: e.target.value })} /></label>
+                    <label>Fim<input type="datetime-local" value={newOccurrence.endsAt} onChange={(e) => updateNewOccurrence({ endsAt: e.target.value })} /></label>
                   </div>
                   <fieldset className="round-options">
                     <legend>Modelos de prêmios para esta ocasião</legend>
@@ -375,11 +384,14 @@ export function AdminEventManager() {
                             type="checkbox"
                             checked={selectedTemplatePrizeIds.includes(prize.id)}
                             disabled={incompatibleWithFree}
-                            onChange={(e) => setSelectedTemplatePrizeIds((current) =>
+                            onChange={(e) => {
+                              setOccurrencePreparationKey("");
+                              setSelectedTemplatePrizeIds((current) =>
                               e.target.checked
                                 ? [...current, prize.id]
                                 : current.filter((id) => id !== prize.id),
-                            )}
+                              );
+                            }}
                           />
                           <span>{prize.name} — {prize.participationMode === "FREE_ONLY" ? "gratuito" : prize.participationMode === "PAID_ONLY" ? "pago" : "pago e gratuito"}</span>
                         </label>
