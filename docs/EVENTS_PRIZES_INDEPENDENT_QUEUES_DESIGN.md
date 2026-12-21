@@ -180,13 +180,14 @@ Rotas previstas (nomes indicativos; seguir padrões existentes após auditoria):
 - Maquininha: o usuário autenticado lista os eventos aos quais está vinculado, consulta os prêmios ativos, cria intenção/participação e emite/consulta cupom.
 - Administração: finalizar grupo manualmente com confirmação e chave idempotente.
 - Consulta pública: consultar cupom e resultado, sem expor dados internos/financeiros indevidos.
+  - Implementado nesta etapa: `GET /api/public/events/coupons/[publicCode]` e página `/eventos/cupom/[publicCode]`, com resposta limitada a evento, realização, prêmio, origem, grupo, estado do sorteio e resultado público. Cupons pendentes, cancelados ou estornados não são apresentados como participações válidas.
 
 Após o login, cada usuário/maquininha vê o evento ao qual está vinculado; ao entrar no evento, exibe todos os prêmios ativos e opera com sua própria identificação financeira. Ao selecionar prêmio, o servidor determina a fila e retorna o procedimento de participação. Um cupom é uma participação em um único prêmio/fila.
 ## 10. APK e impressão
 
 Manter um único APK Kotlin existente. A seleção de evento/prêmio e sincronização de catálogo devem ocorrer pela aplicação web servida na WebView, com validação de autorização no servidor. Não criar APK por evento ou prêmio.
 
-O DTO de impressão oficial deverá incluir nome do evento, nome do prêmio, código do cupom, grupo, URL/QR de consulta e informações necessárias de validação. Atualizar o gerador Kotlin de cupom para renderizar os campos sem confiar em valores locais fornecidos pelo operador. Preservar o mecanismo de impressão existente e evitar impressão duplicada. A impressão não depende de identificar o aparelho físico.
+O DTO de impressão oficial deverá incluir nome do evento, nome do prêmio, código do cupom, grupo, URL/QR de consulta e informações necessárias de validação. A URL pública de consulta do cupom de evento é `/eventos/cupom/{publicCode}`; ela não substitui a validação autenticada de operações administrativas ou financeiras. Atualizar o gerador Kotlin de cupom para renderizar os campos sem confiar em valores locais fornecidos pelo operador. Preservar o mecanismo de impressão existente e evitar impressão duplicada. A impressão não depende de identificar o aparelho físico.
 
 ### Auditoria do fluxo financeiro existente — resultado
 
