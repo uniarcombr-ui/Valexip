@@ -203,3 +203,82 @@ a:not(.primary-button):not(.site-header-login) { color: var(--accent); }
   :root { color-scheme: light; }
   html, body { background: var(--background); color: var(--text); }
 }
+
+
+/* Campos e painéis operacionais que ainda herdavam o tema escuro anterior. */
+.numeric-game-purchase .numeric-total-box,
+.player-menu-card,
+.cashier-coupon-summary,
+.cashier-coupon-receipt,
+.cashier-coupon-lookup>form.admin-round-create,
+.cashier-info-card {
+  background: #ffffff;
+  color: var(--text);
+  border-color: var(--border);
+  box-shadow: 0 8px 24px rgb(15 35 70 / 6%);
+}
+.numeric-game-purchase .numeric-total-box span,
+.player-menu-card :is(h2,h3,p,span,strong,small),
+.cashier-coupon-summary :is(h2,h3,p,span,strong,small),
+.cashier-coupon-receipt :is(h2,h3,p,span,strong,small),
+.cashier-info-card :is(h2,h3,p,span,strong,small) {
+  color: var(--text);
+}
+.cashier-coupon-form .cashier-terminal-amount,
+.player-wallet-withdrawals-content form.admin-round-create input,
+.player-wallet-withdrawals-content form.admin-round-create select,
+.player-wallet-withdrawals-content .wallet-pix-type-select {
+  background: #ffffff;
+  color: var(--text);
+  border-color: #cbd5e1;
+  color-scheme: light;
+}
+.player-wallet-withdrawals-content form.admin-round-create select option,
+.player-wallet-withdrawals-content .wallet-pix-type-select option {
+  background: #ffffff;
+  color: var(--text);
+}
+.cashier-terminal-keypad button {
+  background: #edf3ff;
+  border-color: #c5d5f2;
+  color: var(--site-blue-deep);
+}
+.cashier-terminal-keypad button.is-utility {
+  background: #dbeafe;
+  border-color: #b7cdf5;
+  color: var(--accent);
+}
+.cashier-coupon-lookup>form.admin-round-create button[type="submit"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.cashier-coupon-form .cashier-terminal-scan,
+.cashier-workspace-app .cashier-terminal-scan {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.pix-modal .pix-close-button {
+  background: #f3f6fb;
+  border-color: #cbd5e1;
+  color: var(--text);
+}
+.area-page-compact .numeric-game-purchase .round-repeat-fieldset,
+.area-page-compact .numeric-game-purchase .round-payment-fieldset {
+  background: #ffffff !important;
+  background-image: none !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+.area-page-compact .numeric-game-purchase .round-repeat-fieldset :is(legend,label,small),
+.area-page-compact .numeric-game-purchase .round-payment-fieldset :is(legend,label,small) {
+  color: var(--text) !important;
+}
+html.is-android .cashier-info-card {
+  background: #ffffff !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+  box-shadow: 0 8px 24px rgb(15 35 70 / 6%) !important;
+}
