@@ -10,28 +10,28 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
   title: {
-    default: "APC | Plataforma de Promoções e Eventos",
-    template: "%s | APC",
+    default: "APE | Assessoria de Promoção e Eventos",
+    template: "%s | APE",
   },
-  description: "APC: plataforma integrada de promoções comerciais, Pix Prêmio, eventos e sorteios.",
-  applicationName: "APC",
+  description: "APE — Assessoria de Promoção e Eventos. Plataforma integrada de promoções comerciais, Pix Prêmio, eventos e sorteios.",
+  applicationName: "APE",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "APC",
+    title: "APE",
   },
   openGraph: {
     type: "website",
     locale: "pt_BR",
-    siteName: "APC",
-    images: [{ url: "/images/brand/compartilhamento.png", width: 1024, height: 1024, alt: "APC — Promoções e Eventos" }],
-    title: "APC | Plataforma de Promoções e Eventos",
+    siteName: "APE",
+    images: [{ url: "/images/brand/compartilhamento.png", width: 1024, height: 1024, alt: "APE — Assessoria de Promoção e Eventos" }],
+    title: "APE | Assessoria de Promoção e Eventos",
     description: "Promoções comerciais, Pix Prêmio, eventos e sorteios em uma única plataforma.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "APC",
-    description: "Plataforma integrada de promoções comerciais e eventos.",
+    title: "APE",
+    description: "Assessoria de Promoção e Eventos — promoções comerciais, Pix Prêmio e sorteios.",
     images: ["/images/brand/compartilhamento.png"],
   },
   manifest: "/manifest.webmanifest",
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#062B72",
+  themeColor: "#073fbd",
   width: "device-width",
   initialScale: 1,
 };
