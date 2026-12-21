@@ -66,7 +66,6 @@ export async function GET(request: NextRequest, context: Context) {
       prizes: {
         orderBy: { createdAt: "asc" },
         include: {
-          queues: { orderBy: { createdAt: "desc" }, include: { groups: { orderBy: { sequence: "desc" }, take: 10 } } },
           occurrenceCopies: {
             orderBy: { createdAt: "desc" },
             include: { queues: { orderBy: { createdAt: "desc" }, include: { groups: { orderBy: { sequence: "desc" }, take: 10 } } } },
