@@ -90,13 +90,13 @@ export function HomepageShowcase() {
 
   return (
     <main className={styles.page}>
-      <header className={styles.header} aria-label="Cabeçalho Meu Vale Pix">
+      <header className={styles.header} aria-label="Cabeçalho APE — Assessoria de Promoção e Eventos">
         <BrandLogo className={styles.wordmark} imageClassName={styles.wordmarkImage} imageStyle={{ width: "clamp(150px, 42vw, 220px)", height: "auto" }} />
       </header>
 
       <section className={styles.hero} aria-labelledby="hero-title">
         <div className={styles.heroCopy}>
-          <span className={styles.kicker}>Meu Vale Pix</span>
+          <span className={styles.kicker}>APE — Assessoria de Promoção e Eventos</span>
           <h1 id="hero-title">Compre. Ganhe vantagens. Acompanhe seus cupons.</h1>
           <p>Benefícios e oportunidades nas lojas participantes.</p>
         </div>
@@ -119,7 +119,7 @@ export function HomepageShowcase() {
           <div className={styles.slide} key={slide.id}>
             <div className={styles.slideImage} style={{ backgroundImage: `url("${slide.image}")` }} role="img" aria-label={slide.imageAlt}>
               <span className={styles.demoImageTag}>Imagem demonstrativa</span>
-              <span className={styles.brandStamp}><img src="/images/brand/favicon.png" alt="" /><strong>Meu Vale Pix</strong></span>
+              <span className={styles.brandStamp}><img src="/images/brand/favicon.png" alt="" /><strong>APE</strong></span>
             </div>
             <div className={styles.slideContent}>
               <span className={styles.slideEyebrow}>{slide.eyebrow}</span>
@@ -150,12 +150,12 @@ export function HomepageShowcase() {
       </section>
 
       <section className={styles.storeCallout}>
-        <div><span className={styles.kicker}>Para lojistas</span><h2>Sua loja merece esse destaque.</h2><p>Faça parte do Meu Vale Pix.</p></div>
+        <div><span className={styles.kicker}>Para lojistas</span><h2>Sua loja merece esse destaque.</h2><p>Faça parte da APE.</p></div>
       </section>
 
       <footer className={styles.footer}>
         <BrandLogo className={styles.footerBrand} imageStyle={{ width: "150px", height: "auto" }} />
-        <span>© Meu Vale Pix</span>
+        <span>© APE — Assessoria de Promoção e Eventos</span>
       </footer>
     </main>
   );
