@@ -4,6 +4,7 @@ import { PreventPullToRefresh } from "@/components/prevent-pull-to-refresh";
 import { AndroidBrowserClass } from "@/components/android-browser-class";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+const shareImage = "/APE_Perfil_Redes_1080.jpg";
 
 export const metadata: Metadata = {
   ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "pt_BR",
     siteName: "APE",
-    images: [{ url: "/images/brand/compartilhamento.png", width: 1024, height: 1024, alt: "APE — Assessoria de Promoção e Eventos" }],
+    images: [{ url: shareImage, width: 1080, height: 1080, alt: "APE — Assessoria de Promoção e Eventos" }],
     title: "APE | Assessoria de Promoção e Eventos",
     description: "Promoções comerciais, Pix Prêmio, eventos e sorteios em uma única plataforma.",
   },
@@ -32,12 +33,16 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "APE",
     description: "Assessoria de Promoção e Eventos — promoções comerciais, Pix Prêmio e sorteios.",
-    images: ["/images/brand/compartilhamento.png"],
+    images: [shareImage],
   },
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: [{ url: "/images/brand/ape-icon.svg", sizes: "any", type: "image/svg+xml" }],
-    apple: [{ url: "/images/brand/ape-icon.svg", sizes: "any", type: "image/svg+xml" }],
+    icon: [
+      { url: "/APE_Icone_32.png", sizes: "32x32", type: "image/png" },
+      { url: "/APE_Icone_256.png", sizes: "256x256", type: "image/png" },
+      { url: "/APE_Icone_512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/APE_Icone_256.png", sizes: "256x256", type: "image/png" }],
   },
 };
 

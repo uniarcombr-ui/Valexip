@@ -9,9 +9,15 @@
   "theme_color": "#073fbd",
   "icons": [
     {
-      "src": "/images/brand/ape-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/APE_Icone_256.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/APE_Icone_512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any"
     }
   ]
