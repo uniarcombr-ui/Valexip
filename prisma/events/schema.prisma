@@ -269,8 +269,8 @@ model EventPrize {
   createdAt              DateTime                @default(now())
   updatedAt              DateTime                @updatedAt
   event                  Event                   @relation(fields: [eventId], references: [id], onDelete: Restrict)
-  queues                 EventQueue[]
   coupons                EventCoupon[]
+  payments               EventPayment[]
   occurrenceCopies       EventOccurrencePrize[]
 
   @@unique([id, eventId])
@@ -280,7 +280,6 @@ model EventPrize {
 model EventQueue {
   id                 String                 @id @default(cuid())
   eventId            String
-  prizeId            String
   occurrenceId       String
   occurrencePrizeId  String
   status             EventQueueStatus       @default(ACTIVE)
@@ -294,16 +293,15 @@ model EventQueue {
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
   event              Event                  @relation(fields: [eventId], references: [id], onDelete: Restrict)
-  prize              EventPrize             @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
   occurrence         EventOccurrence          @relation(fields: [occurrenceId, eventId], references: [id, eventId], onDelete: Restrict)
   occurrencePrize    EventOccurrencePrize    @relation(fields: [occurrencePrizeId, occurrenceId], references: [id, occurrenceId], onDelete: Restrict)
   groups             EventGroup[]
   coupons            EventCoupon[]
   payments           EventPayment[]
 
-  @@unique([id, eventId, prizeId, queueOrigin])
+  @@unique([id, eventId, occurrenceId, occurrencePrizeId, queueOrigin])
   @@unique([occurrencePrizeId, occurrenceId, queueOrigin])
-  @@index([prizeId, eventId])
+  @@index([occurrenceId, queueOrigin, status])
   @@index([eventId, status])
 }
 
@@ -333,7 +331,7 @@ model EventGroup {
 model EventCoupon {
   id               String            @id @default(cuid())
   eventId          String
-  prizeId          String
+  prizeId          String?
   queueId          String
   groupId          String
   issuedByUserId   String
@@ -351,8 +349,8 @@ model EventCoupon {
   event            Event             @relation(fields: [eventId], references: [id], onDelete: Restrict)
   occurrence       EventOccurrence   @relation(fields: [occurrenceId, eventId], references: [id, eventId], onDelete: Restrict)
   occurrencePrize  EventOccurrencePrize @relation(fields: [occurrencePrizeId, occurrenceId], references: [id, occurrenceId], onDelete: Restrict)
-  prize            EventPrize        @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
-  queue            EventQueue        @relation(fields: [queueId, eventId, prizeId, origin], references: [id, eventId, prizeId, queueOrigin], onDelete: Restrict, map: "EventCoupon_queue_origin_fkey")
+  prize            EventPrize?       @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
+  queue            EventQueue        @relation(fields: [queueId, eventId, occurrenceId, occurrencePrizeId, origin], references: [id, eventId, occurrenceId, occurrencePrizeId, queueOrigin], onDelete: Restrict, map: "EventCoupon_queue_origin_fkey")
   group            EventGroup        @relation(fields: [groupId, queueId], references: [id, queueId], onDelete: Restrict)
   issuedBy         EventUser         @relation("EventCouponIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
   eventPayment     EventPayment?     @relation(fields: [eventPaymentId], references: [id], onDelete: Restrict)
@@ -368,7 +366,7 @@ model EventCoupon {
 model EventPayment {
   id                String             @id @default(cuid())
   eventId           String
-  prizeId           String
+  prizeId           String?
   queueId           String
   queueOrigin       EventCouponOrigin @default(PAID)
   occurrenceId      String
@@ -388,7 +386,8 @@ model EventPayment {
   confirmedAt       DateTime?
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
-  queue             EventQueue         @relation(fields: [queueId, eventId, prizeId, queueOrigin], references: [id, eventId, prizeId, queueOrigin], onDelete: Restrict, map: "EventPayment_queue_origin_fkey")
+  queue             EventQueue         @relation(fields: [queueId, eventId, occurrenceId, occurrencePrizeId, queueOrigin], references: [id, eventId, occurrenceId, occurrencePrizeId, queueOrigin], onDelete: Restrict, map: "EventPayment_queue_origin_fkey")
+  prize              EventPrize?        @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
   occurrence        EventOccurrence    @relation(fields: [occurrenceId, eventId], references: [id, eventId], onDelete: Restrict)
   occurrencePrize   EventOccurrencePrize @relation(fields: [occurrencePrizeId, occurrenceId], references: [id, occurrenceId], onDelete: Restrict)
   issuedBy          EventUser          @relation("EventPaymentIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
