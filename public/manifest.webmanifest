@@ -1,7 +1,7 @@
 {
-  "name": "Meu Vale Pix — Plataforma de Benefícios",
-  "short_name": "Meu Vale Pix",
-  "description": "Plataforma de cupons promocionais com QR Code para estabelecimentos comerciais.",
+  "name": "APC — Promoções e Eventos",
+  "short_name": "APC",
+  "description": "Plataforma integrada de promoções comerciais, Pix Prêmio, eventos e sorteios.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -1,8 +1,9 @@
-# Plataforma independente de eventos, prêmios e filas
+# Módulo APC — Eventos, prêmios e filas
 
-Status: implementação incremental em andamento. A plataforma de eventos possui domínio, identidade e banco próprios. A separação de `Event` e `EventOccurrence` passou por CI completo no commit `04cb4db`; checkout pago, confirmação canônica, remessa automática de dinheiro e impressão específica continuam pendentes. A auditoria estrutural identificou relações legadas diretas entre filas e o modelo reutilizável `EventPrize`, ainda incompatíveis com a seção 24.6 e pendentes de refatoração.  
+Status: implementação incremental em andamento. Eventos e Sorteios é um módulo interno da plataforma APC, acessado pelo mesmo domínio público e pela mesma aplicação web dos demais módulos. Não constitui um segundo site e não exige outro domínio ou endereço de acesso. Seu modelo de dados e suas regras operacionais permanecem isolados para impedir interferência no módulo Pix Prêmio. A separação de `Event` e `EventOccurrence` passou por CI completo no commit `04cb4db`; checkout pago, confirmação canônica, remessa automática de dinheiro e impressão específica continuam pendentes. A auditoria estrutural identificou relações legadas diretas entre filas e o modelo reutilizável `EventPrize`, ainda incompatíveis com a seção 24.6 e pendentes de refatoração.  
 Branch: `feature/multiplos-grupos-filas-independentes-2026-12`  
-A plataforma inicia com banco vazio e primeiro Administrador Geral próprio. Não importa usuários, histórico ou dados do sistema legado.
+O módulo inicia com banco de dados próprio e primeiro Administrador Geral próprio. Não importa usuários, histórico ou dados do sistema legado. Essa separação interna de dados não cria outro domínio público nem outro endereço para o usuário.
+
 
 ## 1. Decisão funcional
 
