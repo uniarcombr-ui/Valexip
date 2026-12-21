@@ -99,6 +99,9 @@ export function AdminEventManager() {
     // The new occasion starts from the active reusable templates; the administrator can refine this selection.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelectedTemplatePrizeIds(selectedEvent.prizes.filter((prize) => prize.status === "ACTIVE" && prize.participationMode === "FREE_ONLY" && prize.paidPriceCents == null && prize.fundingSource === "REGISTERED").map((prize) => prize.id));
+    // A new event must never reuse the previous event's preparation key.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOccurrencePreparationKey("");
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setNewOccurrence(emptyOccurrence);
     setSelectedPrizeId((current) => selectedEvent.prizes.some((prize) => prize.id === current) ? current : selectedEvent.prizes[0]?.id ?? "");
