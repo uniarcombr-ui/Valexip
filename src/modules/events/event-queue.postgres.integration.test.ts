@@ -57,7 +57,6 @@ suite("PostgreSQL independent event queues", () => {
     const queue = await eventsPrisma.eventQueue.create({
       data: {
         eventId,
-        prizeId: prize.id,
         occurrenceId,
         occurrencePrizeId: occurrencePrize.id,
         status: "ACTIVE",
@@ -171,7 +170,7 @@ suite("PostgreSQL independent event queues", () => {
     });
     const paidQueue = await eventsPrisma.eventQueue.create({
       data: {
-        eventId, prizeId: prize.id, occurrenceId, occurrencePrizeId: snapshot.id,
+        eventId, occurrenceId, occurrencePrizeId: snapshot.id,
         status: "ACTIVE", participationMode: "PAID_AND_FREE", queueOrigin: "PAID",
         paidPriceCents: 500, targetGroupSize: 5, winnersPerGroup: 1,
       },
@@ -227,7 +226,7 @@ suite("PostgreSQL independent event queues", () => {
     });
     const paidQueue = await eventsPrisma.eventQueue.create({
       data: {
-        eventId, prizeId: prize.id, occurrenceId, occurrencePrizeId: snapshot.id,
+        eventId, occurrenceId, occurrencePrizeId: snapshot.id,
         status: "ACTIVE", participationMode: "PAID_ONLY", queueOrigin: "PAID",
         paidPriceCents: 500, targetGroupSize: 5, winnersPerGroup: 1,
       },
@@ -235,7 +234,7 @@ suite("PostgreSQL independent event queues", () => {
     queueIds.push(paidQueue.id);
     await expect(eventsPrisma.eventQueue.create({
       data: {
-        eventId, prizeId: prize.id, occurrenceId, occurrencePrizeId: snapshot.id,
+        eventId, occurrenceId, occurrencePrizeId: snapshot.id,
         status: "ACTIVE", participationMode: "PAID_ONLY", queueOrigin: "FREE",
         paidPriceCents: null, targetGroupSize: 5, winnersPerGroup: 1,
       },
