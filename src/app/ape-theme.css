@@ -282,3 +282,15 @@ html.is-android .cashier-info-card {
   border-color: var(--border) !important;
   box-shadow: 0 8px 24px rgb(15 35 70 / 6%) !important;
 }
+
+.site-header-login {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.site-header-login:hover,
+.site-header-login:focus-visible {
+  background: var(--site-blue-deep);
+  border-color: var(--site-blue-deep);
+  color: #ffffff;
+}
