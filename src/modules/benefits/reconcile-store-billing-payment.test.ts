@@ -34,7 +34,7 @@ describe("provider-neutral store billing reconciliation", () => {
         findUnique: mocks.eventFind, upsert: mocks.eventUpsert, update: mocks.eventUpdate,
       },
     };
-    mocks.transaction.mockImplementation(async (callback: (tx: typeof tx) => unknown) => callback(tx));
+    mocks.transaction.mockImplementation(async (callback: (tx: unknown) => unknown) => callback(tx));
   });
 
   const input = {
