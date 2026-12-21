@@ -108,6 +108,15 @@ export async function POST(request: NextRequest, context: Context) {
       }
       if (selected.length === 0) throw new Error("EVENT_OCCURRENCE_REQUIRES_PRIZE");
 
+      const mode = parsed.data.mode ?? "FREE";
+      if (mode === "FREE" && selected.some((prize) =>
+        prize.participationMode !== "FREE_ONLY"
+        || prize.paidPriceCents != null
+        || prize.fundingSource !== "REGISTERED"
+      )) {
+        throw new Error("EVENT_FREE_PRIZE_CONFIGURATION_INVALID");
+      }
+
       const startsAt = parsed.data.startsAt ? new Date(parsed.data.startsAt) : null;
       const endsAt = parsed.data.endsAt ? new Date(parsed.data.endsAt) : null;
       if (startsAt && endsAt && endsAt <= startsAt) throw new Error("EVENT_DATE_RANGE_INVALID");
@@ -115,7 +124,7 @@ export async function POST(request: NextRequest, context: Context) {
       const description = parsed.data.description === undefined ? event.description : parsed.data.description;
       const occurrence = await tx.eventOccurrence.create({
         data: {
-          eventId, name, description, startsAt, endsAt, mode: parsed.data.mode ?? "FREE", status: "PAUSED", createdById: user.id, preparationKey, preparationPayloadHash,
+          eventId, name, description, startsAt, endsAt, mode, status: "PAUSED", createdById: user.id, preparationKey, preparationPayloadHash,
         },
       });
 
@@ -190,6 +199,7 @@ export async function POST(request: NextRequest, context: Context) {
     if (code === "EVENT_OCCURRENCE_OPEN_GROUPS") return NextResponse.json({ error: "Existe grupo aberto com participações válidas. Finalize o grupo antes de preparar a próxima ocasião." }, { status: 409, headers });
     if (code === "EVENT_SELECTED_PRIZES_INVALID") return NextResponse.json({ error: "A seleção contém prêmio inexistente, repetido ou inativo. Ative os prêmios desejados no cadastro antes de preparar a ocasião." }, { status: 400, headers });
     if (code === "EVENT_OCCURRENCE_REQUIRES_PRIZE") return NextResponse.json({ error: "Selecione pelo menos um prêmio ativo para a nova ocasião." }, { status: 400, headers });
+    if (code === "EVENT_FREE_PRIZE_CONFIGURATION_INVALID") return NextResponse.json({ error: "Uma ocasião gratuita só pode receber prêmios exclusivamente gratuitos, sem preço de participação e com prêmio previamente cadastrado." }, { status: 400, headers });
     if (code === "EVENT_DATE_RANGE_INVALID") return NextResponse.json({ error: "A data final deve ser posterior à data inicial." }, { status: 400, headers });
     return NextResponse.json({ error: "Não foi possível preparar a nova ocasião." }, { status: 500, headers });
   }

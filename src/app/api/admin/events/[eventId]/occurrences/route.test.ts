@@ -203,6 +203,25 @@ describe("POST /api/admin/events/[eventId]/occurrences", () => {
     expect(mocks.occurrenceCreate).not.toHaveBeenCalled();
   });
 
+  it("rejects paid or mixed prize templates when preparing a free occurrence", async () => {
+    mocks.eventFindUnique.mockResolvedValueOnce({
+      id: eventId,
+      name: "Reusable event",
+      description: "Original",
+      prizes: prizes.map((prize) => prize.id === "prize-1"
+        ? { ...prize, participationMode: "PAID_ONLY", paidPriceCents: 500 }
+        : prize),
+    });
+    const response = await POST(request({ mode: "FREE", prizeIds: ["prize-1"] }), {
+      params: Promise.resolve({ eventId }),
+    });
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toContain("ocasião gratuita");
+    expect(mocks.occurrenceCreate).not.toHaveBeenCalled();
+    expect(mocks.occurrencePrizeCreate).not.toHaveBeenCalled();
+    expect(mocks.queueCreate).not.toHaveBeenCalled();
+  });
+
   it("rejects a prize ID that does not belong to the event", async () => {
     const response = await POST(request({ prizeIds: ["prize-1", "unknown-prize"] }), {
       params: Promise.resolve({ eventId }),
