@@ -9,9 +9,9 @@
   "theme_color": "#073fbd",
   "icons": [
     {
-      "src": "/images/brand/favicon.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "/images/brand/ape-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
     }
   ]
