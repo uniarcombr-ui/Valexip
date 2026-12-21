@@ -146,7 +146,6 @@ export async function POST(request: NextRequest, context: Context) {
         const queues = await Promise.all(origins.map((queueOrigin) => tx.eventQueue.create({
           data: {
             eventId,
-            prizeId: prize.id,
             occurrenceId: occurrence.id,
             occurrencePrizeId: snapshot.id,
             status: "PAUSED",
