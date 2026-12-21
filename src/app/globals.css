@@ -3902,30 +3902,7 @@ body:has(.home-page-compact) {
 
 
 
-/* MEU VALE PIX — FUNDO AZUL UNIFICADO EM TODAS AS ÁREAS */
-:root {
-  --ss-royal: #00237f;
-  --sena-royal: #00237f;
-  --background: #00237f;
-}
-
-html,
-body,
-.home-page.home-page-compact,
-.home-page-compact .home-entry,
-.home-page-compact .home-entry > .home-how-infographic,
-.site-header.site-header-scenery,
-.home-header,
-.home-footer,
-.landing-footer,
-.site-page-shell,
-.auth-layout,
-.area-page,
-footer {
-  background: #00237f !important;
-  background-color: #00237f !important;
-  background-image: none !important;
-}
+/* APE: fundo branco e azul institucional definidos no tema global. */
 
 
 /* Atalhos de valor da aposta — linha própria abaixo do valor e total. */
@@ -5247,7 +5224,7 @@ html.is-apk:has(.cashier-workspace-app) body {
   overflow: visible;
   padding: max(8px, env(safe-area-inset-top)) 10px max(14px, env(safe-area-inset-bottom));
   gap: 10px;
-  background: #00237f;
+  background: #ffffff;
 }
 
 .cashier-workspace-app .cashier-workspace-header {
