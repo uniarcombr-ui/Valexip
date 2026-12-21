@@ -119,7 +119,7 @@ export function HomepageShowcase() {
           <div className={styles.slide} key={slide.id}>
             <div className={styles.slideImage} style={{ backgroundImage: `url("${slide.image}")` }} role="img" aria-label={slide.imageAlt}>
               <span className={styles.demoImageTag}>Imagem demonstrativa</span>
-              <span className={styles.brandStamp}><img src="/APE_Cabecalho_Site_1920x640.png" alt="" /><strong>APE</strong></span>
+              <span className={styles.brandStamp}><img src="/APE_Icone_256.png" alt="" /></span>
             </div>
             <div className={styles.slideContent}>
               <span className={styles.slideEyebrow}>{slide.eyebrow}</span>
