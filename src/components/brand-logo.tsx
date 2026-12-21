@@ -8,18 +8,18 @@ type BrandLogoProps = {
   label?: string;
 };
 
-/** Wordmark oficial do Meu Vale Pix. */
+/** Logomarca oficial da APE — Assessoria de Promoção e Eventos. */
 export function BrandLogo({
   className = "",
   imageClassName = "",
   imageStyle,
-  label = "Meu Vale Pix — página inicial",
+  label = "APE — Assessoria de Promoção e Eventos, página inicial",
 }: BrandLogoProps) {
   return (
     <Link href="/" className={className} aria-label={label}>
       <Image
         src="/images/brand/logo.png"
-        alt="Meu Vale Pix"
+        alt="APE — Assessoria de Promoção e Eventos"
         width={190}
         height={45}
         className={imageClassName}
