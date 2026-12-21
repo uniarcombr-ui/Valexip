@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { authPrisma } from "@/lib/auth/session";
 import { listAsaasPaymentsByExternalReference, listAsaasPaymentsByQrCode } from "@/modules/payments/asaas";
-import { releasePaidStoreBillingCounter } from "@/modules/benefits/release-paid-store-billing-counter";
+import { reconcileStoreBillingPayment } from "@/modules/benefits/reconcile-store-billing-payment";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
 
   const billings = await authPrisma.storeBilling.findMany({
     where: { status: { in: ["PENDING", "PROCESSING"] } },
-    select: { id: true, amountCents: true, externalReference: true, providerQrCodeId: true, providerPaymentId: true },
+    select: { id: true, amountCents: true, externalReference: true, provider: true, providerQrCodeId: true, providerPaymentId: true },
     orderBy: { createdAt: "asc" },
     take: 100,
   });
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
         && (!billing.providerQrCodeId || payment.pixQrCodeId === billing.providerQrCodeId)
         && payment.externalReference === billing.externalReference
         && payment.billingType === "PIX"
-        && ["RECEIVED", "CONFIRMED"].includes(payment.status ?? "")
+        && ["RECEIVED", "CONFIRMED", "PAID"].includes(payment.status ?? "")
         && Number.isFinite(payment.value)
         && Math.round((payment.value ?? 0) * 100) === billing.amountCents,
       );
@@ -48,29 +48,20 @@ export async function POST(request: NextRequest) {
       }
       const payment = matches[0];
       if (!payment?.id) continue;
-      const changed = await authPrisma.$transaction(async (tx) => {
-        const updated = await tx.storeBilling.updateMany({
-          where: {
-            id: billing.id,
-            status: { in: ["PENDING", "PROCESSING"] },
-            OR: [{ providerPaymentId: null }, { providerPaymentId: payment.id }],
-          },
-          data: {
-            status: "PAID",
-            providerPaymentId: payment.id,
-            ...(payment.pixQrCodeId && !billing.providerQrCodeId ? { providerQrCodeId: payment.pixQrCodeId } : {}),
-            lastProviderStatus: payment.status,
-            paidAt: new Date(),
-            pixCopyPaste: null,
-            pixQrCodeBase64: null,
-          },
-        });
-        if (updated.count === 1) {
-          await releasePaidStoreBillingCounter(tx, billing.id);
-        }
-        return updated.count;
+      const outcome = await reconcileStoreBillingPayment({
+        provider: billing.provider,
+        providerEventId: "reconciliation_" + payment.id,
+        eventType: "RECONCILIATION",
+        rawPayload: JSON.stringify(payment),
+        payment: {
+          id: payment.id,
+          status: payment.status ?? "",
+          billingType: "PIX",
+          value: payment.value ?? 0,
+          externalReference: payment.externalReference ?? "",
+        },
       });
-      if (changed === 1) confirmed++;
+      if (outcome === "BILLING_PAID") confirmed++;
     } catch {
       errors++;
     }
