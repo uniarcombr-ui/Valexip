@@ -925,3 +925,17 @@ model AsaasWebhookEvent {
 
   @@index([processedAt, receivedAt])
 }
+
+model ProviderWebhookEvent {
+  id              String   @id @default(cuid())
+  provider        String
+  providerEventId String
+  eventType       String
+  payloadDigest   String
+  receivedAt      DateTime @default(now())
+  processedAt     DateTime?
+  processingError String?
+
+  @@unique([provider, providerEventId])
+  @@index([provider, processedAt, receivedAt])
+}
