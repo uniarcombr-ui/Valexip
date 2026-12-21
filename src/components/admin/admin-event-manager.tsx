@@ -53,6 +53,8 @@ export function AdminEventManager() {
   const [createEvent, setCreateEvent] = useState<EventForm>(emptyEvent);
   const [editEvent, setEditEvent] = useState<EventForm>(emptyEvent);
   const [editOccurrence, setEditOccurrence] = useState<OccurrenceForm>(emptyOccurrence);
+  const [newOccurrence, setNewOccurrence] = useState<OccurrenceForm>(emptyOccurrence);
+  const [selectedTemplatePrizeIds, setSelectedTemplatePrizeIds] = useState<string[]>([]);
   const [editOccurrenceSourceId, setEditOccurrenceSourceId] = useState<string | null | undefined>(undefined);
   const [createPrize, setCreatePrize] = useState<PrizeForm>(emptyPrize);
   const [operatorForm, setOperatorForm] = useState({ fullName: "", username: "", password: "" });
@@ -93,6 +95,11 @@ export function AdminEventManager() {
       setSelectedPrizeId(""); return;
     }
     setEditEvent({ name: selectedEvent.name, description: selectedEvent.description ?? "" });
+    // The new occasion starts from the active reusable templates; the administrator can refine this selection.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelectedTemplatePrizeIds(selectedEvent.prizes.filter((prize) => prize.status === "ACTIVE").map((prize) => prize.id));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNewOccurrence(emptyOccurrence);
     setSelectedPrizeId((current) => selectedEvent.prizes.some((prize) => prize.id === current) ? current : selectedEvent.prizes[0]?.id ?? "");
   }, [selectedEvent]);
 
@@ -172,6 +179,34 @@ export function AdminEventManager() {
       await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao atualizar a ocasião."); }
     finally { setSaving(false); }
+  }
+
+  async function submitPrepareOccurrence(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedEvent) return;
+    const prizeIds = selectedTemplatePrizeIds.filter((id) =>
+      selectedEvent.prizes.some((prize) => prize.id === id && prize.status === "ACTIVE"),
+    );
+    if (prizeIds.length === 0) {
+      setError("Selecione ao menos um modelo de prêmio ativo para preparar a nova ocasião.");
+      return;
+    }
+    setError(""); setNotice(""); setSaving(true);
+    try {
+      await send(`/api/admin/events/${selectedEvent.id}/occurrences`, "POST", {
+        name: newOccurrence.name,
+        description: newOccurrence.description || null,
+        startsAt: newOccurrence.startsAt ? new Date(newOccurrence.startsAt).toISOString() : null,
+        endsAt: newOccurrence.endsAt ? new Date(newOccurrence.endsAt).toISOString() : null,
+        mode: newOccurrence.mode,
+        prizeIds,
+      }, { "idempotency-key": crypto.randomUUID() });
+      setNewOccurrence(emptyOccurrence);
+      setNotice("Nova ocasião preparada e pausada. Revise os prêmios e operadores e ative quando estiver pronto.");
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Falha ao preparar a nova ocasião.");
+    } finally { setSaving(false); }
   }
 
   async function changeOccurrenceStatus(status: OccurrenceItem["status"]) {
@@ -301,6 +336,70 @@ export function AdminEventManager() {
                     </div>
                   </>
                 ) : <p>Nenhuma ocasião foi preparada para este cadastro.</p>}
+              </div>
+
+              {selectedOccurrence?.status === "CLOSED" || selectedOccurrence?.status === "ARCHIVED" ? (
+                <form className="admin-round-create" onSubmit={submitPrepareOccurrence}>
+                  <h3>Preparar nova ocasião</h3>
+                  <p>Será criada uma nova operação com IDs, snapshots e filas independentes. O histórico das ocasiões anteriores será preservado.</p>
+                  <label>Nome da nova ocasião<input required minLength={2} maxLength={120} value={newOccurrence.name} onChange={(e) => setNewOccurrence({ ...newOccurrence, name: e.target.value })} /></label>
+                  <label>Descrição<textarea value={newOccurrence.description} onChange={(e) => setNewOccurrence({ ...newOccurrence, description: e.target.value })} /></label>
+                  <label>Modalidade da ocasião
+                    <select value={newOccurrence.mode} onChange={(e) => {
+                      const mode = e.target.value as OccurrenceForm["mode"];
+                      setNewOccurrence({ ...newOccurrence, mode });
+                      if (mode === "FREE") {
+                        setSelectedTemplatePrizeIds((current) => current.filter((id) => {
+                          const prize = selectedEvent.prizes.find((item) => item.id === id);
+                          return prize?.status === "ACTIVE" && prize.participationMode === "FREE_ONLY"
+                            && prize.paidPriceCents == null && prize.fundingSource === "REGISTERED";
+                        }));
+                      }
+                    }}>
+                      <option value="FREE">Gratuita</option>
+                      <option value="PAID">Paga</option>
+                    </select>
+                  </label>
+                  <div className="admin-round-list">
+                    <label>Início<input type="datetime-local" value={newOccurrence.startsAt} onChange={(e) => setNewOccurrence({ ...newOccurrence, startsAt: e.target.value })} /></label>
+                    <label>Fim<input type="datetime-local" value={newOccurrence.endsAt} onChange={(e) => setNewOccurrence({ ...newOccurrence, endsAt: e.target.value })} /></label>
+                  </div>
+                  <fieldset className="round-options">
+                    <legend>Modelos de prêmios para esta ocasião</legend>
+                    {selectedEvent.prizes.filter((prize) => prize.status === "ACTIVE").map((prize) => {
+                      const incompatibleWithFree = newOccurrence.mode === "FREE"
+                        && (prize.participationMode !== "FREE_ONLY" || prize.paidPriceCents != null || prize.fundingSource !== "REGISTERED");
+                      return (
+                        <label key={prize.id} className="round-option">
+                          <input
+                            type="checkbox"
+                            checked={selectedTemplatePrizeIds.includes(prize.id)}
+                            disabled={incompatibleWithFree}
+                            onChange={(e) => setSelectedTemplatePrizeIds((current) =>
+                              e.target.checked
+                                ? [...current, prize.id]
+                                : current.filter((id) => id !== prize.id),
+                            )}
+                          />
+                          <span>{prize.name} — {prize.participationMode === "FREE_ONLY" ? "gratuito" : prize.participationMode === "PAID_ONLY" ? "pago" : "pago e gratuito"}</span>
+                        </label>
+                      );
+                    })}
+                    {selectedEvent.prizes.every((prize) => prize.status !== "ACTIVE") ? <p>Não há modelos ativos. Cadastre e ative um prêmio antes de preparar a ocasião.</p> : null}
+                  </fieldset>
+                  <button type="submit" disabled={saving || selectedTemplatePrizeIds.length === 0}>Preparar nova ocasião pausada</button>
+                </form>
+              ) : null}
+
+              <div className="admin-round-create">
+                <h3>Histórico de ocasiões</h3>
+                {selectedEvent.occurrences.length === 0 ? <p>Nenhuma ocasião registrada.</p> : (
+                  <ul>
+                    {selectedEvent.occurrences.map((occurrence) => (
+                      <li key={occurrence.id}>{occurrence.name} — {occurrence.mode === "FREE" ? "gratuita" : "paga"} — {occurrence.status}</li>
+                    ))}
+                  </ul>
+                )}
               </div>
 
               <div className="admin-round-create">
