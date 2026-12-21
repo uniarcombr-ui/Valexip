@@ -1892,7 +1892,7 @@ body {
   margin-bottom: 48px !important;
 }
 
-/* Cabeçalho Meu Vale Pix: uma única regra, no fluxo normal da página. */
+/* Cabeçalho APE: uma única regra, no fluxo normal da página. */
 :root {
   --site-header-height: 120px;
 }
@@ -3986,29 +3986,7 @@ footer {
 }
 
 
-/* Identidade visual global Meu Vale Pix — azul extraído da arte oficial. */
-:root {
-  --background: #00237f;
-  --site-blue: #00237f;
-  --site-blue-deep: #001d70;
-  --surface: #10203f;
-}
-html, body {
-  background: #00237f !important;
-  background-color: #00237f !important;
-}
-body, .page-shell, .site-page-shell, .auth-layout, .area-page,
-.home-page, .home-page.home-page-compact, .home-page-compact .home-entry {
-  background-color: #00237f !important;
-}
-.site-header.site-header-scenery {
-  background: #00237f !important;
-  background-image: none !important;
-}
-.home-footer, .landing-footer, .public-results-footer, footer {
-  background-color: #00237f !important;
-  background-image: none !important;
-}
+/* Identidade visual global APE — azul institucional sobre fundo branco. */
 
 
 @media print {
