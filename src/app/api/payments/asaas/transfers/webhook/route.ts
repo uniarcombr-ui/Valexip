@@ -112,14 +112,18 @@ export async function POST(request: NextRequest) {
 
     const payloadDigest = createHash("sha256").update(raw).digest("hex");
     const outcome = await authPrisma.$transaction(async (tx) => {
-      const prior = await tx.asaasWebhookEvent.findUnique({
-        where: { providerEventId: eventId }, select: { processedAt: true },
+      const prior = await tx.providerWebhookEvent.findUnique({
+        where: { provider_providerEventId: { provider: "ASAAS", providerEventId: eventId } },
+        select: { processedAt: true },
       });
       if (prior?.processedAt) return "DUPLICATE";
 
-      await tx.asaasWebhookEvent.upsert({
-        where: { providerEventId: eventId },
-        create: { providerEventId: eventId, eventType: status ?? notificationEvent, payloadDigest },
+      await tx.providerWebhookEvent.upsert({
+        where: { provider_providerEventId: { provider: "ASAAS", providerEventId: eventId } },
+        create: {
+          provider: "ASAAS", providerEventId: eventId,
+          eventType: status ?? notificationEvent, payloadDigest,
+        },
         update: { eventType: status ?? notificationEvent, payloadDigest, processingError: null },
       });
 
@@ -132,8 +136,8 @@ export async function POST(request: NextRequest) {
       });
       if (!currentAttempt || !currentPayout) throw new Error("COUPON_PAYOUT_NOT_FOUND");
       if (currentPayout.status === "PAID" || currentAttempt.status === "PAID") {
-        await tx.asaasWebhookEvent.update({
-          where: { providerEventId: eventId },
+        await tx.providerWebhookEvent.update({
+          where: { provider_providerEventId: { provider: "ASAAS", providerEventId: eventId } },
           data: { processedAt: new Date(), processingError: null },
         });
         return "ALREADY_PAID";
@@ -251,8 +255,8 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      await tx.asaasWebhookEvent.update({
-        where: { providerEventId: eventId },
+      await tx.providerWebhookEvent.update({
+        where: { provider_providerEventId: { provider: "ASAAS", providerEventId: eventId } },
         data: { processedAt: new Date(), processingError: null },
       });
       await tx.auditEvent.create({
