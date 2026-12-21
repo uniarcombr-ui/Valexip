@@ -214,7 +214,7 @@ export function AdminEventManager() {
       const { status: _status, ...payload } = prizePayload(createPrize);
       const body = await send(`/api/admin/events/${selectedEvent.id}/prizes`, "POST", payload);
       setCreatePrize(emptyPrize); setSelectedPrizeId(body.prize.id);
-      setNotice("Prêmio e fila independente criados."); await load(); setSelectedPrizeId(body.prize.id);
+      setNotice("Modelo reutilizável de prêmio cadastrado. Para utilizá-lo na ocasião atual, selecione-o e escolha incluir na ocasião."); await load(); setSelectedPrizeId(body.prize.id);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao cadastrar prêmio."); }
     finally { setSaving(false); }
   }
@@ -327,7 +327,7 @@ export function AdminEventManager() {
               </div>
 
               <form className="admin-round-create" onSubmit={submitCreatePrize}>
-                <h3>Novo prêmio / sorteio</h3>
+                <h3>Novo modelo reutilizável de prêmio</h3>
                 <label>Nome do prêmio<input required value={createPrize.name} onChange={(e) => setCreatePrize({ ...createPrize, name: e.target.value })} /></label>
                 <label>Descrição<textarea value={createPrize.description} onChange={(e) => setCreatePrize({ ...createPrize, description: e.target.value })} /></label>
                 <label>Natureza do prêmio<select value={createPrize.prizeType} onChange={(e) => setCreatePrize({ ...createPrize, prizeType: e.target.value as PrizeForm["prizeType"] })}><option value="MONETARY">Dinheiro</option><option value="PHYSICAL">Produto / bem físico</option><option value="SERVICE">Serviço</option><option value="OTHER">Outro</option></select></label>
@@ -340,7 +340,7 @@ export function AdminEventManager() {
                   <label>Tamanho-alvo do grupo<input required type="number" min="1" max="100000" value={createPrize.targetGroupSize} onChange={(e) => setCreatePrize({ ...createPrize, targetGroupSize: e.target.value })} /></label>
                   <label>Quantidade de ganhadores<input required type="number" min="1" max="100000" value={createPrize.winnersPerGroup} onChange={(e) => setCreatePrize({ ...createPrize, winnersPerGroup: e.target.value })} /></label>
                 </div>
-                <button type="submit" disabled={saving}>Cadastrar prêmio e fila</button>
+                <button type="submit" disabled={saving}>Cadastrar modelo de prêmio</button>
               </form>
 
               <div className="admin-round-create">
@@ -355,6 +355,21 @@ export function AdminEventManager() {
                 )}
                 {selectedPrize ? (
                   <>
+                    {!selectedOccurrencePrize && selectedOccurrence && selectedOccurrence.status !== "CLOSED" && selectedOccurrence.status !== "ARCHIVED" ? (
+                      <div>
+                        <p>Este modelo ainda não foi incluído na ocasião selecionada. A inclusão cria um snapshot próprio e suas filas independentes, sem alterar o cadastro reutilizável.</p>
+                        <button type="button" disabled={saving} onClick={async () => {
+                          setError(""); setNotice(""); setSaving(true);
+                          try {
+                            await send(`/api/admin/events/${selectedEvent.id}/occurrences/${selectedOccurrence.id}/prizes`, "POST", { prizeId: selectedPrize.id });
+                            setNotice("Prêmio incluído na ocasião. As filas foram criadas separadamente conforme a modalidade configurada.");
+                            await load();
+                          } catch (reason) {
+                            setError(reason instanceof Error ? reason.message : "Falha ao incluir o prêmio na ocasião.");
+                          } finally { setSaving(false); }
+                        }}>Incluir modelo na ocasião atual</button>
+                      </div>
+                    ) : null}
                     {selectedOccurrencePrize?.queues.length ? (
                       <>
                         <label>Fila para administrar<select value={selectedQueue?.queueOrigin ?? selectedQueueOrigin} onChange={(e) => setSelectedQueueOrigin(e.target.value as "FREE" | "PAID")}><option value="FREE" disabled={!selectedOccurrencePrize.queues.some((queue) => queue.queueOrigin === "FREE")}>Gratuita</option><option value="PAID" disabled={!selectedOccurrencePrize.queues.some((queue) => queue.queueOrigin === "PAID")}>Paga</option></select></label>
