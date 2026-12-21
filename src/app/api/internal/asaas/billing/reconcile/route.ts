@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
 
   const billings = await authPrisma.storeBilling.findMany({
     where: { status: { in: ["PENDING", "PROCESSING"] } },
-    select: { id: true, amountCents: true, externalReference: true, provider: true, providerQrCodeId: true, providerPaymentId: true },
+    select: { id: true, amountCents: true, externalReference: true, provider: true, providerQrCodeId: true },
     orderBy: { createdAt: "asc" },
     take: 100,
   });
