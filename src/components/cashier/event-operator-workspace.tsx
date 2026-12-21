@@ -20,6 +20,7 @@ export function EventOperatorWorkspace() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [issuing, setIssuing] = useState(false);
+  const [lastCouponCode, setLastCouponCode] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -59,6 +60,7 @@ export function EventOperatorWorkspace() {
         ? ` Grupo ${body.group.sequence} apurado automaticamente; ganhadores: ${body.draw.winners.map((winner: { code: string }) => winner.code).join(", ")}.`
         : "";
       setNotice(`Participação gratuita emitida. Código: ${body.coupon.code}.${drawMessage}`);
+      setLastCouponCode(body.coupon.code);
       await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao emitir participação."); }
     finally { setIssuing(false); }
@@ -70,10 +72,11 @@ export function EventOperatorWorkspace() {
       <p>Este usuário é a identificação exclusiva desta maquininha. As vendas e os cupons ficam registrados no financeiro deste usuário, sem identificar o aparelho físico.</p>
       {error ? <p role="alert">{error}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
+      {lastCouponCode ? <p><a href={`/eventos/cupom/${encodeURIComponent(lastCouponCode)}`} target="_blank" rel="noreferrer">Consultar último cupom emitido</a></p> : null}
       {loading ? <p>Carregando eventos...</p> : events.length === 0 ? <p>Nenhum evento ativo está vinculado a este usuário. Procure o Administrador Geral.</p> : (
         <>
           <label>Evento
-            <select value={selectedEventId} onChange={(event) => setSelectedEventId(event.target.value)}>
+            <select value={selectedEventId} onChange={(event) => { setSelectedEventId(event.target.value); setLastCouponCode(""); }}>
               {events.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
           </label>
