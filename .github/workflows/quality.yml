@@ -1,4 +1,4 @@
-name: Pix Premio quality checks
+name: APE platform quality checks
 # Runs application, database and test validation. Android packaging is intentionally deferred.
 
 on:
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: meu-vale-pix-quality-${{ github.ref }}
+  group: ape-platform-quality-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

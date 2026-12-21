@@ -13,7 +13,7 @@ export default async function AdminPage() {
   const sharedConfig = await authPrisma.couponDrawConfig.findUnique({ where: { id: "global" } });
 
   return (
-    <AreaShell title="Administrador Geral" username={user.username} description="Gestão da plataforma Meu Vale Pix.">
+    <AreaShell title="Administrador Geral" username={user.username} description="Gestão da plataforma APE — Assessoria de Promoção e Eventos.">
       <div className="admin-page-layout">
         <div className="admin-accordion-list">
           <details className="admin-accordion">
