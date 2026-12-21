@@ -24,10 +24,10 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
       {appMode && (
         <header className="cashier-workspace-header">
           <Image
-            src="/images/brand/logo.png"
-            alt="Meu Vale Pix"
-            width={190}
-            height={54}
+            src="/images/brand/ape-logo.svg"
+            alt="APE — Assessoria de Promoção e Eventos"
+            width={380}
+            height={127}
             priority
             className="cashier-workspace-brand"
           />
