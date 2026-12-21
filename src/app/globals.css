@@ -611,110 +611,6 @@ h1 {
  .home-footer{align-items:flex-start;flex-direction:column}
 }
 
-/* O tema global é definido uma única vez no :root inicial. */
-body { color: #f4f6fb; }
-.page-shell, .auth-page, .area-page { color: #f4f6fb; }
-.welcome-card, .auth-card, .feature-card, .ticket-check,
-.player-history-purchase, .recent-result, .ticket-check-result,
-.cashier-purchase-result, .round-option, .purchase-form fieldset,
-.admin-round-create, .modal-panel {
-  background: #141b26;
-  border-color: #2b3546;
-  color: #f4f6fb;
-  box-shadow: none;
-}
-.eyebrow, .feature-label, .public-results-eyebrow{
-  color: #59d5f2;
-}
-h1, h2, h3, .feature-card h2, .ticket-check-heading h2 { color: #f4f6fb; }
-p, .intro, .auth-description, .area-description, .feature-card p,
-.account-name, .security-note, .note, .note-inline,
-.ticket-check-heading p, .ticket-check-hint { color: #a0adbf; }
-.area-header { border-bottom-color: #2b3546; }
-.primary-button, .purchase-form button, .ticket-check-form button,
-.thermal-receipt-print-button {
-  background: #59d5f2;
-  color: #08121d;
-}
-.primary-button:hover, .purchase-form button:hover, .ticket-check-form button:hover {
-  background: #82e4fa;
-}
-.logout-button, .secondary-button, .public-load-more,
-.thermal-receipt-actions button {
-  background: #202936;
-  border-color: #374355;
-  color: #f4f6fb;
-}
-.login-form input, .purchase-form input:not([type=checkbox]),
-.admin-round-create input,
-.ticket-check-form input, .pix-copy-paste textarea {
-  background: #0f1520;
-  border-color: #374355;
-  color: #f4f6fb;
-}
-.login-form input:focus-visible, .purchase-form input:focus-visible,
-.purchase-form button:focus-visible, .primary-button:focus-visible,
-.logout-button:focus-visible, .ticket-check-form input:focus-visible,
-.ticket-check-form button:focus-visible {
-  outline-color: #59d5f2;
-}
-.player-history-purchase-heading, .player-history-draw-results > div {
-  border-color: #2b3546;
-}
-.round-option input {
-  accent-color: #59d5f2;
-}
-.purchase-confirmation {
-  border-color: #315d72;
-  background: #142b38;
-  color: #f4f6fb;
-}
-.status-premiada, .player-history-prize { color: #65e0a0; }
-.status-nao_premiada { color: #a0adbf; }
-.status-aguardando_resultado, .status-compra_pendente { color: #f5cb75; }
-.form-error { background: #351d27; border-color: #78404c; color: #ffb9c2; }
-.home-header, .home-ticket-section, .home-results-section { color: #f4f6fb; }
-.home-brand { color: #f4f6fb; }
-.home-brand span { color: #59d5f2; }
-.home-nav > a:not(.home-login-button), .home-footer a:not(.home-brand) { color: #c0cad8; }
-.home-login-button, .home-primary-button { background: #59d5f2; color: #08121d; }
-.home-secondary-button { background: #141b26; border-color: #374355; color: #f4f6fb; }
-.home-hero:before { background: linear-gradient(135deg, #142331, #172238); }
-.home-hero-description, .home-small-note,
-.home-section-intro > p:last-child { color: #a0adbf; }
-.home-hero-stamp { background: #59d5f2; color: #08121d; }
-.home-ticket-section .ticket-check { background: #141b26; border-color: #2b3546; box-shadow: none; }
-.home-how-section { background: #141b26; }
-.home-steps article { background: #101722; border-color: #2b3546; }
-.home-steps article > span { background: #1b2a3c; color: #59d5f2; }
-.home-steps p, .home-rules-note p { color: #a0adbf; }
-.home-rules-note { background: #142331; border-left-color: #59d5f2; }
-.home-rules-note a, .home-results-link a { color: #59d5f2; }
-.home-footer { background: #10151e; border-top-color: #2b3546; }
-.home-footer p { color: #8998ad; }
-.public-results-page { background: transparent; color: #f4f6fb; }
-.public-results-header, .public-winners-section, .public-results-footer { border-color: #2b3546; }
-.public-result-row, .public-state, .public-winner-card, .public-winners-empty {
-  background: #141b26;
-  border-color: #2b3546;
-  color: #f4f6fb;
-  box-shadow: none;
-}
-.public-result-date time, .public-result-round, .public-result-round strong { color: #f4f6fb; }
-.public-winner-card { background: linear-gradient(145deg, #141b26, #172331); }
-.winner-award, .public-results-brand span { color: #59d5f2; }
-.live-indicator { background: #142b38; border-color: #315d72; color: #59d5f2; }
-.live-indicator span { background: #59d5f2; box-shadow: 0 0 0 4px #1b2a3c; }
-.ticket-check { background: #141b26; border-color: #2b3546; color: #f4f6fb; }
-.ticket-check-heading p, .ticket-check-hint { color: #a0adbf; }
-.ticket-check-form input { background: #0f1520; border-color: #374355; color: #f4f6fb; }
-.ticket-check-form button { background: #59d5f2; color: #08121d; }
-.ticket-check-result { background: #101722; border-color: #2b3546; }
-.ticket-check-status-premiada { color: #65e0a0; }
-.ticket-check-status-nao_premiada { color: #a0adbf; }
-.ticket-check-status-aguardando_resultado, .ticket-check-status-aguardando_apuracao { color: #f5cb75; }
-.cashier-purchase-result { background: #141b26; border-color: #2b3546; }
-.thermal-receipt-actions button { color: #f4f6fb; }
 @media print {
   body { background: #fff !important; color: #000 !important; }
 }
@@ -5948,9 +5844,7 @@ html.is-apk .cashier-workspace-app .cashier-workspace-footer {
   min-height: 50px !important;
 }
 
-
-/* Identidade visual APE — Assessoria de Promoção e Eventos.
-   Tokens centrais para manter contraste consistente em todas as áreas. */
+/* Identidade visual APE — tema claro e azul institucional. */
 :root {
   color-scheme: light;
   --background: #ffffff;
@@ -5963,61 +5857,37 @@ html.is-apk .cashier-workspace-app .cashier-workspace-footer {
   --accent-soft: #edf3ff;
   --site-blue: #073fbd;
   --site-blue-deep: #062b82;
-  --ss-royal: #073fbd;
-  --sena-royal: #073fbd;
 }
 
-html,
-body,
-.page-shell,
-.auth-page,
-.area-page,
-.site-page-shell,
-.auth-layout,
-.home-page,
-.home-page.home-page-compact,
-.home-page-compact .home-entry,
-.home-page-compact .home-entry > .home-how-infographic,
-.site-header.site-header-scenery,
-.home-header,
-.home-footer,
-.landing-footer,
-.area-content,
-.public-results-page,
-footer {
-  background: #ffffff !important;
-  background-color: #ffffff !important;
-  background-image: none !important;
-  color: #111827 !important;
+html, body {
+  background: #ffffff;
+  color: #111827;
+  color-scheme: light;
 }
 
-.welcome-card,
-.auth-card,
-.feature-card,
-.ticket-check,
-.ticket-check-result,
-.player-history-card,
-.player-history-purchase,
-.cashier-purchase-result,
-.round-option,
-.admin-round-create,
-.modal-panel,
-.pix-modal,
-.cashier-workspace-app,
-.cashier-terminal-sale,
-.cashier-terminal-lookup,
-.cashier-terminal-keypad,
-.cashier-coupon-summary,
-.cashier-coupon-ticket,
-.home-entry,
-.home-how-infographic,
-.public-result-row,
-.public-winner-card,
-.public-state,
-.public-winners-empty {
-  background: #ffffff !important;
-  color: #111827 !important;
-  border-color: #d9e1ec !important;
+.page-shell, .auth-page, .area-page, .area-content, .site-page-shell,
+.auth-layout, .home-page, .home-page-compact, .public-results-page,
+.home-header, .home-footer, .landing-footer, .area-header,
+.site-header, .site-header.site-header-scenery, footer {
+  background-color: #ffffff;
+  background-image: none;
+  color: #111827;
+  border-color: #d9e1ec;
+}
+
+.welcome-card, .auth-card, .feature-card, .ticket-check,
+.ticket-check-result, .player-history-card, .player-history-purchase,
+.cashier-purchase-result, .round-option, .purchase-form fieldset,
+.admin-round-create, .modal-panel, .pix-modal, .cashier-workspace-app,
+.cashier-terminal-sale, .cashier-terminal-lookup, .cashier-terminal-keypad,
+.cashier-coupon-summary, .cashier-coupon-ticket, .home-entry,
+.home-how-infographic, .home-public-results, .home-public-result,
+.cashier-summary-menu, .cashier-summary-tile, .admin-accordion,
+.admin-cashier-details, .public-result-row, .public-winner-card,
+.public-state, .public-winners-empty {
+  background: #ffffff;
+  color: #111827;
+  border-color: #d9e1ec;
   box-shadow: 0 8px 28px rgb(15 35 70 / 6%);
 }
 
@@ -6026,72 +5896,41 @@ footer {
 .admin-round-create :is(h1,h2,h3,h4,p,label,span,strong,small,li),
 .modal-panel :is(h1,h2,h3,h4,p,label,span,strong,small,li),
 .cashier-workspace-app :is(h1,h2,h3,h4,p,label,span,strong,small,li),
+.cashier-summary-menu :is(h1,h2,h3,h4,p,label,span,strong,small,li),
+.admin-accordion :is(h1,h2,h3,h4,p,label,span,strong,small,li),
 .home-entry :is(h1,h2,h3,h4,p,label,span,strong,small,li) {
   color: #111827;
 }
 
 :is(input, select, textarea) {
   color-scheme: light;
-  background-color: #ffffff !important;
-  color: #111827 !important;
-  border-color: #cbd5e1 !important;
+  background-color: #ffffff;
+  color: #111827;
+  border-color: #cbd5e1;
 }
+:is(input, select, textarea)::placeholder { color: #68778a; opacity: 1; }
+:is(input, select, textarea) option { background: #ffffff; color: #111827; }
 
-:is(input, select, textarea)::placeholder {
-  color: #68778a !important;
-  opacity: 1;
+a:not(.primary-button):not(.site-header-login) { color: #073fbd; }
+.primary-button, .purchase-form button, .purchase-form button[type="submit"],
+.thermal-receipt-print-button, .cashier-terminal-primary,
+.cashier-terminal-scan {
+  background: #073fbd;
+  border-color: #073fbd;
+  color: #ffffff;
 }
-
-:is(input, select, textarea) option {
-  background: #ffffff !important;
-  color: #111827 !important;
-}
-
-a:not(.primary-button):not(.site-header-login) {
-  color: #073fbd;
-}
-
-.primary-button,
-.purchase-form button,
-.purchase-form button[type="submit"],
-.thermal-receipt-print-button,
-.cashier-terminal-primary,
-.cashier-terminal-scan,
-.cashier-workspace-app .cashier-workspace-footer .logout-button {
-  background: #073fbd !important;
-  border-color: #073fbd !important;
-  color: #ffffff !important;
-}
-
-.secondary-button,
-.logout-button,
+.secondary-button, .logout-button,
 .thermal-receipt-actions button:not(.thermal-receipt-print-button) {
-  background: #f3f6fb !important;
-  border-color: #cbd5e1 !important;
-  color: #17212b !important;
+  background: #f3f6fb;
+  border-color: #cbd5e1;
+  color: #17212b;
 }
-
-.site-header,
-.site-header.site-header-scenery,
-.home-header,
-.home-footer,
-.landing-footer,
-.area-header {
-  border-color: #d9e1ec !important;
-}
-
-.home-wordmark .wordmark-joga,
-.home-wordmark .wordmark-placas {
-  color: #073fbd !important;
-}
-
-.public-results-brand,
-.public-results-brand span,
-.public-results-eyebrow {
-  color: #073fbd !important;
-}
+.home-wordmark .wordmark-joga { color: #073fbd; }
+.home-wordmark .wordmark-placas { color: #062b82; }
+.public-results-brand, .public-results-brand span, .public-results-eyebrow,
+.winner-award { color: #073fbd; }
 
 @media (prefers-color-scheme: dark) {
   :root { color-scheme: light; }
-  html, body { background: #ffffff !important; color: #111827 !important; }
+  html, body { background: #ffffff; color: #111827; }
 }
