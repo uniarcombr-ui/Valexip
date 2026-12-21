@@ -57,7 +57,7 @@ describe("Asaas coupon transfer webhook", () => {
     mocks.attemptUpdate.mockResolvedValue({});
     mocks.auditCreate.mockResolvedValue({});
     const tx = {
-      asaasWebhookEvent: { findUnique: mocks.eventFind, upsert: mocks.eventUpsert, update: mocks.eventUpdate },
+      providerWebhookEvent: { findUnique: mocks.eventFind, upsert: mocks.eventUpsert, update: mocks.eventUpdate },
       coupon: { updateMany: mocks.couponUpdateMany, findUnique: mocks.couponFind },
       couponPayout: { update: mocks.payoutUpdate, findUnique: mocks.payoutFindInTx },
       couponPayoutTransferAttempt: { findUnique: mocks.attemptFindInTx, findFirst: mocks.attemptFindFirst, update: mocks.attemptUpdate },
