@@ -1,12 +1,12 @@
 :root {
   color-scheme: light;
-  --background: #00237f;
-  --surface: #10203f;
-  --text: #f4f6fb;
-  --muted: #a0adbf;
-  --border: #2b3546;
-  --accent: #59d5f2;
-  --accent-soft: #172f5d;
+  --background: #ffffff;
+  --surface: #ffffff;
+  --text: #111827;
+  --muted: #536174;
+  --border: #d9e1ec;
+  --accent: #073fbd;
+  --accent-soft: #edf3ff;
 }
 
 * {
@@ -5949,7 +5949,7 @@ html.is-apk .cashier-workspace-app .cashier-workspace-footer {
 }
 
 
-/* Identidade visual clara — Assessoria de Promoção e Eventos.
+/* Identidade visual APE — Assessoria de Promoção e Eventos.
    Tokens centrais para manter contraste consistente em todas as áreas. */
 :root {
   color-scheme: light;
