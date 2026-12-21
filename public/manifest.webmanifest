@@ -1,12 +1,12 @@
 {
-  "name": "APC — Promoções e Eventos",
-  "short_name": "APC",
-  "description": "Plataforma integrada de promoções comerciais, Pix Prêmio, eventos e sorteios.",
+  "name": "APE — Assessoria de Promoção e Eventos",
+  "short_name": "APE",
+  "description": "Assessoria de Promoção e Eventos — promoções comerciais, Pix Prêmio, eventos e sorteios.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#062B72",
-  "theme_color": "#062B72",
+  "background_color": "#ffffff",
+  "theme_color": "#073fbd",
   "icons": [
     {
       "src": "/images/brand/favicon.png",
