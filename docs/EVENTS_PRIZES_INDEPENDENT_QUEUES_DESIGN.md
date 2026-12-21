@@ -637,7 +637,7 @@ A comunicação de criação de cobrança Pix deve ficar atrás do contrato inte
 
 ### 27.1. Registro e conciliação de webhooks independentes da operadora
 
-O registro de idempotência de notificações foi generalizado no modelo `ProviderWebhookEvent`, com unicidade composta por `provider + providerEventId`. A migration `20261221170000_provider_webhook_event_ledger` preserva os identificadores e estados históricos da tabela `AsaasWebhookEvent` no novo ledger, sem apagar a tabela antiga nesta etapa.
+O registro de idempotência de notificações foi generalizado no modelo `ProviderWebhookEvent`, com unicidade composta por `provider + providerEventId`. A migration `20261221170000_provider_webhook_event_ledger` preserva os identificadores e estados históricos da tabela `AsaasWebhookEvent` no novo ledger e, ao final da cópia, remove a tabela específica antiga e seu modelo do schema.
 
 A regra de baixa de cobrança foi extraída para `src/modules/benefits/reconcile-store-billing-payment.ts`. O serviço recebe somente dados canônicos já consultados e validados pelo adaptador de cada operadora; valida referência, valor, provedor e identificador do pagamento; registra o evento idempotente; liquida a cobrança e libera o contador na mesma transação serializável. A rota Asaas agora atua como entrada específica: autentica o token, interpreta o evento, consulta o pagamento diretamente no Asaas e delega a alteração financeira ao serviço comum.
 
