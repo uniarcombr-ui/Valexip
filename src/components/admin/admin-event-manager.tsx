@@ -9,7 +9,6 @@ type Prize = {
   declaredValueCents: number | null; redemptionInstructions: string | null; status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED";
   participationMode: "PAID_ONLY" | "FREE_ONLY" | "PAID_AND_FREE"; paidPriceCents: number | null;
   targetGroupSize: number; winnersPerGroup: number; ruleVersion: number;
-  queues: Queue[];
 };
 type OccurrenceItem = {
   id: string; name: string; description: string | null; startsAt: string | null; endsAt: string | null;
