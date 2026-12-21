@@ -19,6 +19,7 @@ function referenceFor(storeId: string, cycleKey: string) {
  */
 export async function createStoreBillingPixCharge(input: { storeId: string; dueAt?: Date }) {
   if (!input.storeId.trim()) throw new Error("STORE_BILLING_INPUT_INVALID");
+  const provider = getPixProvider();
   if (input.dueAt && Number.isNaN(input.dueAt.getTime())) throw new Error("STORE_BILLING_DUE_DATE_INVALID");
 
   const reservation = await authPrisma.$transaction(async (tx) => {
@@ -39,6 +40,7 @@ export async function createStoreBillingPixCharge(input: { storeId: string; dueA
       if (open.providerQrCodeId && open.pixCopyPaste && open.pixQrCodeBase64) {
         return { billing: open, shouldCreateQr: false };
       }
+      if (open.provider !== provider.name) throw new Error("STORE_BILLING_PROVIDER_MISMATCH");
       if (!canRetryStoreBillingQr({
         status: open.status,
         lastProviderStatus: open.lastProviderStatus,
@@ -96,7 +98,7 @@ export async function createStoreBillingPixCharge(input: { storeId: string; dueA
   if (!reservation.shouldCreateQr) return reservation.billing;
 
   try {
-    const qr = await getPixProvider().createCharge({
+    const qr = await provider.createCharge({
       amountCents: reservation.billing.amountCents,
       externalReference: reservation.billing.externalReference,
       description: "MEU VALE PIX - cobrança da loja",
@@ -105,7 +107,7 @@ export async function createStoreBillingPixCharge(input: { storeId: string; dueA
     return await authPrisma.storeBilling.update({
       where: { id: reservation.billing.id },
       data: {
-        provider: "ASAAS",
+        provider: provider.name,
         providerQrCodeId: qr.id,
         pixCopyPaste: qr.payload,
         pixQrCodeBase64: qr.encodedImage,
