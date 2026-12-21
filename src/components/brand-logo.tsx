@@ -18,10 +18,10 @@ export function BrandLogo({
   return (
     <Link href="/" className={className} aria-label={label}>
       <Image
-        src="/images/brand/logo.png"
+        src="/images/brand/ape-logo.svg"
         alt="APE — Assessoria de Promoção e Eventos"
-        width={190}
-        height={45}
+        width={380}
+        height={127}
         className={imageClassName}
         style={{ width: "190px", height: "auto", display: "block", ...imageStyle }}
         priority
