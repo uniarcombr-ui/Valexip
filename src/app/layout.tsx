@@ -36,8 +36,8 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: [{ url: "/images/brand/favicon.png", sizes: "512x512", type: "image/png" }],
-    apple: [{ url: "/images/brand/favicon.png", sizes: "512x512", type: "image/png" }],
+    icon: [{ url: "/images/brand/ape-icon.svg", sizes: "any", type: "image/svg+xml" }],
+    apple: [{ url: "/images/brand/ape-icon.svg", sizes: "any", type: "image/svg+xml" }],
   },
 };
 
