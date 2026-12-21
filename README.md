@@ -1,6 +1,11 @@
-# Meu Vale Pix — Plataforma de Benefícios
+# APC — Plataforma de Promoções Comerciais e Eventos
 
-Plataforma promocional para estabelecimentos comerciais. A loja emite cupons individuais com QR Code; o consumidor consulta o resultado publicamente.
+A APC é uma única plataforma web, publicada sob um único domínio e endereço de acesso. Seus recursos são organizados em módulos internos:
+
+- **Pix Prêmio:** operação unificada do antigo Vale Pix e Vale Compra, com uma única fila, um único grupo e uma única contagem; muda somente a modalidade de resgate.
+- **Eventos e Sorteios:** módulo de eventos com múltiplos prêmios e filas/grupos independentes por ocasião, incluindo participações gratuitas e pagas separadas.
+
+A separação técnica entre módulos protege as regras de cada operação, mas não cria sites, domínios ou endereços distintos.
 
 ## Regras vigentes do produto
 
