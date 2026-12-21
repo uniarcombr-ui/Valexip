@@ -418,8 +418,8 @@ export function AdminEventManager() {
               </div>
 
               <div className="admin-round-create">
-                <h3>Maquininhas / usuários deste evento</h3>
-                {selectedEvent.operators.length === 0 ? <p>Nenhuma maquininha cadastrada ainda.</p> : (
+                <h3>Operadores deste evento</h3>
+                {selectedEvent.operators.length === 0 ? <p>Nenhum operador cadastrado ainda.</p> : (
                   <ul>{selectedEvent.operators.map((operator) => <li key={operator.id}>{operator.user.fullName || operator.user.username} — login: {operator.user.username} — {operator.active && operator.user.status === "ACTIVE" ? "Ativa" : "Inativa"}</li>)}</ul>
                 )}
                 <form onSubmit={async (event) => {
@@ -427,15 +427,15 @@ export function AdminEventManager() {
                   try {
                     await send("/api/admin/events/" + selectedEvent.id + "/operators", "POST", operatorForm);
                     setOperatorForm({ fullName: "", username: "", password: "" });
-                    setNotice("Maquininha cadastrada. O usuário deverá trocar a senha no primeiro acesso.");
+                    setNotice("Operador cadastrado. O usuário deverá trocar a senha no primeiro acesso.");
                     await load();
                   } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao cadastrar maquininha."); }
                   finally { setSaving(false); }
                 }}>
-                  <label>Nome/identificação da maquininha<input required minLength={3} maxLength={120} value={operatorForm.fullName} onChange={(e) => setOperatorForm({ ...operatorForm, fullName: e.target.value })} /></label>
+                  <label>Nome do operador<input required minLength={3} maxLength={120} value={operatorForm.fullName} onChange={(e) => setOperatorForm({ ...operatorForm, fullName: e.target.value })} /></label>
                   <label>Login exclusivo<input required minLength={3} maxLength={24} autoComplete="off" value={operatorForm.username} onChange={(e) => setOperatorForm({ ...operatorForm, username: e.target.value })} /></label>
                   <label>Senha inicial<input required type="password" minLength={6} maxLength={1024} autoComplete="new-password" value={operatorForm.password} onChange={(e) => setOperatorForm({ ...operatorForm, password: e.target.value })} /></label>
-                  <button type="submit" disabled={saving}>Cadastrar maquininha</button>
+                  <button type="submit" disabled={saving}>Cadastrar operador</button>
                 </form>
               </div>
 
