@@ -309,6 +309,21 @@ suite("PostgreSQL independent event queues", () => {
     expect(a.group.queueId).not.toBe(b.group.queueId);
   });
 
+  it("rejects coupons whose queue and occurrence prize snapshot do not match", async () => {
+    const first = await createPrize("Queue ownership one", 5);
+    const second = await createPrize("Queue ownership two", 5);
+    const issued = await issue(first.prize.id, "queue-snapshot-mismatch");
+    const secondSnapshot = await eventsPrisma.eventOccurrencePrize.findFirstOrThrow({
+      where: { occurrenceId, sourcePrizeId: second.prize.id },
+      select: { id: true },
+    });
+
+    await expect(eventsPrisma.eventCoupon.update({
+      where: { id: issued.coupon.id },
+      data: { prizeId: second.prize.id, occurrencePrizeId: secondSnapshot.id },
+    })).rejects.toMatchObject({ code: "P2003" });
+  });
+
   it("isolates the same reusable prize across separate event occurrences", async () => {
     const { prize } = await createPrize("Reusable occurrence prize", 5);
     const secondOccurrence = await eventsPrisma.eventOccurrence.create({
@@ -339,7 +354,6 @@ suite("PostgreSQL independent event queues", () => {
     const secondQueue = await eventsPrisma.eventQueue.create({
       data: {
         eventId,
-        prizeId: prize.id,
         occurrenceId: secondOccurrence.id,
         occurrencePrizeId: secondSnapshot.id,
         status: "ACTIVE",
