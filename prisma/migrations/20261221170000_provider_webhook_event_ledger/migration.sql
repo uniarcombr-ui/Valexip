@@ -22,3 +22,5 @@ SELECT
   "receivedAt", "processedAt", "processingError"
 FROM "AsaasWebhookEvent"
 ON CONFLICT ("provider", "providerEventId") DO NOTHING;
+
+DROP TABLE "AsaasWebhookEvent";
