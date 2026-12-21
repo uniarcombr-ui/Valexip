@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function EventsAdminPage() {
   const user = await requireEventRole("ADMIN");
   return (
-    <AreaShell logoutEndpoint="/api/events/auth/logout" logoutRedirectTo="/events/login" title="Administrador Geral" username={user.username} description="Gestão independente de eventos, prêmios, filas e operadores.">
+    <AreaShell logoutEndpoint="/api/events/auth/logout" logoutRedirectTo="/events/login" title="Administrador Geral" username={user.username} description="Gestão do módulo APC de eventos, prêmios, filas e operadores.">
       <AdminEventManager />
     </AreaShell>
   );

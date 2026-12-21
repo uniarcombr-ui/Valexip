@@ -512,7 +512,7 @@ O evento nasce PAUSED. O Administrador Geral só pode ativá-lo depois de cadast
 
 ## 22. Isolamento obrigatório da plataforma de eventos
 
-A plataforma de eventos deve funcionar como aplicação/domínio independente dentro do repositório, sem compartilhar o banco, as tabelas de usuários, sessões ou autenticação do sistema legado.
+Eventos e Sorteios é um módulo interno da aplicação web única da APC. O módulo mantém isolamento de domínio de negócio, banco, tabelas de usuários, sessões e autenticação em relação ao Pix Prêmio; esse isolamento técnico não cria outro site, subdomínio ou domínio público. Todas as áreas são acessadas pelo mesmo host e pela mesma aplicação APC.
 
 ### Banco e schema
 
@@ -532,7 +532,7 @@ A plataforma de eventos deve funcionar como aplicação/domínio independente de
 - O comando é idempotente: se já existir Administrador Geral, não altera nem redefine nenhuma conta.
 - O primeiro acesso exige troca da senha inicial.
 - O login, sessão, limitação de tentativas e logout da plataforma usam serviços e cookie próprios, sem reutilizar a sessão do sistema antigo.
-- As telas da nova plataforma ficam em `/events/login`, `/events/admin` e `/events/operator`. O acesso antigo em `/admin`, `/cashier` e `/login` permanece separado.
+- As telas do módulo Eventos e Sorteios ficam nas rotas internas `/events/login`, `/events/admin` e `/events/operator`, sob o mesmo domínio público da APC. As rotas do Pix Prêmio (`/admin`, `/cashier` e `/login`) permanecem distintas dentro da mesma aplicação e do mesmo host.
 - Operadores são registros `EventUser` com papel `OPERATOR`, credenciais individuais e vínculos explícitos por evento. Não há vínculo com hardware físico.
 
 ### Estado da implementação e bloqueios
