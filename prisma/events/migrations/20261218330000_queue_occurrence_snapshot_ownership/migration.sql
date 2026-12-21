@@ -37,5 +37,4 @@ ALTER TABLE "EventPayment"
     REFERENCES "EventQueue" ("id", "eventId", "occurrenceId", "occurrencePrizeId", "queueOrigin")
     ON DELETE RESTRICT ON UPDATE CASCADE;
 
-CREATE INDEX "EventQueue_occurrenceId_queueOrigin_status_idx"
-  ON "EventQueue" ("occurrenceId", "queueOrigin", "status");
+-- The occurrence/origin/status index was already created by the preceding queue-isolation migration.
