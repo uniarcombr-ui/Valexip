@@ -97,7 +97,7 @@ export function AdminEventManager() {
     setEditEvent({ name: selectedEvent.name, description: selectedEvent.description ?? "" });
     // The new occasion starts from the active reusable templates; the administrator can refine this selection.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSelectedTemplatePrizeIds(selectedEvent.prizes.filter((prize) => prize.status === "ACTIVE").map((prize) => prize.id));
+    setSelectedTemplatePrizeIds(selectedEvent.prizes.filter((prize) => prize.status === "ACTIVE" && prize.participationMode === "FREE_ONLY" && prize.paidPriceCents == null && prize.fundingSource === "REGISTERED").map((prize) => prize.id));
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setNewOccurrence(emptyOccurrence);
     setSelectedPrizeId((current) => selectedEvent.prizes.some((prize) => prize.id === current) ? current : selectedEvent.prizes[0]?.id ?? "");
