@@ -268,15 +268,15 @@ Mesmo assim:
 ## 14. Plano de implementação por etapas
 
 1. **Documentação e inventário:** concluída em caráter incremental; o documento permanece como referência única e deve refletir as auditorias posteriores.
-2. **Modelo de dados:** schema isolado, primeira migration, ocorrências reutilizáveis e remoção dos campos operacionais de `Event` implementados e validados em PostgreSQL limpo. **Pendente:** remover a dependência direta de `EventQueue` em `EventPrize` e concluir o isolamento das relações de prêmio na ocasião, conforme seção 24.6.
+2. **Modelo de dados:** `Event`/`EventOccurrence` separados; `EventQueue` pertence obrigatoriamente a `EventOccurrencePrize` e `EventOccurrence`, sem relação direta ou `prizeId` com `EventPrize`; `EventCoupon` e `EventPayment` possuem vínculo obrigatório ao snapshot e à ocasião. `prizeId` opcional em cupom/pagamento é referência histórica ao cadastro-base. Migrations `20261218230000`, `20261218240000` e `20261218330000` implementam a transição e constraints compostas. **Pendente:** concluir auditoria de todos os consumidores/relatórios e do fluxo financeiro.
 3. **Serviços de domínio:** emissão gratuita, autorização, idempotência e filas independentes implementadas; auditoria adicional de isolamento por ocasião e de bloqueios financeiros ainda necessária.
 4. **Motor de grupos:** fechamento automático e manual usam serviço transacional compartilhado, resultado único e abertura do próximo grupo; CI PostgreSQL aprovado.
 5. **APIs administrativas e de maquininha:** APIs-base de evento, ocasião, prêmio e catálogo implementadas; revisar todos os contratos para exigir ocasião e snapshot operacional.
-6. **Interface do Administrador Geral:** cadastro-base, edição da ocasião existente, prêmios-modelo e operadores implementados. **Pendente:** fluxo completo de preparação de nova ocasião, seleção de modelos para cópia e navegação/consulta do histórico de ocasiões.
-7. **Interface da maquininha:** catálogo e emissão gratuita em evolução; validar seleção explícita da ocasião e isolamento completo.
+6. **Interface do Administrador Geral:** cadastro-base, edição da ocasião existente, prêmios-modelo e operadores implementados. **Implementado:** preparação idempotente de nova ocasião, seleção de modelos compatíveis, cópia para snapshots e histórico de ocasiões. **Pendente:** auditar estados e permissões da interface administrativa.
+7. **Interface da maquininha:** catálogo por ocasião e emissão gratuita implementados; validar impressão, seleção de contexto e estados de bloqueio do operador.
 8. **Pagamentos:** não habilitar participação paga; checkout, confirmação canônica e emissão transacional continuam pendentes.
-9. **APK/impressão:** DTO e impressão específica de evento/prêmio/grupo continuam pendentes.
-10. **Regressão e validação:** CI completo aprovado no commit `04cb4db` (typecheck, testes unitários/rotas, lint, schemas, migrations limpas, integração PostgreSQL e build web). Revalidar após cada alteração estrutural subsequente. Nenhum deploy, merge para `main` ou publicação sem autorização expressa.
+9. **APK/impressão:** consulta pública de cupom implementada; DTO de impressão, QR de consulta no comprovante e integração com impressora/APK continuam pendentes.
+10. **Regressão e validação:** CI completo aprovado no commit `cdba85a` (typecheck, testes unitários/rotas, lint, schemas, migrations limpas, integração PostgreSQL e build web). O commit de atualização deste checklist deve passar por nova execução. Nenhum deploy, merge para `main` ou publicação sem autorização expressa.
 
 ## 15. Matriz mínima de testes
 
