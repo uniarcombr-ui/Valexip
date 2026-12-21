@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./ape-theme.css";
 import { PreventPullToRefresh } from "@/components/prevent-pull-to-refresh";
 import { AndroidBrowserClass } from "@/components/android-browser-class";
 

@@ -1,0 +1,205 @@
+/* Identidade visual APE
+   Tokens institucionais e componentes claros. Mantém estados semânticos
+   (sucesso, alerta, erro) e contraste dos botões de ação. */
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --text: #111827;
+  --muted: #536174;
+  --border: #d9e1ec;
+  --accent: #073fbd;
+  --accent-soft: #edf3ff;
+  --site-blue: #073fbd;
+  --site-blue-deep: #062b82;
+}
+
+html, body {
+  background: var(--background);
+  color: var(--text);
+  color-scheme: light;
+}
+
+.page-shell, .auth-page, .area-page, .area-content, .site-page-shell,
+.auth-layout, .home-page, .home-page-compact, .public-results-page,
+.home-header, .home-footer, .landing-footer, .area-header,
+.site-header, .site-header.site-header-scenery {
+  background-color: var(--surface);
+  background-image: none;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.welcome-card, .auth-card, .feature-card, .ticket-check,
+.ticket-check-result, .player-history-card, .player-history-purchase,
+.cashier-purchase-result, .round-option, .purchase-form fieldset,
+.admin-round-create, .modal-panel, .pix-modal, .cashier-workspace-app,
+.cashier-terminal-sale, .cashier-terminal-lookup, .cashier-terminal-keypad,
+.cashier-coupon-summary, .cashier-coupon-ticket, .home-entry,
+.home-how-infographic, .home-public-results, .home-public-result,
+.cashier-summary-menu, .cashier-summary-tile, .admin-accordion,
+.admin-cashier-details, .public-result-row, .public-winner-card,
+.public-state, .public-winners-empty {
+  background-color: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+  box-shadow: 0 8px 28px rgb(15 35 70 / 6%);
+}
+
+.auth-card :is(h1,h2,h3,h4,p,label,span,strong,small,li),
+.feature-card :is(h1,h2,h3,h4,p,label,span,strong,small,li),
+.admin-round-create :is(h1,h2,h3,h4,p,label,span,strong,small,li),
+.modal-panel :is(h1,h2,h3,h4,p,label,span,strong,small,li),
+.cashier-workspace-app :is(h1,h2,h3,h4,p,label,span,strong,small,li),
+.cashier-summary-menu :is(h1,h2,h3,h4,p,label,span,strong,small,li),
+.admin-accordion :is(h1,h2,h3,h4,p,label,span,strong,small,li),
+.home-entry :is(h1,h2,h3,h4,p,label,span,strong,small,li) {
+  color: var(--text);
+}
+
+:is(input, select, textarea) {
+  color-scheme: light;
+  background-color: #ffffff;
+  color: var(--text);
+  border-color: #cbd5e1;
+}
+:is(input, select, textarea)::placeholder { color: #68778a; opacity: 1; }
+:is(input, select, textarea) option { background: #ffffff; color: var(--text); }
+
+a:not(.primary-button):not(.site-header-login) { color: var(--accent); }
+.primary-button, .purchase-form button, .purchase-form button[type="submit"],
+.thermal-receipt-print-button, .cashier-terminal-primary,
+.cashier-terminal-scan {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.secondary-button, .logout-button,
+.thermal-receipt-actions button:not(.thermal-receipt-print-button) {
+  background: #f3f6fb;
+  border-color: #cbd5e1;
+  color: #17212b;
+}
+.home-wordmark .wordmark-joga { color: var(--accent); }
+.home-wordmark .wordmark-placas { color: var(--site-blue-deep); }
+.public-results-brand, .public-results-brand span, .public-results-eyebrow,
+.winner-award { color: var(--accent); }
+
+/* Superfícies que ainda tinham cores do antigo tema escuro. */
+.home-public-results {
+  background: #ffffff;
+  color: var(--text);
+  border-color: var(--border);
+}
+.home-public-results-description,
+.home-public-result-heading time { color: var(--muted); }
+.home-public-results>summary { color: var(--site-blue-deep); }
+.home-results-chevron { color: var(--accent); border-color: #b8c9eb; }
+.home-public-result { background: #f8faff; border-color: var(--border); }
+
+.round-repeat-fieldset>.round-repeat-select,
+.purchase-form fieldset>select,
+.numeric-total-box,
+.admin-prize-payout .admin-prize-card,
+.admin-withdrawal-manager .admin-prize-card,
+.admin-prize-payout .admin-payment-pix,
+.admin-withdrawal-manager .admin-payment-pix,
+.cashier-workspace-app .cashier-terminal-sale,
+.cashier-payout-choice,
+.cashier-payout-modal,
+.cashier-payout-amount,
+.cashier-payout-destination,
+.cashier-payout-modal-close,
+.cashier-payout-cancel,
+.public-coupon-result,
+.public-coupon-store {
+  background: #ffffff;
+  color: var(--text);
+  border-color: var(--border);
+  box-shadow: 0 8px 24px rgb(15 35 70 / 7%);
+}
+
+.round-repeat-fieldset>legend,
+.numeric-total-box span,
+.admin-prize-payout .admin-payment-card-heading strong:last-child,
+.admin-withdrawal-manager .admin-payment-card-heading strong:last-child,
+.cashier-payout-modal-eyebrow,
+.public-coupon-result.is-pending h2,
+.public-coupon-detail,
+.public-coupon-prize,
+.public-coupon-store,
+.public-coupon-store strong,
+.public-coupon-code,
+.public-coupon-code strong {
+  color: var(--text);
+}
+.round-repeat-fieldset>small,
+.purchase-form fieldset>small,
+.cashier-payout-choice-copy small,
+.cashier-payout-modal-description,
+.cashier-payout-amount span,
+.cashier-payout-destination span,
+.cashier-payout-modal-form label,
+.public-coupon-store,
+.public-coupon-code {
+  color: var(--muted);
+}
+.cashier-payout-choice,
+.cashier-payout-choice-store,
+.cashier-payout-choice-customer {
+  background: #f8faff;
+  color: var(--text);
+  border-color: #cbd5e1;
+}
+.cashier-payout-choice-icon { background: #edf3ff; color: var(--accent); }
+.cashier-payout-modal h3,
+.cashier-payout-destination strong,
+.cashier-payout-modal-form input,
+.cashier-payout-modal-form select,
+.cashier-payout-modal-close,
+.cashier-payout-cancel { color: var(--text); }
+.cashier-payout-modal-form input,
+.cashier-payout-modal-form select {
+  background: #ffffff;
+  border-color: #cbd5e1;
+}
+.cashier-payout-amount strong,
+.cashier-payout-prize strong { color: var(--site-blue-deep); }
+.cashier-payout-cancel { background: #f3f6fb; }
+.public-coupon-result.is-winner h2 { color: #137547; }
+.public-coupon-result.is-not-winner h2 { color: #b42332; }
+.public-coupon-result.is-expired h2,
+.public-coupon-result.is-completed h2 { color: #8a5a00; }
+.public-coupon-prize strong { color: var(--site-blue-deep); }
+.cashier-workspace-app .cashier-workspace-footer .logout-button {
+  background: #f3f6fb;
+  border-color: #cbd5e1;
+  color: var(--text);
+}
+
+/* Entradas numéricas no Android também usam o mesmo formulário claro. */
+@media screen and (max-width: 600px) {
+  html.is-android .area-page-compact .numeric-entry-row input,
+  html.is-android .area-page-compact .numeric-game-purchase input:not([type="checkbox"]),
+  html.is-android .area-page-compact .numeric-game-purchase select {
+    background: #ffffff !important;
+    color: var(--text) !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.is-android .area-page-compact .numeric-entry-row button {
+    background: #f3f6fb !important;
+    color: var(--text) !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.is-android .area-page-compact .numeric-game-purchase .numeric-total-box {
+    background: #f8faff !important;
+    color: var(--text) !important;
+    border-color: #cbd5e1 !important;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: light; }
+  html, body { background: var(--background); color: var(--text); }
+}
