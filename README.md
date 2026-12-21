@@ -1,6 +1,6 @@
-# APC — Plataforma de Promoções Comerciais e Eventos
+# APE — Assessoria de Promoção e Eventos
 
-A APC é uma única plataforma web, publicada sob um único domínio e endereço de acesso. Seus recursos são organizados em módulos internos:
+A APE é uma única plataforma web, publicada sob um único domínio e endereço de acesso. Seus recursos são organizados em módulos internos:
 
 - **Pix Prêmio:** operação unificada do antigo Vale Pix e Vale Compra, com uma única fila, um único grupo e uma única contagem; muda somente a modalidade de resgate.
 - **Eventos e Sorteios:** módulo de eventos com múltiplos prêmios e filas/grupos independentes por ocasião, incluindo participações gratuitas e pagas separadas.
