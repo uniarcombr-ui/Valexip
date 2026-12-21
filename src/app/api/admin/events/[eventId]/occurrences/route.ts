@@ -62,6 +62,27 @@ export async function POST(request: NextRequest, context: Context) {
         return { occurrence: replay, prizes: replay.prizes.map((snapshot) => ({ snapshot, queues: snapshot.queues })), previousOccurrenceId: null, replayed: true };
       }
 
+      const selected = parsed.data.prizeIds
+        ? event.prizes.filter((prize) => parsed.data.prizeIds!.includes(prize.id))
+        : event.prizes.filter((prize) => prize.status === "ACTIVE");
+      if (parsed.data.prizeIds && (
+        parsed.data.prizeIds.length !== new Set(parsed.data.prizeIds).size
+        || selected.length !== parsed.data.prizeIds.length
+        || selected.some((prize) => prize.status !== "ACTIVE")
+      )) {
+        throw new Error("EVENT_SELECTED_PRIZES_INVALID");
+      }
+      if (selected.length === 0) throw new Error("EVENT_OCCURRENCE_REQUIRES_PRIZE");
+
+      const mode = parsed.data.mode ?? "FREE";
+      if (mode === "FREE" && selected.some((prize) =>
+        prize.participationMode !== "FREE_ONLY"
+        || prize.paidPriceCents != null
+        || prize.fundingSource !== "REGISTERED"
+      )) {
+        throw new Error("EVENT_FREE_PRIZE_CONFIGURATION_INVALID");
+      }
+
       const current = await tx.eventOccurrence.findMany({
         where: { eventId, status: { in: ["ACTIVE", "PAUSED"] } },
         orderBy: { createdAt: "desc" },
@@ -94,27 +115,6 @@ export async function POST(request: NextRequest, context: Context) {
           where: { id: previous.id },
           data: { status: "CLOSED", closedAt: new Date() },
         });
-      }
-
-      const selected = parsed.data.prizeIds
-        ? event.prizes.filter((prize) => parsed.data.prizeIds!.includes(prize.id))
-        : event.prizes.filter((prize) => prize.status === "ACTIVE");
-      if (parsed.data.prizeIds && (
-        parsed.data.prizeIds.length !== new Set(parsed.data.prizeIds).size
-        || selected.length !== parsed.data.prizeIds.length
-        || selected.some((prize) => prize.status !== "ACTIVE")
-      )) {
-        throw new Error("EVENT_SELECTED_PRIZES_INVALID");
-      }
-      if (selected.length === 0) throw new Error("EVENT_OCCURRENCE_REQUIRES_PRIZE");
-
-      const mode = parsed.data.mode ?? "FREE";
-      if (mode === "FREE" && selected.some((prize) =>
-        prize.participationMode !== "FREE_ONLY"
-        || prize.paidPriceCents != null
-        || prize.fundingSource !== "REGISTERED"
-      )) {
-        throw new Error("EVENT_FREE_PRIZE_CONFIGURATION_INVALID");
       }
 
       const startsAt = parsed.data.startsAt ? new Date(parsed.data.startsAt) : null;

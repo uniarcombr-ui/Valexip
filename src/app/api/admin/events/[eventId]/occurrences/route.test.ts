@@ -220,6 +220,8 @@ describe("POST /api/admin/events/[eventId]/occurrences", () => {
     expect(mocks.occurrenceCreate).not.toHaveBeenCalled();
     expect(mocks.occurrencePrizeCreate).not.toHaveBeenCalled();
     expect(mocks.queueCreate).not.toHaveBeenCalled();
+    expect(mocks.occurrenceUpdate).not.toHaveBeenCalled();
+    expect(mocks.queueUpdateMany).not.toHaveBeenCalled();
   });
 
   it("rejects a prize ID that does not belong to the event", async () => {
