@@ -84,6 +84,7 @@ export async function createStoreBillingPixCharge(input: { storeId: string; dueA
         storeId: store.id,
         periodKey,
         amountCents,
+        provider: provider.name,
         status: "PROCESSING",
         lastProviderStatus: QR_CREATE_IN_PROGRESS,
         idempotencyKey: "store-billing:" + externalReference,
