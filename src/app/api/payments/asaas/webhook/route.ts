@@ -1,8 +1,7 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { authPrisma } from "@/lib/auth/session";
 import { getAsaasPayment } from "@/modules/payments/asaas";
-import { releasePaidStoreBillingCounter } from "@/modules/benefits/release-paid-store-billing-counter";
+import { reconcileStoreBillingPayment } from "@/modules/benefits/reconcile-store-billing-payment";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,8 +25,8 @@ function tokenMatches(received: string | null, expected: string) {
 }
 
 /**
- * Confirms store billing only from canonical Asaas state.
- * This handler never issues coupons, closes batches, or starts payouts.
+ * Asaas-specific ingress: authenticates and parses the provider notification,
+ * then delegates all billing state changes to the provider-neutral reconciler.
  */
 export async function POST(request: NextRequest) {
   const token = process.env.ASAAS_PIX_ENTRY_WEBHOOK_TOKEN?.trim();
@@ -36,11 +35,11 @@ export async function POST(request: NextRequest) {
     return response({ error: "Autenticação inválida." }, 401);
   }
 
-  let raw: string;
+  let rawPayload: string;
   let body: AsaasPaymentWebhook;
   try {
-    raw = await request.text();
-    body = JSON.parse(raw) as AsaasPaymentWebhook;
+    rawPayload = await request.text();
+    body = JSON.parse(rawPayload) as AsaasPaymentWebhook;
   } catch {
     return response({ error: "Payload inválido." }, 400);
   }
@@ -67,61 +66,31 @@ export async function POST(request: NextRequest) {
       return response({ error: "Dados canônicos incompletos no Asaas." }, 422);
     }
 
-    const billing = await authPrisma.storeBilling.findUnique({
-      where: { externalReference: payment.externalReference },
-      select: { id: true, amountCents: true, status: true, providerPaymentId: true, externalReference: true },
+    const outcome = await reconcileStoreBillingPayment({
+      provider: "ASAAS",
+      providerEventId: eventId,
+      eventType: event,
+      rawPayload,
+      payment: {
+        id: payment.id,
+        status: payment.status ?? "",
+        billingType: "PIX",
+        value: payment.value ?? 0,
+        externalReference: payment.externalReference,
+      },
     });
-    if (!billing) return response({ error: "Cobrança da loja ainda não localizada." }, 503);
-
-    const paidCents = Math.round((payment.value ?? 0) * 100);
-    if (paidCents !== billing.amountCents) {
+    return response({ received: true, outcome }, 200);
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "UNEXPECTED_ERROR";
+    if (code === "STORE_BILLING_AMOUNT_MISMATCH") {
       return response({ error: "O valor recebido não corresponde à cobrança registrada." }, 422);
     }
-    if (billing.providerPaymentId && billing.providerPaymentId !== paymentId) {
-      return response({ error: "O identificador do pagamento não corresponde à cobrança." }, 409);
+    if (code === "STORE_BILLING_PROVIDER_MISMATCH" || code === "STORE_BILLING_PAYMENT_ID_MISMATCH") {
+      return response({ error: "O pagamento não corresponde à operadora ou à cobrança registrada." }, 409);
     }
-
-    const payloadDigest = createHash("sha256").update(raw).digest("hex");
-    const outcome = await authPrisma.$transaction(async (tx) => {
-      const existing = await tx.asaasWebhookEvent.findUnique({
-        where: { providerEventId: eventId },
-        select: { processedAt: true },
-      });
-      if (existing?.processedAt) return "DUPLICATE";
-
-      await tx.asaasWebhookEvent.upsert({
-        where: { providerEventId: eventId },
-        create: { providerEventId: eventId, eventType: event, payloadDigest },
-        update: { eventType: event, payloadDigest, processingError: null },
-      });
-
-      const changed = await tx.storeBilling.updateMany({
-        where: { id: billing.id, status: { not: "PAID" } },
-        data: {
-          status: "PAID",
-          provider: "ASAAS",
-          providerPaymentId: paymentId,
-          lastProviderStatus: payment.status,
-          paidAt: new Date(),
-          pixCopyPaste: null,
-          pixQrCodeBase64: null,
-        },
-      });
-      if (changed.count === 1) {
-        await releasePaidStoreBillingCounter(tx, billing.id);
-      } else if (billing.status !== "PAID") {
-        throw new Error("STORE_BILLING_STATE_CONFLICT");
-      }
-
-      await tx.asaasWebhookEvent.update({
-        where: { providerEventId: eventId },
-        data: { processedAt: new Date(), processingError: null },
-      });
-      return billing.status === "PAID" ? "ALREADY_PAID" : "BILLING_PAID";
-    }, { isolationLevel: "Serializable" });
-
-    return response({ received: true, outcome }, 200);
-  } catch {
-    return response({ error: "Falha ao reconciliar cobrança da loja; o Asaas poderá reenviar." }, 503);
+    if (code === "STORE_BILLING_PROVIDER_PAYMENT_INVALID" || code === "STORE_BILLING_PROVIDER_AMOUNT_INVALID") {
+      return response({ error: "Dados canônicos inválidos para confirmar o pagamento." }, 422);
+    }
+    return response({ error: "Falha ao reconciliar cobrança da loja; o provedor poderá reenviar." }, 503);
   }
 }
