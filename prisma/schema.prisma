@@ -914,18 +914,6 @@ model StorePixKey {
   store         Store    @relation(fields: [storeId], references: [id], onDelete: Restrict)
 }
 
-model AsaasWebhookEvent {
-  id              String   @id @default(cuid())
-  providerEventId String   @unique
-  eventType       String
-  payloadDigest   String
-  receivedAt      DateTime @default(now())
-  processedAt     DateTime?
-  processingError String?
-
-  @@index([processedAt, receivedAt])
-}
-
 model ProviderWebhookEvent {
   id              String   @id @default(cuid())
   provider        String
