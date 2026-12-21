@@ -246,7 +246,7 @@ async function issueEligibleCoupon(input: {
         eventId: input.eventId,
         occurrenceId: input.occurrenceId,
         occurrencePrizeId: queue.occurrencePrizeId,
-        prizeId: queue.prizeId,
+        prizeId: queue.occurrencePrize.sourcePrizeId,
         queueId: queue.id,
         groupId: group.id,
         issuedByUserId: actor.id,
