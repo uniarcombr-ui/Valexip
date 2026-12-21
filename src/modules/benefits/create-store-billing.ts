@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { authPrisma } from "@/lib/auth/session";
-import { createAsaasStaticPixQrCode } from "@/modules/payments/asaas";
+import { getPixProvider } from "@/modules/payments/provider";
 import { canRetryStoreBillingQr } from "@/modules/benefits/store-billing-recovery";
 
 const QR_CREATE_IN_PROGRESS = "QR_CREATE_ATTEMPT";
@@ -96,7 +96,7 @@ export async function createStoreBillingPixCharge(input: { storeId: string; dueA
   if (!reservation.shouldCreateQr) return reservation.billing;
 
   try {
-    const qr = await createAsaasStaticPixQrCode({
+    const qr = await getPixProvider().createCharge({
       amountCents: reservation.billing.amountCents,
       externalReference: reservation.billing.externalReference,
       description: "MEU VALE PIX - cobrança da loja",
@@ -126,7 +126,7 @@ export async function createStoreBillingPixCharge(input: { storeId: string; dueA
         errorName: persistError instanceof Error ? persistError.name : "UnknownError",
       });
     });
-    console.error("[store-billing] Asaas static QR creation failed", {
+    console.error("[store-billing] Pix provider QR creation failed", {
       billingId: reservation.billing.id,
       errorCode: code,
     });
