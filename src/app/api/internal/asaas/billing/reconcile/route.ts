@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 function authorized(request: NextRequest) {
   const expected = process.env.ASAAS_RECONCILIATION_TOKEN?.trim();
-  const received = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  const received = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
   if (!expected || expected.length < 32 || !received) return false;
   const a = Buffer.from(received), b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   if (!authorized(request)) return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
 
   const billings = await authPrisma.storeBilling.findMany({
-    where: { status: { in: ["PENDING", "PROCESSING"] } },
+    where: { provider: "ASAAS", status: { in: ["PENDING", "PROCESSING"] } },
     select: { id: true, amountCents: true, externalReference: true, provider: true, providerQrCodeId: true },
     orderBy: { createdAt: "asc" },
     take: 100,
