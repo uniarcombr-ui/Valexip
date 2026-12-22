@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { eventsPrisma } from "@/lib/events/prisma";
 
-export const EVENTS_SESSION_COOKIE = "apc_events_session";
+export const EVENTS_SESSION_COOKIE = "ape_events_session";
 export const EVENTS_SESSION_TTL_MS = 1000 * 60 * 60 * 12;
 
 function hashToken(token: string) {
