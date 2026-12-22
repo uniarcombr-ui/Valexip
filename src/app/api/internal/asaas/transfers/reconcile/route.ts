@@ -18,7 +18,7 @@ function authorized(request: NextRequest) {
 /** Reconciles each stored provider attempt independently; this endpoint never creates transfers. */
 export async function POST(request: NextRequest) {
   if (!authorized(request)) return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
-  const token = process.env.ASAAS_WEBHOOK_TOKEN?.trim();
+  const token = process.env.ASAAS_PIX_EXIT_WEBHOOK_TOKEN?.trim();
   if (!token || token.length < 32) return NextResponse.json({ error: "Webhook Asaas não configurado." }, { status: 503 });
 
   const attempts = await authPrisma.couponPayoutTransferAttempt.findMany({
