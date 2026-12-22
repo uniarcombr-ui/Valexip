@@ -87,6 +87,18 @@ describe("Asaas coupon transfer webhook", () => {
     expect(mocks.couponUpdateMany).not.toHaveBeenCalled();
   });
 
+  it("normalizes internal polling event IDs to the canonical transfer state", async () => {
+    const response = await POST(request({
+      id: "platform_poll_random-uuid",
+      event: "TRANSFER_PENDING",
+      transfer: { id: "transfer-1", externalReference: "coupon-payout-1" },
+    }));
+    expect(response.status).toBe(200);
+    expect(mocks.eventUpsert).toHaveBeenCalledWith(expect.objectContaining({
+      where: { provider_providerEventId: { provider: "ASAAS", providerEventId: "platform_poll_transfer-1_PENDING" } },
+    }));
+  });
+
   it("marks the coupon and payout paid only after canonical DONE and matching Pix destination", async () => {
     mocks.getTransfer.mockResolvedValueOnce({
       id: "transfer-1", status: "DONE", externalReference: "coupon-payout-1",
