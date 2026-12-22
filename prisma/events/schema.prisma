@@ -523,7 +523,7 @@ model EventPrizeAward {
   drawResult            EventDrawResult        @relation(fields: [drawResultId], references: [id], onDelete: Restrict)
   coupon                EventCoupon            @relation(fields: [couponId], references: [id], onDelete: Restrict)
   occurrence            EventOccurrence        @relation(fields: [occurrenceId], references: [id], onDelete: Restrict)
-  occurrencePrize       EventOccurrencePrize   @relation(fields: [occurrencePrizeId], references: [id], onDelete: Restrict)
+  occurrencePrize       EventOccurrencePrize   @relation(fields: [occurrencePrizeId, occurrenceId], references: [id, occurrenceId], onDelete: Restrict)
   confirmedByAdmin      EventUser?             @relation("PrizeAwardConfirmer", fields: [confirmedByAdminId], references: [id], onDelete: Restrict)
 
   @@index([status, expiresAt])
