@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 function authorized(request: NextRequest) {
   const expected = process.env.ASAAS_RECONCILIATION_TOKEN?.trim();
-  const received = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+  const received = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!expected || expected.length < 32 || !received) return false;
   const a = Buffer.from(received), b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
