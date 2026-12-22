@@ -41,9 +41,9 @@ export async function POST(request: NextRequest) {
     return response({ error: "Payload inválido." }, 400);
   }
 
-  const eventId = body.id?.trim();
+  const notificationId = body.id?.trim();
   const notificationEvent = body.event?.trim().toUpperCase();
-  if (!eventId || !notificationEvent) {
+  if (!notificationId || !notificationEvent) {
     return response({ error: "Evento Asaas incompleto." }, 400);
   }
 
@@ -97,6 +97,11 @@ export async function POST(request: NextRequest) {
     }
 
     const status = transfer.status?.toUpperCase();
+    // Internal polling uses a random wake-up ID; normalize it to transfer + canonical state
+    // so repeated polls are idempotent while later provider-state changes remain processable.
+    const eventId = notificationId.startsWith("platform_poll_")
+      ? `platform_poll_${transferId}_${status ?? "UNKNOWN"}`
+      : notificationId;
     if (status === "DONE") {
       if (!attempt.pixKeyCiphertext || !attempt.pixKeyType || !transfer.bankAccount?.pixAddressKey) {
         return response({ error: "Não foi possível validar o destino Pix da transferência." }, 409);
