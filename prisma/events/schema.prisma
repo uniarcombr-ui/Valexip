@@ -93,6 +93,14 @@ enum EventDrawTrigger {
   MANUAL
 }
 
+enum EventPrizeAwardStatus {
+  PENDING
+  REDEMPTION_REQUESTED
+  PAID
+  DELIVERED
+  EXPIRED
+}
+
 model EventUser {
   id                String             @id @default(cuid())
   username          String             @unique
@@ -115,6 +123,8 @@ model EventUser {
   operatorLedgerEntries EventOperatorLedgerEntry[] @relation("OperatorLedgerOwner")
   confirmedLedgerEntries EventOperatorLedgerEntry[] @relation("OperatorLedgerConfirmer")
   cashRemittances EventOperatorCashRemittance[]
+  confirmedPrizeAwards EventPrizeAward[] @relation("PrizeAwardConfirmer")
+  organizerSettlements EventOrganizerSettlement[] @relation("OrganizerSettlementConfirmer")
 
   @@index([role, status])
 }
@@ -199,6 +209,8 @@ model EventOccurrence {
   coupons     EventCoupon[]
   payments    EventPayment[]
   operatorLedgerEntries EventOperatorLedgerEntry[]
+  prizeAwards EventPrizeAward[]
+  organizerSettlements EventOrganizerSettlement[]
 
   @@unique([id, eventId])
   @@index([eventId, status, createdAt])
@@ -229,6 +241,7 @@ model EventOccurrencePrize {
   queues                 EventQueue[]
   payments               EventPayment[]
   coupons                EventCoupon[]
+  awards                 EventPrizeAward[]
 
   @@unique([id, occurrenceId])
   @@index([occurrenceId, status, createdAt])
@@ -355,6 +368,7 @@ model EventCoupon {
   issuedBy         EventUser         @relation("EventCouponIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
   eventPayment     EventPayment?     @relation(fields: [eventPaymentId], references: [id], onDelete: Restrict)
   operatorLedgerEntries EventOperatorLedgerEntry[]
+  prizeAward EventPrizeAward?
 
   @@index([eventId, createdAt])
   @@index([prizeId, createdAt])
@@ -427,6 +441,7 @@ model EventDrawResult {
   idempotencyKey  String?         @unique
   group           EventGroup      @relation(fields: [groupId], references: [id], onDelete: Restrict)
   actor           EventUser?      @relation("EventDrawActor", fields: [actorId], references: [id], onDelete: Restrict)
+  awards          EventPrizeAward[]
 
   @@index([actorId, drawnAt])
 }
@@ -487,4 +502,47 @@ model EventOperatorCashRemittance {
 
   @@index([userId, status, createdAt])
   @@index([status, updatedAt])
+}
+
+
+model EventPrizeAward {
+  id                    String                 @id @default(cuid())
+  drawResultId          String
+  couponId              String                 @unique
+  occurrenceId          String
+  occurrencePrizeId     String
+  status                EventPrizeAwardStatus  @default(PENDING)
+  drawnAt               DateTime
+  expiresAt             DateTime
+  redeemedAt            DateTime?
+  recipientName         String?
+  confirmedByAdminId    String?
+  payoutRequestedAt     DateTime?
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  drawResult            EventDrawResult        @relation(fields: [drawResultId], references: [id], onDelete: Restrict)
+  coupon                EventCoupon            @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  occurrence            EventOccurrence        @relation(fields: [occurrenceId], references: [id], onDelete: Restrict)
+  occurrencePrize       EventOccurrencePrize   @relation(fields: [occurrencePrizeId], references: [id], onDelete: Restrict)
+  confirmedByAdmin      EventUser?             @relation("PrizeAwardConfirmer", fields: [confirmedByAdminId], references: [id], onDelete: Restrict)
+
+  @@index([status, expiresAt])
+  @@index([occurrenceId, status, createdAt])
+  @@index([occurrencePrizeId, status, createdAt])
+  @@index([drawResultId])
+}
+
+model EventOrganizerSettlement {
+  id                    String      @id @default(cuid())
+  occurrenceId          String      @unique
+  amountCents           Int
+  recipientName         String
+  idempotencyKey        String      @unique
+  confirmedByAdminId    String
+  paidAt                DateTime    @default(now())
+  createdAt             DateTime    @default(now())
+  occurrence            EventOccurrence @relation(fields: [occurrenceId], references: [id], onDelete: Restrict)
+  confirmedByAdmin      EventUser   @relation("OrganizerSettlementConfirmer", fields: [confirmedByAdminId], references: [id], onDelete: Restrict)
+
+  @@index([confirmedByAdminId, paidAt])
 }
