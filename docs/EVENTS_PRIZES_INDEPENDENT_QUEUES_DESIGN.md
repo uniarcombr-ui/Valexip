@@ -524,7 +524,7 @@ Eventos e Sorteios é um módulo interno da aplicação web única da APE. O mó
 - A identidade usa `EventUser`, `EventSession`, `EventLoginAttemptBucket` e `EventAuditEvent`. Nenhuma relação de evento aponta para o modelo legado `User`.
 - A derivação e verificação de senhas da plataforma ficam em `src/lib/events/password.ts`, com testes próprios; não importam o módulo de autenticação legado.
 - O schema `prisma/schema.prisma` e a pasta `prisma/migrations` continuam pertencendo exclusivamente ao sistema legado. Não adicionar entidades de eventos nesses caminhos.
-- O banco de eventos deve ser criado como banco PostgreSQL independente e vazio, com suas próprias migrations, sem cópia de usuários, sessões, compras, cupons ou histórico legado. O CI cria `apc_events_test` separado de `meuvalepix_test` para comprovar essa separação.
+- O banco de eventos deve ser criado como banco PostgreSQL independente e vazio, com suas próprias migrations, sem cópia de usuários, sessões, compras, cupons ou histórico legado. O CI cria `ape_events_test` separado de `meuvalepix_test` para comprovar essa separação.
 
 ### Acesso e identidade
 
