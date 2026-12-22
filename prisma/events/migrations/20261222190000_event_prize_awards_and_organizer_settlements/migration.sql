@@ -41,8 +41,7 @@ CREATE INDEX "EventOrganizerSettlement_confirmedByAdminId_paidAt_idx" ON "EventO
 
 ALTER TABLE "EventPrizeAward" ADD CONSTRAINT "EventPrizeAward_drawResultId_fkey" FOREIGN KEY ("drawResultId") REFERENCES "EventDrawResult"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "EventPrizeAward" ADD CONSTRAINT "EventPrizeAward_couponId_fkey" FOREIGN KEY ("couponId") REFERENCES "EventCoupon"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE "EventPrizeAward" ADD CONSTRAINT "EventPrizeAward_occurrenceId_fkey" FOREIGN KEY ("occurrenceId") REFERENCES "EventOccurrence"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE "EventPrizeAward" ADD CONSTRAINT "EventPrizeAward_occurrencePrizeId_fkey" FOREIGN KEY ("occurrencePrizeId") REFERENCES "EventOccurrencePrize"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "EventPrizeAward" ADD CONSTRAINT "EventPrizeAward_occurrencePrizeId_occurrenceId_fkey" FOREIGN KEY ("occurrencePrizeId", "occurrenceId") REFERENCES "EventOccurrencePrize"("id", "occurrenceId") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "EventPrizeAward" ADD CONSTRAINT "EventPrizeAward_confirmedByAdminId_fkey" FOREIGN KEY ("confirmedByAdminId") REFERENCES "EventUser"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "EventOrganizerSettlement" ADD CONSTRAINT "EventOrganizerSettlement_occurrenceId_fkey" FOREIGN KEY ("occurrenceId") REFERENCES "EventOccurrence"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "EventOrganizerSettlement" ADD CONSTRAINT "EventOrganizerSettlement_confirmedByAdminId_fkey" FOREIGN KEY ("confirmedByAdminId") REFERENCES "EventUser"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
