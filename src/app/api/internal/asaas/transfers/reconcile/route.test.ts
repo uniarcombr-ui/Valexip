@@ -65,7 +65,7 @@ describe("Asaas transfer reconciliation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("ASAAS_RECONCILIATION_TOKEN", reconciliationToken);
-    vi.stubEnv("ASAAS_WEBHOOK_TOKEN", webhookToken);
+    vi.stubEnv("ASAAS_PIX_EXIT_WEBHOOK_TOKEN", webhookToken);
     mocks.findMany.mockResolvedValue([attempt()]);
     mocks.findTransfers.mockResolvedValue([{ id: "provider-transfer-1" }]);
     mocks.attemptFindFirst.mockResolvedValue({ id: "attempt-1" });
