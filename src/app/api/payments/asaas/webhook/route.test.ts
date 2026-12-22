@@ -17,7 +17,7 @@ describe("Asaas webhook ingress", () => {
     vi.stubEnv("ASAAS_PIX_ENTRY_WEBHOOK_TOKEN", "t".repeat(40));
     mocks.getPayment.mockResolvedValue({
       id: "pay-1", status: "RECEIVED", billingType: "PIX",
-      value: 125.5, externalReference: "store-billing-cycle-1",
+      value: 125.5, externalReference: "store-billing-cycle-1", pixQrCodeId: "qr-1",
     });
     mocks.reconcile.mockResolvedValue("BILLING_PAID");
   });
@@ -40,7 +40,7 @@ describe("Asaas webhook ingress", () => {
       eventType: "PAYMENT_RECEIVED",
       payment: expect.objectContaining({
         id: "pay-1", status: "RECEIVED", billingType: "PIX",
-        value: 125.5, externalReference: "store-billing-cycle-1",
+        value: 125.5, externalReference: "store-billing-cycle-1", qrCodeId: "qr-1",
       }),
     }));
   });
