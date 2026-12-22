@@ -10,6 +10,7 @@ export type CanonicalPixPayment = {
   billingType: "PIX";
   value: number;
   externalReference: string;
+  qrCodeId?: string | null;
 };
 
 export async function reconcileStoreBillingPayment(input: {
@@ -39,13 +40,16 @@ export async function reconcileStoreBillingPayment(input: {
       where: { externalReference: payment.externalReference },
       select: {
         id: true, amountCents: true, status: true,
-        provider: true, providerPaymentId: true,
+        provider: true, providerPaymentId: true, providerQrCodeId: true,
       },
     });
     if (!billing) throw new Error("STORE_BILLING_NOT_FOUND");
     if (billing.amountCents !== paidCents) throw new Error("STORE_BILLING_AMOUNT_MISMATCH");
     if (billing.provider && billing.provider !== provider) {
       throw new Error("STORE_BILLING_PROVIDER_MISMATCH");
+    }
+    if (billing.providerQrCodeId && billing.providerQrCodeId !== payment.qrCodeId) {
+      throw new Error("STORE_BILLING_QR_CODE_MISMATCH");
     }
     if (billing.providerPaymentId && billing.providerPaymentId !== payment.id) {
       throw new Error("STORE_BILLING_PAYMENT_ID_MISMATCH");
