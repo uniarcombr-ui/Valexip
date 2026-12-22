@@ -1,6 +1,6 @@
-# Módulo APC — Eventos, prêmios e filas
+# Plataforma APE — Eventos, prêmios e filas
 
-Status: implementação incremental em andamento. Eventos e Sorteios é um módulo interno da plataforma APC, acessado pelo mesmo domínio público e pela mesma aplicação web dos demais módulos. Não constitui um segundo site e não exige outro domínio ou endereço de acesso. Seu modelo de dados e suas regras operacionais permanecem isolados para impedir interferência no módulo Pix Prêmio. A separação de `Event` e `EventOccurrence` passou por CI completo. A fila `EventQueue` já pertence estruturalmente ao snapshot `EventOccurrencePrize`: não possui mais `prizeId` nem relação direta com o cadastro reutilizável `EventPrize`. Cupons e pagamentos também possuem vínculo operacional obrigatório com `EventOccurrencePrize`; conservam `prizeId` opcional apenas como referência histórica/relatório ao cadastro de origem, conforme a migration `20261218330000_queue_occurrence_snapshot_ownership`. A auditoria deve continuar verificando se consultas, serviços e APIs usam o snapshot como fonte operacional e não dependem desse vínculo histórico. Checkout pago, confirmação canônica, remessa automática de dinheiro e impressão específica continuam pendentes.  
+Status: implementação incremental em andamento. Eventos e Sorteios é um módulo interno da plataforma APE, acessado pelo mesmo domínio público e pela mesma aplicação web dos demais módulos. Não constitui um segundo site e não exige outro domínio ou endereço de acesso. Seu modelo de dados e suas regras operacionais permanecem isolados para impedir interferência no módulo Pix Prêmio. A separação de `Event` e `EventOccurrence` passou por CI completo. A fila `EventQueue` já pertence estruturalmente ao snapshot `EventOccurrencePrize`: não possui mais `prizeId` nem relação direta com o cadastro reutilizável `EventPrize`. Cupons e pagamentos também possuem vínculo operacional obrigatório com `EventOccurrencePrize`; conservam `prizeId` opcional apenas como referência histórica/relatório ao cadastro de origem, conforme a migration `20261218330000_queue_occurrence_snapshot_ownership`. A auditoria deve continuar verificando se consultas, serviços e APIs usam o snapshot como fonte operacional e não dependem desse vínculo histórico. Checkout pago, confirmação canônica, remessa automática de dinheiro e impressão específica continuam pendentes.  
 Branch: `feature/multiplos-grupos-filas-independentes-2026-12`  
 O módulo inicia com banco de dados próprio e primeiro Administrador Geral próprio. Não importa usuários, histórico ou dados do sistema legado. Essa separação interna de dados não cria outro domínio público nem outro endereço para o usuário.
 
@@ -513,7 +513,7 @@ O evento nasce PAUSED. O Administrador Geral só pode ativá-lo depois de cadast
 
 ## 22. Isolamento obrigatório da plataforma de eventos
 
-Eventos e Sorteios é um módulo interno da aplicação web única da APC. O módulo mantém isolamento de domínio de negócio, banco, tabelas de usuários, sessões e autenticação em relação ao Pix Prêmio; esse isolamento técnico não cria outro site, subdomínio ou domínio público. Todas as áreas são acessadas pelo mesmo host e pela mesma aplicação APC.
+Eventos e Sorteios é um módulo interno da aplicação web única da APE. O módulo mantém isolamento de domínio de negócio, banco, tabelas de usuários, sessões e autenticação em relação ao Pix Prêmio; esse isolamento técnico não cria outro site, subdomínio ou domínio público. Todas as áreas são acessadas pelo mesmo host e pela mesma aplicação APE.
 
 ### Banco e schema
 
@@ -533,7 +533,7 @@ Eventos e Sorteios é um módulo interno da aplicação web única da APC. O mó
 - O comando é idempotente: se já existir Administrador Geral, não altera nem redefine nenhuma conta.
 - O primeiro acesso exige troca da senha inicial.
 - O login, sessão, limitação de tentativas e logout da plataforma usam serviços e cookie próprios, sem reutilizar a sessão do sistema antigo.
-- As telas do módulo Eventos e Sorteios ficam nas rotas internas `/events/login`, `/events/admin` e `/events/operator`, sob o mesmo domínio público da APC. As rotas do Pix Prêmio (`/admin`, `/cashier` e `/login`) permanecem distintas dentro da mesma aplicação e do mesmo host.
+- As telas do módulo Eventos e Sorteios ficam nas rotas internas `/events/login`, `/events/admin` e `/events/operator`, sob o mesmo domínio público da APE. As rotas do Pix Prêmio (`/admin`, `/cashier` e `/login`) permanecem distintas dentro da mesma aplicação e do mesmo host.
 - Operadores são registros `EventUser` com papel `OPERATOR`, credenciais individuais e vínculos explícitos por evento. Não há vínculo com hardware físico.
 
 ### Estado da implementação e bloqueios
