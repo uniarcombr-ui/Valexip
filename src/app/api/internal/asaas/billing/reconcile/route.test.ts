@@ -50,10 +50,13 @@ describe("Asaas store billing reconciliation", () => {
     expect(mocks.findMany).not.toHaveBeenCalled();
   });
 
-  it("delegates canonical paid payment state to the shared reconciliation service", async () => {
+  it("queries only Asaas billings and delegates canonical paid state to shared reconciliation", async () => {
     const response = await POST(request());
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ success: true, checked: 1, confirmed: 1, errors: 0 });
+    expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { provider: "ASAAS", status: { in: ["PENDING", "PROCESSING"] } },
+    }));
     expect(mocks.reconcile).toHaveBeenCalledWith({
       provider: "ASAAS",
       providerEventId: "reconciliation_payment-1",
