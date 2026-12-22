@@ -126,11 +126,13 @@ async function drawOpenGroup(
     prize?: { declaredValueCents?: number | null };
   };
   const prizeValueCents = snapshot.prize?.declaredValueCents ?? null;
+  const drawnAt = new Date();
   const result = await tx.eventDrawResult.create({
     data: {
       groupId: group.id,
       eligibleCount: eligible.length,
       prizeValueCents,
+      drawnAt,
       trigger: input.trigger,
       actorId: input.actorId,
       ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
@@ -140,6 +142,17 @@ async function drawOpenGroup(
         publicCode: winner.publicCode,
       })),
     },
+  });
+
+  await tx.eventPrizeAward.createMany({
+    data: winners.map((winner) => ({
+      drawResultId: result.id,
+      couponId: winner.id,
+      occurrenceId: input.queue.occurrenceId,
+      occurrencePrizeId: input.queue.occurrencePrizeId,
+      drawnAt,
+      expiresAt: new Date(drawnAt.getTime() + 7 * 24 * 60 * 60 * 1000),
+    })),
   });
 
   await tx.eventGroup.update({
