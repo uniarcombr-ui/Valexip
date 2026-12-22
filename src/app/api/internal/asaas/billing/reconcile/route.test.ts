@@ -67,7 +67,7 @@ describe("Asaas store billing reconciliation", () => {
       }),
       payment: {
         id: "payment-1", status: "RECEIVED", billingType: "PIX",
-        value: 25, externalReference: "billing-ref",
+        value: 25, externalReference: "billing-ref", qrCodeId: "qr-1",
       },
     });
   });
