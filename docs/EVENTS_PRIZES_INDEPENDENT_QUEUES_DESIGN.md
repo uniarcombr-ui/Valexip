@@ -648,3 +648,45 @@ A consulta periódica interna de cobranças Asaas também delega a baixa ao mesm
 Cobranças abertas continuam vinculadas à operadora que as criou. A seleção de uma nova operadora não migra cobranças pendentes nem permite recriar QR de uma tentativa ambígua com outra instituição. O módulo bloqueia a tentativa de recuperação por provedor diferente. Cobranças antigas continuam sendo conciliadas pelo ingresso da operadora original.
 
 **Limite atual:** somente o adaptador e o ingresso Asaas estão implementados. A Efí ainda exige adaptador de consulta canônica, autenticação/verificação do webhook e testes próprios antes de poder ser selecionada. Não configurar `PIX_PAYMENT_PROVIDER=EFI` enquanto esse trabalho não estiver concluído.
+
+
+## 25. Fluxos oficiais de resgate de prêmios e liquidação da parcela do evento
+
+Esta seção consolida as decisões explícitas do responsável pelo produto para o módulo Eventos e Sorteios. Ela complementa as seções 11, 19.7 e 21. Em caso de incompatibilidade, aplicar estas regras mais específicas aos prêmios e à parcela do evento, preservando as regras gerais de expiração, idempotência, auditoria e isolamento.
+
+### 25.1 Prêmio monetário (Pix)
+
+- O ganhador realiza o resgate por meio do QR Code público/individual do prêmio.
+- Ao acessar o QR Code, o ganhador informa a própria chave Pix e solicita o saque do prêmio.
+- O fluxo é eletrônico e não depende de baixa manual pelo Administrador Geral.
+- A solicitação deve validar no servidor o ganhador, o resultado do sorteio, a natureza monetária do prêmio, o valor disponível, a chave Pix, o estado do resgate e o prazo de sete dias.
+- A transferência deve utilizar o mecanismo de pagamento/transferência aprovado para a plataforma, com confirmação canônica, idempotência, reconciliação e auditoria. Não considerar a solicitação como pagamento concluído.
+- Após a expiração, o QR Code e a API devem recusar novas solicitações de saque. Resgates iniciados dentro do prazo devem ter estado persistente e ser reconciliados com segurança, sem permitir saque duplicado.
+
+### 25.2 Prêmio físico
+
+- A entrega do prêmio físico é realizada externamente pelo Administrador Geral, fora da plataforma.
+- Na área administrativa, cada prêmio físico pendente terá a ação **Confirmar entrega**.
+- Para confirmar a entrega, o Administrador Geral informa somente o **nome da pessoa ganhadora** e confirma a baixa.
+- Não exigir CPF, documento, assinatura, chave Pix, conta bancária, comprovante ou qualquer outro dado da pessoa ganhadora.
+- O sistema registra automaticamente o prêmio/resultado relacionado, o nome informado, o valor declarado quando aplicável, a data/hora do servidor e o Administrador Geral autenticado que realizou a baixa.
+- A baixa é única, transacional, idempotente e auditável. Não permitir confirmação duplicada nem entrega após expiração.
+
+### 25.3 Pagamento externo da parcela do evento (25%)
+
+- A parcela de 25% destinada ao evento/organizador é paga externamente, fora da plataforma. Não será feito saque automático nem transferência Pix iniciada pelo responsável do evento.
+- O Administrador Geral controla os valores pendentes e registra a baixa somente depois de realizar o pagamento externo.
+- A ação administrativa será **Registrar pagamento** e exigirá somente o **nome da pessoa que recebeu o dinheiro**. Não exigir chave Pix, conta bancária, CPF, documento, assinatura ou comprovante.
+- O sistema registra automaticamente a ocasião/evento, valor liquidado, nome informado, data/hora do servidor e Administrador Geral autenticado que confirmou.
+- A baixa deve ser transacional, idempotente e auditável, sem permitir liquidar duas vezes a mesma parcela.
+- A liquidação da parcela do evento é independente do resgate do prêmio, da parcela de 50% destinada ao prêmio, dos 25% da plataforma e do ledger de prestação de contas dos operadores.
+- O saldo do evento deve ser apurado a partir das distribuições efetivamente confirmadas, deduzindo somente baixas administrativas efetivamente registradas. Não misturar ocasiões diferentes.
+
+### 25.4 Separação obrigatória dos três fluxos
+
+- Prêmio monetário: ganhador solicita saque por QR Code e chave Pix; pagamento eletrônico confirmado pelo provedor.
+- Prêmio físico: Administrador Geral registra a entrega externa por botão e informa o nome da pessoa ganhadora.
+- Parcela de 25% do evento: Administrador Geral registra o pagamento externo por botão e informa o nome da pessoa que recebeu.
+- Os três fluxos devem possuir estados, registros, serviços e trilhas de auditoria próprios. Uma baixa não pode alterar ou quitar outro fluxo.
+- Os dados e operações pertencem exclusivamente ao banco e ao domínio independente de Eventos e Sorteios, conforme a seção 22.
+- Nenhuma dessas funcionalidades deve ser considerada operacionalmente habilitada antes de schema, migrations, APIs, interface, segurança, concorrência, expiração e testes de integração estarem implementados e validados.
