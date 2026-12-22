@@ -59,6 +59,7 @@ export async function POST(request: NextRequest) {
           billingType: "PIX",
           value: payment.value ?? 0,
           externalReference: payment.externalReference ?? "",
+          qrCodeId: payment.pixQrCodeId,
         },
       });
       if (outcome === "BILLING_PAID") confirmed++;
