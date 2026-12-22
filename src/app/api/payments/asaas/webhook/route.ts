@@ -77,6 +77,7 @@ export async function POST(request: NextRequest) {
         billingType: "PIX",
         value: payment.value ?? 0,
         externalReference: payment.externalReference,
+        qrCodeId: payment.pixQrCodeId,
       },
     });
     return response({ received: true, outcome }, 200);
@@ -85,7 +86,7 @@ export async function POST(request: NextRequest) {
     if (code === "STORE_BILLING_AMOUNT_MISMATCH") {
       return response({ error: "O valor recebido não corresponde à cobrança registrada." }, 422);
     }
-    if (code === "STORE_BILLING_PROVIDER_MISMATCH" || code === "STORE_BILLING_PAYMENT_ID_MISMATCH") {
+    if (code === "STORE_BILLING_PROVIDER_MISMATCH" || code === "STORE_BILLING_PAYMENT_ID_MISMATCH" || code === "STORE_BILLING_QR_CODE_MISMATCH") {
       return response({ error: "O pagamento não corresponde à operadora ou à cobrança registrada." }, 409);
     }
     if (code === "STORE_BILLING_PROVIDER_PAYMENT_INVALID" || code === "STORE_BILLING_PROVIDER_AMOUNT_INVALID") {
