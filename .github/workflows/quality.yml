@@ -40,7 +40,7 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meuvalepix_test?schema=public
-      EVENTS_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/apc_events_test
+      EVENTS_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ape_events_test
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -85,7 +85,7 @@ jobs:
       - name: Create isolated events test database
         env:
           PGPASSWORD: postgres
-        run: createdb -h localhost -U postgres apc_events_test
+        run: createdb -h localhost -U postgres ape_events_test
 
       - name: Apply migrations to a clean PostgreSQL database
         run: npm run db:deploy
@@ -97,7 +97,7 @@ jobs:
         run: npm run test:postgres
         env:
           RUN_POSTGRES_INTEGRATION: "1"
-          EVENTS_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/apc_events_test
+          EVENTS_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ape_events_test
 
       - name: Build production application
         run: npm run build
