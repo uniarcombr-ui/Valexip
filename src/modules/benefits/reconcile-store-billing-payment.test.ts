@@ -22,7 +22,7 @@ describe("provider-neutral store billing reconciliation", () => {
     vi.clearAllMocks();
     mocks.billingFind.mockResolvedValue({
       id: "billing-1", amountCents: 12550, status: "PENDING",
-      provider: "ASAAS", providerPaymentId: null,
+      provider: "ASAAS", providerPaymentId: null, providerQrCodeId: "qr-1",
     });
     mocks.eventFind.mockResolvedValue(null);
     mocks.eventUpsert.mockResolvedValue({});
@@ -44,7 +44,7 @@ describe("provider-neutral store billing reconciliation", () => {
     rawPayload: '{"id":"evt-1"}',
     payment: {
       id: "pay-1", status: "RECEIVED", billingType: "PIX" as const,
-      value: 125.5, externalReference: "store-billing-cycle-1",
+      value: 125.5, externalReference: "store-billing-cycle-1", qrCodeId: "qr-1",
     },
   };
 
@@ -74,6 +74,13 @@ describe("provider-neutral store billing reconciliation", () => {
       provider: "EFI", providerPaymentId: null,
     });
     await expect(reconcileStoreBillingPayment(input)).rejects.toThrow("STORE_BILLING_PROVIDER_MISMATCH");
+    expect(mocks.billingUpdate).not.toHaveBeenCalled();
+  });
+
+  it("rejects a payment linked to a different Pix QR code", async () => {
+    await expect(reconcileStoreBillingPayment({
+      ...input, payment: { ...input.payment, qrCodeId: "qr-other" },
+    })).rejects.toThrow("STORE_BILLING_QR_CODE_MISMATCH");
     expect(mocks.billingUpdate).not.toHaveBeenCalled();
   });
 
