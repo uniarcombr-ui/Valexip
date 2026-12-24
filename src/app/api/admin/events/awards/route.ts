@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
   if (auth.response) return auth.response;
   const awards = await eventsPrisma.eventPrizeAward.findMany({
-    where: { status: "PENDING" },
+    where: { status: "PENDING", occurrencePrize: { prizeType: "PHYSICAL" } },
     orderBy: [{ expiresAt: "asc" }, { createdAt: "asc" }],
     select: {
       id: true, status: true, drawnAt: true, expiresAt: true,
