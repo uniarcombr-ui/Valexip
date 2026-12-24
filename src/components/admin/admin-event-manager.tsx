@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { AdminEventFinancialOperations } from "@/components/admin/admin-event-financial-operations";
 
 type Operator = { id: string; userId: string; active: boolean; user: { id: string; username: string; fullName: string | null; status: string } };
 type Queue = { id: string; queueOrigin: "FREE" | "PAID"; status: string; groups: { id: string; sequence: number; status: string; eligibleCount: number; targetGroupSize: number }[] };
@@ -516,6 +517,7 @@ export function AdminEventManager() {
           ) : null}
         </>
       )}
+      <AdminEventFinancialOperations />
     </div>
   );
 }
