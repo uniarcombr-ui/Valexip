@@ -12,8 +12,8 @@ suite("PostgreSQL independent event queues", () => {
     if (!databaseUrl) throw new Error("EVENTS_DATABASE_URL is required for event queue integration tests");
     const parsed = new URL(databaseUrl);
     if (!["localhost", "127.0.0.1", "::1", "postgres"].includes(parsed.hostname)
-      || parsed.pathname.replace(/^\//, "").split("?")[0] !== "apc_events_test") {
-      throw new Error("Refusing to run event queue tests outside local apc_events_test");
+      || parsed.pathname.replace(/^\//, "").split("?")[0] !== "ape_events_test") {
+      throw new Error("Refusing to run event queue tests outside local ape_events_test");
     }
   }
 
