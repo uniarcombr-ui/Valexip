@@ -104,6 +104,7 @@ suite("PostgreSQL independent event queues", () => {
 
   afterAll(async () => {
     if (eventId) {
+      await eventsPrisma.eventPrizeAward.deleteMany({ where: { occurrenceId: { in: occurrenceIds } } });
       await eventsPrisma.eventCoupon.deleteMany({ where: { eventId } });
       const groups = await eventsPrisma.eventGroup.findMany({ where: { queueId: { in: queueIds } }, select: { id: true } });
       if (groups.length) await eventsPrisma.eventDrawResult.deleteMany({ where: { groupId: { in: groups.map((group) => group.id) } } });
@@ -140,6 +141,13 @@ suite("PostgreSQL independent event queues", () => {
     expect(result.trigger).toBe("AUTOMATIC");
     expect(next.sequence).toBe(2);
     expect(await eventsPrisma.eventCoupon.count({ where: { groupId: drawn.id, status: "WINNER" } })).toBe(1);
+    const winnerCouponId = second.draw!.winners[0]!.id;
+    const award = await eventsPrisma.eventPrizeAward.findUniqueOrThrow({ where: { couponId: winnerCouponId } });
+    expect(award.drawResultId).toBe(result.id);
+    expect(award.occurrenceId).toBe(occurrenceId);
+    expect(award.occurrencePrizeId).toBe((await eventsPrisma.eventQueue.findUniqueOrThrow({ where: { id: queue.id } })).occurrencePrizeId);
+    expect(award.status).toBe("PENDING");
+    expect(award.expiresAt.getTime() - award.drawnAt.getTime()).toBe(7 * 24 * 60 * 60 * 1000);
   });
 
   it("replays the same idempotency key without duplicating a coupon", async () => {
