@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { authPrisma } from "@/lib/auth/session";
+import { eventsPrisma } from "@/lib/events/prisma";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,6 +28,7 @@ export async function POST(request: NextRequest) {
 
   const now = new Date();
   let couponRedemptionsExpired = 0;
+  let eventPrizeAwardsExpired = 0;
   let failures = 0;
   const errorDetails: Array<{ stage: string; message: string; entityId?: string }> = [];
   const recordFailure = (stage: string, error: unknown, entityId?: string) => {
