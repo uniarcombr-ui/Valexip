@@ -690,3 +690,13 @@ Esta seção consolida as decisões explícitas do responsável pelo produto par
 - Os três fluxos devem possuir estados, registros, serviços e trilhas de auditoria próprios. Uma baixa não pode alterar ou quitar outro fluxo.
 - Os dados e operações pertencem exclusivamente ao banco e ao domínio independente de Eventos e Sorteios, conforme a seção 22.
 - Nenhuma dessas funcionalidades deve ser considerada operacionalmente habilitada antes de schema, migrations, APIs, interface, segurança, concorrência, expiração e testes de integração estarem implementados e validados.
+
+
+### 25.5 Expiração automática e reconciliação
+
+- A rotina interna protegida de manutenção consulta o banco isolado de Eventos por meio de `EVENTS_DATABASE_URL`; não utiliza nem mistura a conexão do módulo de benefícios.
+- A rotina seleciona em lotes limitados os prêmios cujo estado ainda é `PENDING` e cujo prazo de sete dias já terminou.
+- Cada prêmio é bloqueado e atualizado condicionalmente dentro de transação serializável. A mudança para `EXPIRED` e o registro de auditoria são confirmados juntos; execuções repetidas não duplicam a baixa.
+- Prêmios com resgate já solicitado (`REDEMPTION_REQUESTED`) não são expirados por essa rotina. Solicitações iniciadas dentro do prazo permanecem sujeitas à consulta canônica e reconciliação do provedor, sem permitir novo pedido ou pagamento duplicado.
+- Falhas por registro são reportadas sem interromper o processamento dos demais itens do lote. O endpoint de manutenção continua exigindo o segredo interno.
+- A existência da rotina não configura, por si só, sua frequência de execução: o agendamento da infraestrutura deve chamar o endpoint com `ROUND_SCHEDULER_SECRET`. Enquanto essa chamada periódica não estiver configurada e comprovada no ambiente, não declarar a expiração automática como ativa em produção.
