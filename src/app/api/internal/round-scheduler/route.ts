@@ -92,9 +92,57 @@ export async function POST(request: NextRequest) {
     recordFailure("coupon_redemption_expiration_scan", error);
   }
 
+
+  // Expire only unrequested event awards. A redemption already requested
+  // within the seven-day window must remain available for provider reconciliation.
+  try {
+    const expiredAwards = await eventsPrisma.eventPrizeAward.findMany({
+      where: { status: "PENDING", expiresAt: { lte: now } },
+      select: { id: true, couponId: true, occurrenceId: true, occurrencePrizeId: true, expiresAt: true },
+      orderBy: [{ expiresAt: "asc" }, { id: "asc" }],
+      take: 500,
+    });
+
+    for (const candidate of expiredAwards) {
+      try {
+        await eventsPrisma.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT "id" FROM "EventPrizeAward" WHERE "id" = ${candidate.id} FOR UPDATE`;
+          const changed = await tx.eventPrizeAward.updateMany({
+            where: { id: candidate.id, status: "PENDING", expiresAt: { lte: now } },
+            data: { status: "EXPIRED" },
+          });
+          if (changed.count !== 1) return;
+
+          await tx.eventAuditEvent.create({
+            data: {
+              action: "EVENT_PRIZE_AWARD_EXPIRED",
+              entityType: "EventPrizeAward",
+              entityId: candidate.id,
+              metadata: {
+                couponId: candidate.couponId,
+                occurrenceId: candidate.occurrenceId,
+                occurrencePrizeId: candidate.occurrencePrizeId,
+                expiresAt: candidate.expiresAt.toISOString(),
+                expiredAt: now.toISOString(),
+                rule: "7 dias corridos após a confirmação do sorteio",
+                unrequestedRedemptionExpired: true,
+              },
+            },
+          });
+          eventPrizeAwardsExpired += 1;
+        }, { isolationLevel: "Serializable", maxWait: 15_000, timeout: 30_000 });
+      } catch (error) {
+        recordFailure("event_prize_award_expiration", error, candidate.id);
+      }
+    }
+  } catch (error) {
+    recordFailure("event_prize_award_expiration_scan", error);
+  }
+
   return NextResponse.json({
     ok: failures === 0,
     couponRedemptionsExpired,
+    eventPrizeAwardsExpired,
     failures,
     errorDetails,
   }, {
