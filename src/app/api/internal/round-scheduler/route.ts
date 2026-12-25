@@ -16,7 +16,7 @@ function safeSecretMatch(actual: string | null, expected: string): boolean {
 }
 
 /**
- * Protected maintenance worker for the benefits platform.
+ * Protected maintenance worker for benefits and the isolated Events domain.
  * Numeric-game round creation, draws, purchase allocation and numeric prize
  * settlement are retired. Historical records remain untouched.
  */
