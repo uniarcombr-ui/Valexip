@@ -14,6 +14,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth/session", () => ({
   authPrisma: { $queryRaw: mocks.queryRaw, $transaction: mocks.transaction },
 }));
+vi.mock("@/lib/events/prisma", () => ({
+  eventsPrisma: {
+    eventPrizeAward: { findMany: mocks.awardFindMany },
+    $transaction: mocks.eventTransaction,
+  },
+}));
 
 import { POST } from "./route";
 
@@ -29,7 +35,13 @@ describe("POST /api/internal/round-scheduler — coupon maintenance only", () =>
     vi.clearAllMocks();
     vi.stubEnv("ROUND_SCHEDULER_SECRET", "test-secret-long-enough");
     mocks.queryRaw.mockResolvedValue([]);
-    mocks.auditCreate.mockResolvedValue({});\n    mocks.awardFindMany.mockResolvedValue([]);\n    mocks.eventAuditCreate.mockResolvedValue({});\n    mocks.awardUpdateMany.mockResolvedValue({ count: 1 });\n    mocks.eventTransaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) =>\n      callback({ $queryRaw: mocks.eventQueryRaw, eventPrizeAward: { updateMany: mocks.awardUpdateMany }, eventAuditEvent: { create: mocks.eventAuditCreate } }),\n    );
+    mocks.auditCreate.mockResolvedValue({});
+    mocks.awardFindMany.mockResolvedValue([]);
+    mocks.eventAuditCreate.mockResolvedValue({});
+    mocks.awardUpdateMany.mockResolvedValue({ count: 1 });
+    mocks.eventTransaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) =>
+      callback({ $queryRaw: mocks.eventQueryRaw, eventPrizeAward: { updateMany: mocks.awardUpdateMany }, eventAuditEvent: { create: mocks.eventAuditCreate } }),
+    );
     mocks.transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) =>
       callback({ $queryRaw: mocks.queryRaw, auditEvent: { create: mocks.auditCreate } }),
     );
@@ -47,6 +59,7 @@ describe("POST /api/internal/round-scheduler — coupon maintenance only", () =>
     expect(await response.json()).toMatchObject({
       ok: true,
       couponRedemptionsExpired: 0,
+      eventPrizeAwardsExpired: 0,
       failures: 0,
       errorDetails: [],
     });
@@ -85,4 +98,39 @@ describe("POST /api/internal/round-scheduler — coupon maintenance only", () =>
       errorDetails: [{ stage: "coupon_redemption_expiration", entityId: "coupon-expired-failure" }],
     });
   });
+
+  it("expires pending event awards after seven days and records an audit event", async () => {
+    const expiresAt = new Date("2026-12-17T12:00:00.000Z");
+    mocks.awardFindMany.mockResolvedValueOnce([{
+      id: "award-expired-1",
+      couponId: "event-coupon-1",
+      occurrenceId: "occurrence-1",
+      occurrencePrizeId: "prize-1",
+      expiresAt,
+    }]);
+    mocks.eventQueryRaw.mockResolvedValueOnce([{ id: "award-expired-1" }]);
+
+    const response = await POST(request("Bearer test-secret-long-enough") as never);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ ok: true, eventPrizeAwardsExpired: 1, failures: 0 });
+    expect(mocks.awardUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ id: "award-expired-1", status: "PENDING" }),
+      data: { status: "EXPIRED" },
+    }));
+    expect(mocks.eventAuditCreate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        action: "EVENT_PRIZE_AWARD_EXPIRED",
+        entityType: "EventPrizeAward",
+        entityId: "award-expired-1",
+      }),
+    }));
+  });
+
+  it("does not expire awards that have already entered redemption", async () => {
+    mocks.awardFindMany.mockResolvedValueOnce([]);
+    const response = await POST(request("Bearer test-secret-long-enough") as never);
+    expect(response.status).toBe(200);
+    expect(mocks.eventTransaction).not.toHaveBeenCalled();
+  });
+
 });
