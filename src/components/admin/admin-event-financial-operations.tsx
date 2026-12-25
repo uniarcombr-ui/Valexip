@@ -40,8 +40,6 @@ export function AdminEventFinancialOperations() {
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const [awardResponse, settlementResponse] = await Promise.all([
         fetch("/api/admin/events/awards", { cache: "no-store" }),
@@ -50,6 +48,7 @@ export function AdminEventFinancialOperations() {
       const [awardBody, settlementBody] = await Promise.all([awardResponse.json(), settlementResponse.json()]);
       if (!awardResponse.ok) throw new Error(awardBody.error ?? "Não foi possível carregar as entregas pendentes.");
       if (!settlementResponse.ok) throw new Error(settlementBody.error ?? "Não foi possível carregar os pagamentos dos eventos.");
+      setError("");
       setAwards(awardBody.awards as Award[]);
       setSettlements(settlementBody.settlements as Settlement[]);
     } catch (reason) {
@@ -176,7 +175,7 @@ export function AdminEventFinancialOperations() {
           </article>
         ))}
       </div>
-      <button type="button" className="secondary-button" disabled={loading || Boolean(savingId)} onClick={() => void load()}>Atualizar operações</button>
+      <button type="button" className="secondary-button" disabled={loading || Boolean(savingId)} onClick={() => { setLoading(true); void load(); }}>Atualizar operações</button>
     </section>
   );
 }
