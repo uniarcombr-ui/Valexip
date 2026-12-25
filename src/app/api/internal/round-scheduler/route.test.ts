@@ -5,6 +5,11 @@ const mocks = vi.hoisted(() => ({
   queryRaw: vi.fn(),
   transaction: vi.fn(),
   auditCreate: vi.fn(),
+  awardFindMany: vi.fn(),
+  awardUpdateMany: vi.fn(),
+  eventAuditCreate: vi.fn(),
+  eventTransaction: vi.fn(),
+  eventQueryRaw: vi.fn(),
 }));
 vi.mock("@/lib/auth/session", () => ({
   authPrisma: { $queryRaw: mocks.queryRaw, $transaction: mocks.transaction },
@@ -24,7 +29,7 @@ describe("POST /api/internal/round-scheduler — coupon maintenance only", () =>
     vi.clearAllMocks();
     vi.stubEnv("ROUND_SCHEDULER_SECRET", "test-secret-long-enough");
     mocks.queryRaw.mockResolvedValue([]);
-    mocks.auditCreate.mockResolvedValue({});
+    mocks.auditCreate.mockResolvedValue({});\n    mocks.awardFindMany.mockResolvedValue([]);\n    mocks.eventAuditCreate.mockResolvedValue({});\n    mocks.awardUpdateMany.mockResolvedValue({ count: 1 });\n    mocks.eventTransaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) =>\n      callback({ $queryRaw: mocks.eventQueryRaw, eventPrizeAward: { updateMany: mocks.awardUpdateMany }, eventAuditEvent: { create: mocks.eventAuditCreate } }),\n    );
     mocks.transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) =>
       callback({ $queryRaw: mocks.queryRaw, auditEvent: { create: mocks.auditCreate } }),
     );
