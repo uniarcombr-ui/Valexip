@@ -25,6 +25,11 @@ enum CouponDrawMode {
   SHARED
 }
 
+enum PrizeModality {
+  PIX
+  GOODS
+}
+
 enum CouponStatus {
   ACTIVE
   WINNER
@@ -201,7 +206,9 @@ model Store {
   status                   AccountStatus @default(ACTIVE)
   /// Legacy snapshot field; new store economics are fixed at 40/40/20.
   commissionRateBasisPoints Int           @default(4000)
-  couponDrawMode            CouponDrawMode @default(INDIVIDUAL)
+  couponDrawMode            CouponDrawMode @default(SHARED)
+  prizePixEnabled            Boolean        @default(false)
+  prizeGoodsEnabled          Boolean        @default(false)
   couponLimit              Int           @default(100)
   /// Individual batch settings; null for stores that participate in the shared queue.
   couponBatchSize          Int?          @default(100)
@@ -742,6 +749,7 @@ model Coupon {
   issuedById                 String
   batchId                    String
   purchaseAmountCents        Int
+  prizeModality              PrizeModality
   /// Legacy field retained for historical compatibility; new coupons snapshot the fixed 40% platform share.
   commissionRateBasisPoints  Int
   platformFeeCents           Int
