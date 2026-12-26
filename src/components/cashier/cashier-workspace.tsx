@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { CashierCouponForm } from "@/components/cashier/cashier-coupon-form";
 import { CashierCouponLookup } from "@/components/cashier/cashier-coupon-lookup";
+import { CashierStoreWallet } from "@/components/cashier/cashier-store-wallet";
 import { LogoutButton } from "@/components/auth/logout-button";
 
 export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
-  const [screen, setScreen] = useState<"sale" | "lookup">("sale");
+  const [screen, setScreen] = useState<"sale" | "lookup" | "wallet">("sale");
   const goHome = useCallback(() => setScreen("sale"), []);
 
   useEffect(() => {
@@ -35,9 +36,12 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
       )}
       {screen === "sale"
         ? <CashierCouponForm appMode={appMode} onScan={() => setScreen("lookup")} />
-        : <CashierCouponLookup onHome={goHome} />}
+        : screen === "lookup"
+          ? <CashierCouponLookup onHome={goHome} />
+          : <CashierStoreWallet onBack={goHome} />}
       {appMode && (
         <footer className="cashier-workspace-footer">
+          {screen !== "wallet" && <button type="button" onClick={() => setScreen("wallet")}>Carteira da loja</button>}
           <LogoutButton cashierApp />
         </footer>
       )}
