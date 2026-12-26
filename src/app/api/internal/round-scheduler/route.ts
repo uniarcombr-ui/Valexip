@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   const recordFailure = (stage: string, error: unknown, entityId?: string) => {
     const message = error instanceof Error ? error.message : String(error);
     errorDetails.push({ stage, message, ...(entityId ? { entityId } : {}) });
-    console.error("[benefits-maintenance] stage failed", { stage, entityId, error: message });
+    console.error("[platform-maintenance] stage failed", { stage, entityId, error: message });
     failures += 1;
   };
 
@@ -105,13 +105,13 @@ export async function POST(request: NextRequest) {
 
     for (const candidate of expiredAwards) {
       try {
-        await eventsPrisma.$transaction(async (tx) => {
+        const expired = await eventsPrisma.$transaction(async (tx) => {
           await tx.$queryRaw`SELECT "id" FROM "EventPrizeAward" WHERE "id" = ${candidate.id} FOR UPDATE`;
           const changed = await tx.eventPrizeAward.updateMany({
             where: { id: candidate.id, status: "PENDING", expiresAt: { lte: now } },
             data: { status: "EXPIRED" },
           });
-          if (changed.count !== 1) return;
+          if (changed.count !== 1) return false;
 
           await tx.eventAuditEvent.create({
             data: {
@@ -129,8 +129,9 @@ export async function POST(request: NextRequest) {
               },
             },
           });
-          eventPrizeAwardsExpired += 1;
+          return true;
         }, { isolationLevel: "Serializable", maxWait: 15_000, timeout: 30_000 });
+        if (expired) eventPrizeAwardsExpired += 1;
       } catch (error) {
         recordFailure("event_prize_award_expiration", error, candidate.id);
       }
