@@ -17,14 +17,16 @@ const createSchema = z.object({
   username: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_.-]+$/),
   password: z.string().min(6).max(1024),
   whatsapp: z.string().trim().min(10).max(24),
-  couponDrawMode: z.enum(["INDIVIDUAL", "SHARED"]),
+  couponDrawMode: z.literal("SHARED").default("SHARED"),
+  prizePixEnabled: z.boolean(),
+  prizeGoodsEnabled: z.boolean(),
   couponBatchSize: z.number().int().min(1).max(100000).optional(),
   couponWinnersPerBatch: z.number().int().min(1).max(100000).optional(),
   couponLimit: z.number().int().min(1).max(100000).default(100),
   storePixKey: z.string().trim().min(3).max(200),
   storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]),
   storePixKeyOwnershipConfirmed: z.boolean().default(false),
-}).strict();
+}).strict().refine((value) => value.prizePixEnabled || value.prizeGoodsEnabled, "Habilite ao menos uma modalidade de prêmio.");
 
 async function requireAdmin(request: NextRequest) {
   const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
@@ -39,7 +41,7 @@ export async function GET(request: NextRequest) {
   try {
     const stores = await authPrisma.store.findMany({
       select: {
-        id: true, name: true, status: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true,
+        id: true, name: true, status: true, couponDrawMode: true, prizePixEnabled: true, prizeGoodsEnabled: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true,
         adminUser: { select: { id: true, username: true, fullName: true, whatsapp: true, status: true } },
         pixKey: { select: { keyMasked: true, keyType: true, validatedAt: true } },
         _count: { select: { users: true } },
@@ -97,13 +99,15 @@ export async function POST(request: NextRequest) {
         data: {
           name: parsed.data.name,
           couponDrawMode: "SHARED",
+          prizePixEnabled: parsed.data.prizePixEnabled,
+          prizeGoodsEnabled: parsed.data.prizeGoodsEnabled,
           couponBatchSize: null,
           couponWinnersPerBatch: null,
           couponLimit: parsed.data.couponLimit,
           adminUserId: adminUser.id,
           users: { connect: { id: adminUser.id } },
         },
-        select: { id: true, name: true, status: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true },
+        select: { id: true, name: true, status: true, couponDrawMode: true, prizePixEnabled: true, prizeGoodsEnabled: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true },
       });
       const pixKey = await tx.storePixKey.create({
         data: { storeId: createdStore.id, keyCiphertext: encryptStorePixKey(parsedPixKey.pixKey), keyMasked: maskPixKey(parsedPixKey.pixKey), keyType: parsedPixKey.pixKeyType, validatedAt: parsed.data.storePixKeyOwnershipConfirmed ? new Date() : null },
@@ -115,7 +119,7 @@ export async function POST(request: NextRequest) {
           metadata: {
             name: createdStore.name, adminUserId: adminUser.id, adminUsername: adminUser.username,
             adminFullName: adminUser.fullName, adminWhatsapp: adminUser.whatsapp,
-            couponDrawMode: createdStore.couponDrawMode, couponBatchSize: createdStore.couponBatchSize, couponWinnersPerBatch: createdStore.couponWinnersPerBatch, couponLimit: createdStore.couponLimit,
+            couponDrawMode: createdStore.couponDrawMode, prizePixEnabled: createdStore.prizePixEnabled, prizeGoodsEnabled: createdStore.prizeGoodsEnabled, couponBatchSize: createdStore.couponBatchSize, couponWinnersPerBatch: createdStore.couponWinnersPerBatch, couponLimit: createdStore.couponLimit,
             storePixKeyMasked: pixKey.keyMasked, storePixKeyType: pixKey.keyType, storePixKeyOwnershipVerified: Boolean(parsed.data.storePixKeyOwnershipConfirmed),
           },
         },
