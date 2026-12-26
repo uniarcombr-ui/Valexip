@@ -205,3 +205,20 @@ Os seguintes parâmetros comerciais e numéricos **não foram definidos** e deve
 - Qualquer valor final de prêmio ou fórmula financeira que dependa dos parâmetros acima.
 
 Até que haja decisão expressa, esses itens devem permanecer configuráveis ou pendentes, sem valores padrão inventados, sem hardcode e sem reutilizar automaticamente percentuais, quantidades ou preços de regras antigas. As regras operacionais de fila, integridade, validade, agrupamento, identificação de produto e resgate deste aditivo já são decisões vigentes e não dependem da definição desses números.
+
+
+---
+
+# Aditivo de prevalência — fila global única e modalidade do prêmio (26/12/2026)
+
+Este aditivo corrige e substitui, para a arquitetura vigente do Pix Prêmio, as descrições anteriores deste documento sobre filas individuais por loja e modalidades de sorteio individual/compartilhado. Este arquivo contém conteúdo histórico; em caso de conflito, prevalece a seção 12 de [APE_FINANCIAL_AND_CASHIER_DECISIONS_2026-12-26.md](APE_FINANCIAL_AND_CASHIER_DECISIONS_2026-12-26.md).
+
+- Todas as lojas vinculadas à APE alimentam **uma única fila global do Pix Prêmio**.
+- Existe somente **um grupo global ativo em formação por vez**, compartilhado por todas as lojas.
+- O mesmo grupo pode conter títulos de Prêmio Pix e Prêmio Mercadoria. Cada título registra sua modalidade, mas a modalidade não cria fila nem grupo separado.
+- Ao completar/fechar e sortear o grupo, o sistema cria automaticamente o próximo grupo global, que recebe as emissões de todas as lojas. Nunca existem dois grupos Pix Prêmio simultaneamente em formação.
+- O cadastro da loja habilita Prêmio Pix, Prêmio Mercadoria ou ambos. A maquininha oferece a escolha explícita da modalidade habilitada, e o servidor valida e grava essa modalidade no título.
+- Não existem filas individuais por loja nem filas/grupos separados por modalidade no Pix Prêmio.
+- Eventos e Sorteios seguem regra distinta: cada evento possui grupo independente para cada modalidade de prêmio habilitada, sem compartilhamento entre eventos ou modalidades. Consultar o documento financeiro, seção 12, e o documento [EVENTS_PRIZES_INDEPENDENT_QUEUES_DESIGN.md](EVENTS_PRIZES_INDEPENDENT_QUEUES_DESIGN.md), seção 29.
+
+Não implementar as seções históricas deste arquivo quando divergirem deste aditivo ou dos documentos vigentes de decisões da APE.
