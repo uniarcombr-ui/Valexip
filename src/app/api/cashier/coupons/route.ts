@@ -80,6 +80,7 @@ export async function POST(request: NextRequest) {
         code: result.coupon.publicCode,
         storeName: store?.name ?? "Loja participante",
         purchaseAmountCents: result.coupon.purchaseAmountCents,
+        prizeModality: result.coupon.prizeModality,
         prizeAmountCents: result.batch?.prizePerWinnerCents ?? null,
         status: result.coupon.status,
         issuedAt: result.coupon.issuedAt.toISOString(),
