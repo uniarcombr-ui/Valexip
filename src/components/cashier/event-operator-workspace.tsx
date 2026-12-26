@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type EventTitlePrinterBridge = { imprimirTituloEventoJson?: (json: string, requestId: string) => void };
+type EventTitlePrinterBridge = {
+  imprimirCupomJson?: (json: string, requestId: string) => void;
+  imprimirTituloEventoJson?: (json: string, requestId: string) => void;
+};
 declare global { interface Window { AndroidPrinter?: EventTitlePrinterBridge; } }
 
 type FreeQueue = { id: string; queueOrigin: "FREE"; status: string; groups: { id: string; sequence: number; status: string; targetGroupSize: number; eligibleCount: number }[] };
