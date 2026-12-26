@@ -9,12 +9,12 @@ describe("fixed 40/40/20 financial allocation", () => {
     [9999, 4000, 4000, 1999],
   ])("splits %i cents into prize/platform/store shares", (amount, prize, platform, store) => {
     const shares = calculateFinancialSharesCents(amount);
-    expect(shares).toEqual({ prizeShareCents: prize, platformShareCents: platform, storeShareCents: store });
-    expect(shares.prizeShareCents + shares.platformShareCents + shares.storeShareCents).toBe(amount);
+    expect(shares).toEqual({ version: 2, prizeShareCents: prize, platformShareCents: platform, beneficiaryShareCents: store });
+    expect(shares.prizeShareCents + shares.platformShareCents + shares.beneficiaryShareCents).toBe(amount);
   });
 
   it("rejects invalid gross amounts", () => {
-    expect(() => calculateFinancialSharesCents(99)).toThrow("COUPON_FINANCIAL_ALLOCATION_INPUT_INVALID");
+    expect(() => calculateFinancialSharesCents(99)).toThrow("FINANCIAL_DISTRIBUTION_AMOUNT_INVALID");
     expect(() => calculateFinancialSharesCents(0)).toThrow("COUPON_FINANCIAL_ALLOCATION_INPUT_INVALID");
   });
 });
