@@ -36,18 +36,18 @@ export default function PublicCapitalizationTitlePage({
 }: {
   params: Promise<{ publicCode: string }>;
 }) {
-  const [capitalization-title, setCoupon] = useState<PublicCapitalizationTitle | null>(null);
+  const [capitalizationTitle, setCapitalizationTitle] = useState<PublicCapitalizationTitle | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     void params.then(({ publicCode }) =>
-      fetch("/api/public/events/capitalization-titles/" + encodeURIComponent(publicCode), { cache: "no-store" })
+      fetch("/api/public/events/coupons/" + encodeURIComponent(publicCode), { cache: "no-store" })
         .then(async (response) => {
           const body = await response.json();
           if (!response.ok) throw new Error(body.error ?? "Não foi possível consultar o título de capitalização.");
-          if (active) setCoupon(body.capitalization-title as PublicCapitalizationTitle);
+          if (active) setCapitalizationTitle(body.coupon as PublicCapitalizationTitle);
         }),
     ).catch((reason) => {
       if (active) setError(reason instanceof Error ? reason.message : "Não foi possível consultar o título de capitalização.");
@@ -55,10 +55,10 @@ export default function PublicCapitalizationTitlePage({
     return () => { active = false; };
   }, [params]);
 
-  const presentation = capitalization-title ? statusPresentation(capitalization-title.status) : null;
+  const presentation = capitalizationTitle ? statusPresentation(capitalizationTitle.status) : null;
 
   return (
-    <main className="page-shell site-page-shell public-capitalization-title-page-shell">
+    <main className="page-shell site-page-shell public-coupon-page-shell">
       <header className="site-header site-header-scenery">
         <BrandLogo
           className="site-header-home-link"
@@ -66,27 +66,27 @@ export default function PublicCapitalizationTitlePage({
           imageStyle={{ width: "220px", height: "auto" }}
         />
       </header>
-      <section className="feature-card public-capitalization-title-page" aria-label="Consulta do Título de Capitalização de evento">
+      <section className="feature-card public-coupon-page" aria-label="Consulta do Título de Capitalização de evento">
         {loading ? (
-          <p className="public-capitalization-title-loading" role="status">Consultando Título de Capitalização…</p>
+          <p className="public-coupon-loading" role="status">Consultando Título de Capitalização…</p>
         ) : error ? (
           <p role="alert" className="note-inline form-feedback-error">{error}</p>
-        ) : capitalization-title && presentation ? (
-          <div className={`public-capitalization-title-result is-${presentation.tone}`} aria-live="polite">
+        ) : capitalizationTitle && presentation ? (
+          <div className={`public-coupon-result is-${presentation.tone}`} aria-live="polite">
             <h2>{presentation.title}</h2>
-            <p><strong>Evento:</strong> {capitalization-title.eventName}</p>
-            <p><strong>Realização:</strong> {capitalization-title.occurrenceName}</p>
-            <p><strong>Prêmio:</strong> {capitalization-title.prizeName}</p>
-            <p><strong>Grupo:</strong> {String(capitalization-title.groupNumber).padStart(3, "0")}</p>
-            <p><strong>Título de Capitalização:</strong> {capitalization-title.code}</p>
-            <p><strong>Participação:</strong> {capitalization-title.origin === "FREE" ? "Gratuita" : "Paga"}</p>
-            {capitalization-title.groupStatus === "OPEN" ? (
-              <p>Participações elegíveis no grupo: {capitalization-title.groupEligibleCount} de {capitalization-title.groupTargetSize}.</p>
+            <p><strong>Evento:</strong> {capitalizationTitle.eventName}</p>
+            <p><strong>Realização:</strong> {capitalizationTitle.occurrenceName}</p>
+            <p><strong>Prêmio:</strong> {capitalizationTitle.prizeName}</p>
+            <p><strong>Grupo:</strong> {String(capitalizationTitle.groupNumber).padStart(3, "0")}</p>
+            <p><strong>Título de Capitalização:</strong> {capitalizationTitle.code}</p>
+            <p><strong>Participação:</strong> {capitalizationTitle.origin === "FREE" ? "Gratuita" : "Paga"}</p>
+            {capitalizationTitle.groupStatus === "OPEN" ? (
+              <p>Participações elegíveis no grupo: {capitalizationTitle.groupEligibleCount} de {capitalizationTitle.groupTargetSize}.</p>
             ) : null}
-            {capitalization-title.status === "WINNER" && capitalization-title.prizeValueCents !== null ? (
-              <p className="public-capitalization-title-prize">Valor declarado do prêmio: <strong>{money(capitalization-title.prizeValueCents)}</strong></p>
+            {capitalizationTitle.status === "WINNER" && capitalizationTitle.prizeValueCents !== null ? (
+              <p className="public-coupon-prize">Valor declarado do prêmio: <strong>{money(capitalizationTitle.prizeValueCents)}</strong></p>
             ) : null}
-            {capitalization-title.drawnAt ? <p>Sorteio realizado em: {new Date(capitalization-title.drawnAt).toLocaleString("pt-BR")}</p> : null}
+            {capitalizationTitle.drawnAt ? <p>Sorteio realizado em: {new Date(capitalizationTitle.drawnAt).toLocaleString("pt-BR")}</p> : null}
           </div>
         ) : null}
       </section>
