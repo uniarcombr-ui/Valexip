@@ -147,12 +147,14 @@ export async function startCouponPixPayout(input: {
     const coupon = await tx.coupon.findUnique({
       where: { id: input.couponId },
       select: {
-        id: true, publicCode: true, storeId: true, purchaseAmountCents: true, status: true,
+        id: true, publicCode: true, storeId: true, purchaseAmountCents: true, prizeModality: true, status: true,
         customerRedemptionDeadline: true,
         batch: { select: { prizePerWinnerCents: true, prizeRuleVersion: true } },
       },
     });
     if (!coupon || coupon.storeId !== input.storeId || (input.publicCustomerRequest && coupon.publicCode !== input.publicCode)) throw new Error("COUPON_PAYOUT_NOT_FOUND");
+    if (coupon.prizeModality === "GOODS") throw new Error("COUPON_GOODS_REDEMPTION_REQUIRES_DELIVERY_CONFIRMATION");
+    if (coupon.prizeModality !== "PIX" && input.kind === "CUSTOMER_REDEMPTION") throw new Error("COUPON_PRIZE_MODALITY_INVALID");
     if (input.publicCustomerRequest && (!coupon.batch.prizePerWinnerCents || coupon.batch.prizePerWinnerCents < 1)) {
       throw new Error("COUPON_CUSTOMER_PRIZE_AMOUNT_UNAVAILABLE");
     }
