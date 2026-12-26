@@ -726,3 +726,52 @@ Esta seção consolida as decisões explícitas do responsável pelo produto par
 - Prêmios com resgate já solicitado (`REDEMPTION_REQUESTED`) não são expirados por essa rotina. Solicitações iniciadas dentro do prazo permanecem sujeitas à consulta canônica e reconciliação do provedor, sem permitir novo pedido ou pagamento duplicado.
 - Falhas por registro são reportadas sem interromper o processamento dos demais itens do lote. O endpoint de manutenção continua exigindo o segredo interno.
 - A existência da rotina não configura, por si só, sua frequência de execução: o agendamento da infraestrutura deve chamar o endpoint com `ROUND_SCHEDULER_SECRET`. Enquanto essa chamada periódica não estiver configurada e comprovada no ambiente, não declarar a expiração automática como ativa em produção.
+
+## 28. Padronização dos títulos próprios da APE e separação de produtos revendidos
+
+Esta seção registra as decisões aprovadas para a reformulação da apresentação dos produtos próprios da plataforma APE. Ela não altera por si só a natureza jurídica/regulatória de qualquer produto nem habilita fluxos financeiros que estejam desabilitados.
+
+### 28.1 Escopo dos produtos próprios
+
+- A nomenclatura e a apresentação de **Título de Capitalização** serão padronizadas nos produtos próprios da plataforma: Meu Vale Pix, Meu Vale Compra e Eventos e Sorteios.
+- A adequação é de apresentação, identificação, consulta e impressão, preservando as regras operacionais e financeiras já definidas para cada módulo.
+- A referência visual aprovada é o modelo compacto de impressão térmica definido pelo responsável do produto. A implementação deverá respeitar sua hierarquia visual, proporções, limpeza e legibilidade.
+- O QR Code existente de identificação/consulta do título deve ser preservado e impresso com dimensão suficiente para leitura confiável. Ele não se confunde com QR Code Pix de cobrança ou pagamento.
+- Não inserir número de portaria, processo, autorização ou referência regulatória até que o responsável forneça os dados corretos e aprove sua inclusão. Não gerar números fictícios.
+
+### 28.2 Padrão do comprovante térmico
+
+- A marca **APE** deve aparecer em tamanho proporcional ao título, com destaque equilibrado, sem dominar o cabeçalho.
+- O cabeçalho deve apresentar **TÍTULO DE CAPITALIZAÇÃO**. A expressão **COMPROVANTE DO TÍTULO** foi descartada por ser redundante.
+- A identificação operacional deve apresentar **Nº DO GRUPO** no lugar de **Nº DO TÍTULO**, conforme a decisão para o modelo de impressão aprovado.
+- Exibir também o número da sorte quando aplicável ao fluxo e aos dados existentes.
+- Manter QR Code grande, centralizado e com margem/silêncio adequados à leitura.
+- Manter a orientação **“Guarde este comprovante.”** no rodapé.
+- A impressão deve ser compacta, com comprimento de referência aproximado de 8 a 10 cm, condicionado à largura e às capacidades reais da impressora térmica (58 mm ou 80 mm). Evitar conteúdo que provoque linhas desnecessárias, quebras de título ou recibo excessivamente comprido.
+- O layout de referência é visual; a impressão real deve usar o código/QR Code válido e os dados efetivos do título, grupo e sorteio. Não imprimir elementos ilustrativos ou valores fictícios.
+- A ausência do nome do portador no comprovante é uma decisão de layout solicitada. A forma jurídica de titularidade/portabilidade deve seguir os documentos aplicáveis ao produto e não será declarada ou alterada apenas pelo layout.
+
+### 28.3 Regras financeiras e operacionais preservadas nos produtos próprios
+
+- A divisão comercial aprovada para os produtos próprios permanece: **50% para prêmios, 20% para a loja ou evento/beneficiário conforme o módulo, e 30% para a plataforma**.
+- Os 20% da loja ou do evento e os 30% da plataforma permanecem regras internas dos produtos próprios da APE. Não são condições dos títulos de terceiros revendidos pela plataforma.
+- A regra interna de expiração do direito ao prêmio após sete dias permanece nos produtos próprios, conforme as regras já documentadas para cada fluxo. Esta regra não deve ser aplicada aos títulos de terceiros.
+- Esta padronização não autoriza ativar checkout, pagamentos, transferências, distribuição financeira ou emissão paga que ainda estejam desabilitados ou pendentes de implementação e testes.
+- Não alterar filas, separação FREE/PAID, grupos, sorteios, regras de elegibilidade, liquidação ou APIs financeiras apenas para adequar a aparência do título. Alterações técnicas de nomenclatura devem preservar os contratos e a integridade existentes, salvo decisão específica posterior.
+
+### 28.4 Revenda independente de títulos Bahia dá Sorte
+
+- A plataforma poderá oferecer, como produto adicional, títulos do **Bahia dá Sorte** revendidos pelo responsável da plataforma após seu cadastro comercial como revendedor.
+- Essa revenda é independente dos títulos próprios da APE. Os títulos Bahia dá Sorte conservam emissora, plano, identidade, condições gerais, regras de participação, prêmios, resgate e demais condições próprias do emissor.
+- O rateio interno 50/20/30 e a expiração interna de sete dias dos produtos próprios da APE não se aplicam aos títulos Bahia dá Sorte.
+- A referência ao Bahia dá Sorte nesta documentação serve apenas para registrar a existência de um produto externo revendível e a separação de seus fluxos. Não implica associação, parceria de emissão, vínculo institucional, autorização para uso de marca além do permitido ao revendedor ou adoção de seu regulamento pelos produtos próprios da APE.
+- A integração comercial/técnica da revenda será tratada separadamente, conforme os recursos e condições efetivamente fornecidos ao revendedor, sem misturar registros, QR Codes, regras ou liquidações dos produtos próprios.
+
+### 28.5 Abrangência da adequação
+
+- A nomenclatura, o padrão visual e os textos de apresentação devem ser revisados em todas as interfaces relevantes dos produtos próprios: maquininha/APK, emissão, impressão térmica, consulta pública, telas administrativas, mensagens de API e materiais de suporte.
+- A revisão deve identificar os nomes técnicos legados (por exemplo, `EventCoupon` e rotas antigas) e decidir, com análise de impacto e testes, quais precisam ser renomeados. Não realizar substituições textuais globais que alterem contratos, identificadores, estilos ou integrações sem validação.
+- A API deve continuar sendo a fonte de verdade para dados e regras de cada produto. A apresentação do título não pode permitir mistura de produtos, filas, grupos, pagamentos, saldos ou resultados.
+- Antes de considerar concluída a adequação, executar testes de emissão, idempotência, consulta pública, QR Code, impressão térmica, largura/comprimento, quebra de linhas e isolamento entre os produtos.
+- Esta seção complementa as decisões anteriores e prevalece sobre nomenclaturas de interface incompatíveis. Não revoga nem substitui as condições contratuais ou regras específicas já existentes de cada módulo.
+
