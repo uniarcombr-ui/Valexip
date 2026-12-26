@@ -58,7 +58,7 @@ export function AdminEventFinancialOperations() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   async function confirmDelivery(awardId: string) {
     const recipientName = (awardNames[awardId] ?? "").trim();
