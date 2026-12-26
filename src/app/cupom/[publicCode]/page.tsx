@@ -6,6 +6,7 @@ import { BrandLogo } from "@/components/brand-logo";
 type PublicCoupon = {
   code: string;
   prizeAmountCents: number | null;
+  prizeModality: "PIX" | "GOODS";
   status: "ACTIVE" | "WINNER" | "REDEEMED" | "EXPIRED" | "STORE_CLAIMABLE" | "STORE_REDEEMED";
   redemptionDeadline: string | null;
   batchStatus: "OPEN" | "DRAWN";
@@ -102,12 +103,15 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
         ) : coupon && result ? (
           <div className={`public-coupon-result is-${result.tone}`} aria-live="polite">
             <h2>{result.title}</h2>
-            {result.tone === "winner" && coupon.prizeAmountCents !== null && (
+            {result.tone === "winner" && coupon.prizeModality === "GOODS" && (
+              <p>Este título corresponde a <strong>Prêmio Mercadoria</strong>. Para receber, o ganhador deve comparecer à loja de origem dentro do prazo, apresentar este QR Code e receber o produto. Não informe chave Pix nesta página.</p>
+            )}
+            {result.tone === "winner" && coupon.prizeModality === "PIX" && coupon.prizeAmountCents !== null && (
               <p className="public-coupon-prize">
                 Valor do prêmio: <strong>{money(coupon.prizeAmountCents)}</strong>
               </p>
             )}
-            {canRedeem && (
+            {canRedeem && coupon.prizeModality === "PIX" && (
               <form className="admin-round-create public-coupon-pix-form" onSubmit={requestPrizePix}>
                 <label>Tipo da chave Pix
                   <select value={pixKeyType} onChange={(event) => setPixKeyType(event.target.value as PixKeyType)} required>
@@ -126,6 +130,7 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
                 </div>
               </form>
             )}
+            {canRedeem && coupon.prizeModality === "GOODS" && <p>Prazo para resgate: <strong>{new Date(coupon.redemptionDeadline!).toLocaleString("pt-BR")}</strong></p>}
             {payoutMessage && <p className="note-inline" role="status">{payoutMessage}</p>}
           </div>
         ) : null}
