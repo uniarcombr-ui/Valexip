@@ -776,3 +776,13 @@ Esta seção registra as decisões aprovadas para a reformulação da apresenta�
 - Antes de considerar concluída a adequação, executar testes de emissão, idempotência, consulta pública, QR Code, impressão térmica, largura/comprimento, quebra de linhas e isolamento entre os produtos.
 - Esta seção complementa as decisões anteriores e prevalece sobre nomenclaturas de interface incompatíveis. Não revoga nem substitui as condições contratuais ou regras específicas já existentes de cada módulo.
 
+### 28.6 Integração de impressão do módulo Eventos e Sorteios no APK
+
+- O APK operacional oferece entradas separadas para Meu Vale Pix e para Eventos e Sorteios. A autenticação de Eventos usa exclusivamente a sessão e os papéis do domínio `events`; o APK não deve conceder ao operador acesso às rotas administrativas.
+- A emissão de participação de Eventos continua sendo realizada pela API autenticada e pelo serviço de filas. A impressão é iniciada somente após a resposta bem-sucedida da emissão, usando o código público retornado pelo servidor e o número real do grupo.
+- O QR Code do título deve apontar para a rota pública `/eventos/cupom/{publicCode}`. Não reutilizar QR Code Pix, código de cobrança, identificador de pagamento ou QR Code de outro produto.
+- O APK possui uma ponte nativa própria `AndroidPrinter.imprimirTituloEventoJson` e um renderizador isolado `EventTitleBitmapGenerator`. O fluxo de Eventos não deve reutilizar o conteúdo visual ou o DTO do cupom Meu Vale Pix nem o recibo de resgate.
+- O transporte térmico atual é ESC/POS raster por Bluetooth Classic SPP e está limitado a 384 pontos (perfil de 58 mm). Não declarar suporte a 80 mm até implementar e validar esse perfil.
+- A primeira integração técnica ainda é parcial: o renderizador atual usa a identificação textual APE e precisa incorporar o arquivo oficial da logomarca, com proporção e tamanho aprovados, antes de considerar o layout final concluído. A amostra deve ser conferida em papel real quanto a uma linha no cabeçalho, legibilidade do QR Code, comprimento e margens.
+- A impressão física não é garantida pelo retorno do socket Bluetooth. O aplicativo deve informar o resultado de transporte sem afirmar que o papel foi efetivamente impresso; em falha durante envio, não repetir automaticamente para evitar duplicidade.
+- A integração só será considerada concluída após TypeScript, lint, testes, compilação APK, autenticação real de operador, seleção de impressora, impressão física e leitura do QR Code serem validados. Não publicar APK nem alterar `main` sem autorização.
