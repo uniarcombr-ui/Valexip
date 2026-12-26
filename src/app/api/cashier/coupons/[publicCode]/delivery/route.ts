@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { Prisma } from "@/generated/prisma/client";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 
 export const runtime = "nodejs";
@@ -31,6 +32,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: "Acesso operacional não autorizado." }, { status: 403, headers });
   }
 
+  const storeId = user.storeId;
   const { publicCode } = await context.params;
   if (!/^[A-Za-z0-9_-]{24}$/.test(publicCode)) {
     return NextResponse.json({ error: "Título não encontrado nesta loja." }, { status: 404, headers });
@@ -45,7 +47,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const result = await authPrisma.$transaction(async (tx) => {
       const coupons = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT "id" FROM "Coupon"
-        WHERE "publicCode" = ${publicCode} AND "storeId" = ${user.storeId}
+        WHERE "publicCode" = ${publicCode} AND "storeId" = ${storeId}
         FOR UPDATE
       `;
       const couponId = coupons[0]?.id;
@@ -81,7 +83,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       const receiptCode = "APE-" + randomBytes(10).toString("hex").toUpperCase();
       const entry = await tx.storeWalletLedgerEntry.create({
         data: {
-          storeId: user.storeId,
+          storeId,
           couponId: coupon.id,
           actorId: user.id,
           entryType: "GOODS_DELIVERY_CREDIT",
@@ -107,7 +109,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
           action: "COUPON_GOODS_DELIVERY_CONFIRMED",
           entityType: "Coupon",
           entityId: coupon.id,
-          metadata: { storeId: user.storeId, actorId: user.id, amountCents, receiptCode, ledgerEntryId: entry.id },
+          metadata: { storeId, actorId: user.id, amountCents, receiptCode, ledgerEntryId: entry.id },
         },
       });
       return { entry, replayed: false };
