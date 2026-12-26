@@ -17,6 +17,7 @@ type IssueResponse = {
 
 type AndroidPrinterBridge = {
   imprimirCupomJson?: (json: string, requestId: string) => void;
+  imprimirTituloEventoJson?: (json: string, requestId: string) => void;
 };
 
 declare global {
