@@ -20,8 +20,6 @@ const createSchema = z.object({
   couponDrawMode: z.literal("SHARED").default("SHARED"),
   prizePixEnabled: z.boolean(),
   prizeGoodsEnabled: z.boolean(),
-  couponBatchSize: z.number().int().min(1).max(100000).optional(),
-  couponWinnersPerBatch: z.number().int().min(1).max(100000).optional(),
   couponLimit: z.number().int().min(1).max(100000).default(100),
   storePixKey: z.string().trim().min(3).max(200),
   storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]),
@@ -41,7 +39,7 @@ export async function GET(request: NextRequest) {
   try {
     const stores = await authPrisma.store.findMany({
       select: {
-        id: true, name: true, status: true, couponDrawMode: true, prizePixEnabled: true, prizeGoodsEnabled: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true,
+        id: true, name: true, status: true, couponDrawMode: true, prizePixEnabled: true, prizeGoodsEnabled: true, couponLimit: true, createdAt: true,
         adminUser: { select: { id: true, username: true, fullName: true, whatsapp: true, status: true } },
         pixKey: { select: { keyMasked: true, keyType: true, validatedAt: true } },
         _count: { select: { users: true } },
@@ -101,9 +99,7 @@ export async function POST(request: NextRequest) {
           couponDrawMode: "SHARED",
           prizePixEnabled: parsed.data.prizePixEnabled,
           prizeGoodsEnabled: parsed.data.prizeGoodsEnabled,
-          couponBatchSize: null,
-          couponWinnersPerBatch: null,
-          couponLimit: parsed.data.couponLimit,
+                    couponLimit: parsed.data.couponLimit,
           adminUserId: adminUser.id,
           users: { connect: { id: adminUser.id } },
         },
@@ -119,7 +115,7 @@ export async function POST(request: NextRequest) {
           metadata: {
             name: createdStore.name, adminUserId: adminUser.id, adminUsername: adminUser.username,
             adminFullName: adminUser.fullName, adminWhatsapp: adminUser.whatsapp,
-            couponDrawMode: createdStore.couponDrawMode, prizePixEnabled: createdStore.prizePixEnabled, prizeGoodsEnabled: createdStore.prizeGoodsEnabled, couponBatchSize: createdStore.couponBatchSize, couponWinnersPerBatch: createdStore.couponWinnersPerBatch, couponLimit: createdStore.couponLimit,
+            couponDrawMode: createdStore.couponDrawMode, prizePixEnabled: createdStore.prizePixEnabled, prizeGoodsEnabled: createdStore.prizeGoodsEnabled, couponLimit: createdStore.couponLimit,
             storePixKeyMasked: pixKey.keyMasked, storePixKeyType: pixKey.keyType, storePixKeyOwnershipVerified: Boolean(parsed.data.storePixKeyOwnershipConfirmed),
           },
         },
