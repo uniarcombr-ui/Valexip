@@ -6,12 +6,9 @@ type Store = {
   id: string;
   name: string;
   status: "ACTIVE" | "BLOCKED" | "PENDING";
-  couponDrawMode: "INDIVIDUAL" | "SHARED";
+  couponDrawMode: "SHARED";
   prizePixEnabled: boolean;
   prizeGoodsEnabled: boolean;
-  couponBatchSize: number | null;
-  couponWinnersPerBatch: number | null;
-  couponDrawRuleVersion: number;
   couponLimit: number;
   storePixKey: { keyMasked: string; keyType: string; validated: boolean } | null;
   createdAt: string;
