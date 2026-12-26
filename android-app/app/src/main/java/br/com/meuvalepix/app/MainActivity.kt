@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val SITE_URL = "https://meuvalepix.com.br"
         private const val CASHIER_LOGIN_URL = "$SITE_URL/cashier-app-login"
+        private const val EVENTS_LOGIN_URL = "$SITE_URL/events/login"
     }
 
     private lateinit var webView: WebView
@@ -91,7 +92,13 @@ class MainActivity : ComponentActivity() {
         configureWebView()
         printerButton.setOnClickListener { requestBluetoothPermissions(autoOpenMenu = true) }
         // The app always starts at the dedicated CASHIER-only login.
-        webView.loadUrl(CASHIER_LOGIN_URL)
+        AlertDialog.Builder(this)
+            .setTitle("APE — Área de operação")
+            .setItems(arrayOf("Meu Vale Pix", "Eventos e Sorteios")) { _, selected ->
+                webView.loadUrl(if (selected == 0) CASHIER_LOGIN_URL else EVENTS_LOGIN_URL)
+            }
+            .setCancelable(false)
+            .show()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -127,7 +134,8 @@ class MainActivity : ComponentActivity() {
                 val pageUri = runCatching { url?.let { Uri.parse(it) } }.getOrNull()
                 val pagePath = pageUri?.path
                 val isCashierWorkspace = pagePath == "/cashier" && pageUri.getQueryParameter("app") == "1"
-                printerButton.visibility = if (pagePath == "/cashier-app-login" || isCashierWorkspace) View.VISIBLE else View.GONE
+                val isEventsWorkspace = pagePath == "/events/operator"
+                printerButton.visibility = if (pagePath == "/cashier-app-login" || pagePath == "/events/login" || isCashierWorkspace || isEventsWorkspace) View.VISIBLE else View.GONE
                 view?.evaluateJavascript("""
                     (function () {
                       function allowed(value) {
@@ -135,7 +143,7 @@ class MainActivity : ComponentActivity() {
                           var url = new URL(value, window.location.href);
                           if (url.origin !== window.location.origin) return false;
                           var path = url.pathname.replace(/\/+$/, '');
-                          return path === '/cashier-app-login' ||
+                          return path === '/cashier-app-login' || path === '/events/login' || path === '/events/operator' || path === '/events/change-password' ||
                             (path === '/cashier' && url.searchParams.get('app') === '1') ||
                             (path === '/change-password' && url.searchParams.get('app') === '1');
                         } catch (_) { return false; }
@@ -240,7 +248,7 @@ class MainActivity : ComponentActivity() {
         ) return false
 
         return when (uri.path?.trimEnd('/')) {
-            "/cashier-app-login" -> true
+            "/cashier-app-login", "/events/login", "/events/operator", "/events/change-password" -> true
             "/cashier" -> uri.getQueryParameter("app") == "1"
             "/change-password" -> uri.getQueryParameter("app") == "1"
             else -> false
