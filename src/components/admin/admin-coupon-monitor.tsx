@@ -7,6 +7,7 @@ type CouponRow = {
   publicCode: string;
   status: string;
   purchaseAmountCents: number;
+  prizeModality: "PIX" | "GOODS";
   issuedAt: string;
   drawnAt: string | null;
   customerRedemptionDeadline: string | null;
@@ -136,7 +137,7 @@ export function AdminCouponMonitor() {
             return (
               <article className="round-option" key={coupon.id}>
                 <strong>{coupon.store?.name ?? "Histórico sem loja vinculada"} · {labels[coupon.status] ?? coupon.status}</strong>
-                <p>Cupom: <strong>{coupon.publicCode}</strong> · {coupon.batch ? `Grupo #${coupon.batch.sequenceNumber}` : "Registro histórico"}</p>
+                <p>Cupom: <strong>{coupon.publicCode}</strong> · Modalidade: <strong>{coupon.prizeModality === "PIX" ? "Prêmio Pix" : "Prêmio Mercadoria"}</strong> · {coupon.batch ? `Grupo #${coupon.batch.sequenceNumber}` : "Registro histórico"}</p>
                 <p>Compra: <strong>{money(coupon.purchaseAmountCents)}</strong> · Prêmio individual: <strong>{coupon.batch?.prizePerWinnerCents == null ? "—" : money(coupon.batch.prizePerWinnerCents)}</strong></p>
                 {coupon.batch?.prizePoolCents != null && <p>Comissões: <strong>{money(coupon.batch.totalCommissionCents ?? 0)}</strong> · Fundo: <strong>{money(coupon.batch.prizePoolCents)}</strong> · Plataforma: <strong>{money(coupon.batch.platformShareCents ?? 0)}</strong> · Reserva da banca: <strong>{money(coupon.batch.bankReservedCents ?? 0)}</strong></p>}
                 <p>Emitido: {date(coupon.issuedAt)} · Sorteado: {date(coupon.drawnAt)}</p>
