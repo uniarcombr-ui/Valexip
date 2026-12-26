@@ -8,6 +8,7 @@ type CouponLookup = {
     code: string;
     status: string;
     prizeAmountCents: number | null;
+    prizeModality: "PIX" | "GOODS";
     purchaseAmountCents: number;
     batchStatus: string;
   };
@@ -185,8 +186,10 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
         {result && <article className="cashier-coupon-summary">
           <strong>{statusLabel(result.coupon)}</strong>
           <p>Cupom: <strong>{result.coupon.code}</strong></p>
-          {result.coupon.status === "WINNER" && <p>Valor do prêmio: <strong>{result.coupon.prizeAmountCents === null ? "A calcular" : money(result.coupon.prizeAmountCents)}</strong></p>}
-          {result.coupon.status === "WINNER" && <p>O ganhador deve abrir o QR Code no próprio celular e solicitar o pagamento na página pública. A maquininha não realiza saque nem transferência de prêmio.</p>}
+          {result.coupon.status === "WINNER" && <p>Modalidade: <strong>{result.coupon.prizeModality === "PIX" ? "Prêmio Pix" : "Prêmio Mercadoria"}</strong></p>}
+          {result.coupon.status === "WINNER" && result.coupon.prizeModality === "PIX" && <p>Valor do prêmio: <strong>{result.coupon.prizeAmountCents === null ? "A calcular" : money(result.coupon.prizeAmountCents)}</strong></p>}
+          {result.coupon.status === "WINNER" && result.coupon.prizeModality === "PIX" && <p>O ganhador deve abrir o QR Code no próprio celular e solicitar o pagamento na página pública. A maquininha não realiza saque nem transferência de prêmio.</p>}
+          {result.coupon.status === "WINNER" && result.coupon.prizeModality === "GOODS" && <p>O ganhador deve receber a mercadoria na loja de origem. A confirmação da entrega será realizada pelo operador na maquininha; não há saque Pix nesta modalidade.</p>}
         </article>}
       </section>
     </>
