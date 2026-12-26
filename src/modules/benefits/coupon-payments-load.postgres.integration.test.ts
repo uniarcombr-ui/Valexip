@@ -184,7 +184,7 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
     expect(new Set(providerMocks.createAsaasPixTransfer.mock.calls.map(([input]) => input.externalReference)).size).toBe(LOAD * 2);
   }, 180_000);
 
-  it("routes a customer goods redemption to the validated issuing-store Pix key", async () => {
+  it("does not transfer goods prizes directly to the store Pix key before delivery confirmation", async () => {
     const store = await authPrisma.store.findFirstOrThrow({
       where: { id: { in: storeIds } },
       select: { id: true, users: { where: { role: "CASHIER" }, select: { id: true }, take: 1 } },
@@ -207,23 +207,15 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
     });
     couponIds.push(coupon.id);
 
-    const payout = await startCouponPixPayout({
+    await expect(startCouponPixPayout({
       couponId: coupon.id,
       storeId: store.id,
       actorId: store.users[0]!.id,
       kind: "CUSTOMER_REDEMPTION",
       method: "GOODS",
-    });
+    })).rejects.toThrow("COUPON_GOODS_REDEMPTION_REQUIRES_DELIVERY_CONFIRMATION");
 
-    expect(payout.kind).toBe("CUSTOMER_REDEMPTION");
-    expect(payout.method).toBe("GOODS");
-    expect(payout.amountCents).toBe(4321);
-    expect(payout.pixKeyMasked).toBe("p***@example.test");
-    expect(providerMocks.createAsaasPixTransfer).toHaveBeenLastCalledWith(expect.objectContaining({
-      amountCents: 4321,
-      pixKey: `payout-store-${suffix}@example.test`,
-      pixKeyType: "EMAIL",
-    }));
+    expect(providerMocks.createAsaasPixTransfer).not.toHaveBeenCalled();
   });
 
   it("creates 300 independent store batch charges concurrently without mixing store balances", async () => {
