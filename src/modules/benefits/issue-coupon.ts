@@ -67,7 +67,7 @@ const GLOBAL_DRAW_CONFIG_ID = "global";
 
 async function issueSharedCoupon(
   tx: Prisma.TransactionClient,
-  input: { idempotencyKey: string; purchaseAmountCents: number },
+  input: { idempotencyKey: string; purchaseAmountCents: number; prizeModality: "PIX" | "GOODS" },
   actor: { id: string },
   store: { id: string },
   commissionRateBasisPoints: number,
@@ -173,6 +173,7 @@ async function issueSharedCoupon(
       issuedById: actor.id,
       batchId: currentBatch.id,
       purchaseAmountCents: input.purchaseAmountCents,
+      prizeModality: input.prizeModality,
       commissionRateBasisPoints,
       platformFeeCents,
       prizeShareCents,
@@ -455,10 +456,12 @@ export async function issueCoupon(input: {
   issuedById: string;
   idempotencyKey: string;
   purchaseAmountCents: number;
+  prizeModality: "PIX" | "GOODS";
 }) {
   if (!input.issuedById.trim()
     || input.idempotencyKey.length < 16
     || input.idempotencyKey.length > 200
+    || (input.prizeModality !== "PIX" && input.prizeModality !== "GOODS")
     || !Number.isSafeInteger(input.purchaseAmountCents)
     || input.purchaseAmountCents < 1
     || input.purchaseAmountCents > MAX_INT) {
@@ -483,6 +486,8 @@ export async function issueCoupon(input: {
           id: true,
           status: true,
           couponDrawMode: true,
+          prizePixEnabled: true,
+          prizeGoodsEnabled: true,
           couponLimit: true,
           couponBatchSize: true,
           couponWinnersPerBatch: true,
@@ -499,6 +504,10 @@ export async function issueCoupon(input: {
         return { coupon: existing, batch, replayed: true };
       }
 
+      if ((input.prizeModality === "PIX" && !store.prizePixEnabled)
+        || (input.prizeModality === "GOODS" && !store.prizeGoodsEnabled)) {
+        throw new Error("COUPON_PRIZE_MODALITY_NOT_ENABLED");
+      }
       if (input.purchaseAmountCents < 100) throw new Error("COUPON_PURCHASE_BELOW_MINIMUM");
 
       const commissionRateBasisPoints = resolveStoreCommissionRate(input.purchaseAmountCents);
