@@ -118,3 +118,19 @@ Branch: feature/multiplos-grupos-filas-independentes-2026-12. Commit consultado:
 - MainActivity.kt hospeda a aplicação web em WebView; a maior parte da interface operacional está nas telas web e nos contratos de API, não apenas no código Android nativo.
 
 Esta lista é diagnóstico inicial, não declaração de implementação. Cada mudança exige migration, testes e validação ponta a ponta.
+
+
+## 11. Modalidades de premiação pré-cadastradas por loja
+
+A modalidade de prêmio do Pix Prêmio é definida previamente no cadastro/configuração da loja, e não escolhida aleatoriamente durante a emissão.
+
+- A loja pode se cadastrar para operar **Prêmio Pix**, **Prêmio Mercadoria** ou ambas as modalidades.
+- Quando a loja opera as duas modalidades, cada uma deve ser habilitada e mantida como configuração individual e explícita. O cadastro de uma não habilita implicitamente a outra.
+- Uma loja que trabalha somente com mercadorias, por exemplo, deve estar habilitada somente para Prêmio Mercadoria; uma loja que também deseja oferecer prêmios em dinheiro deve possuir também a configuração específica de Prêmio Pix.
+- A maquininha/APK deve apresentar ações separadas e inequívocas para **emitir Prêmio Pix** e **emitir Prêmio Mercadoria**. O operador escolhe a modalidade em cada emissão.
+- Cada título deve persistir um snapshot da modalidade escolhida, ligado à loja e ao grupo/lote. O servidor valida que a loja está habilitada para aquela modalidade antes de emitir; não confiar apenas no botão ou nos dados enviados pelo APK.
+- É proibido misturar as modalidades no mesmo fluxo de emissão, alternar automaticamente ou sortear a natureza do prêmio. A modalidade escolhida determina a regra de premiação e o respectivo fluxo de resgate.
+- A interface futura deve manter uma única aplicação/maquininha, mas oferecer as duas modalidades separadamente, respeitando os cadastros e permissões da loja.
+- Mudanças posteriores no cadastro da loja não podem alterar retroativamente a modalidade dos títulos já emitidos; esses títulos preservam o snapshot original.
+
+Antes da implementação, auditar o cadastro atual da loja, o modelo de dados dos títulos/lotes e a emissão existente para identificar se essa separação já está parcialmente implementada. Reaproveitar o que estiver correto e criar apenas os campos, migrations, validações e telas que estiverem faltando, sem duplicar configurações nem quebrar lojas existentes.
