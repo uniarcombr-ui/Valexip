@@ -15,7 +15,6 @@ const updateSchema = z.object({
   couponBatchSize: z.number().int().min(1).max(100000).optional(),
   couponWinnersPerBatch: z.number().int().min(1).max(100000).optional(),
   couponLimit: z.number().int().min(1).max(100000),
-  commissionRateBasisPoints: z.number().int().min(1).max(10000),
   storePixKey: z.string().trim().min(3).max(200).optional(),
   storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]).optional(),
   storePixKeyOwnershipConfirmed: z.boolean().optional(),
@@ -51,7 +50,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = updateSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Informe uma comissão entre 0,01% e 100% e um lote válido, com ganhadores sem superar o tamanho do lote." }, { status: 400, headers });
+    return NextResponse.json({ error: "Informe um lote válido, com ganhadores sem superar seu tamanho." }, { status: 400, headers });
   }
 
   const parsedPixKey = parsed.data.storePixKey === undefined ? null : parsePixKeyInput({ pixKey: parsed.data.storePixKey, pixKeyType: parsed.data.storePixKeyType });
@@ -61,7 +60,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const updated = await authPrisma.$transaction(async (tx) => {
       const previous = await tx.store.findUnique({
         where: { id: storeId },
-        select: { id: true, name: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, commissionRateBasisPoints: true },
+        select: { id: true, name: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true },
       });
       if (!previous) throw new Error("NOT_FOUND");
       const store = await tx.store.update({
@@ -71,7 +70,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           couponBatchSize: parsed.data.couponDrawMode === "INDIVIDUAL" ? parsed.data.couponBatchSize! : null,
           couponWinnersPerBatch: parsed.data.couponDrawMode === "INDIVIDUAL" ? parsed.data.couponWinnersPerBatch! : null,
           couponLimit: parsed.data.couponLimit,
-          commissionRateBasisPoints: parsed.data.commissionRateBasisPoints,
           ...((parsed.data.couponDrawMode === "INDIVIDUAL" && (previous.couponBatchSize !== parsed.data.couponBatchSize || previous.couponWinnersPerBatch !== parsed.data.couponWinnersPerBatch))
             ? { couponDrawRuleVersion: { increment: 1 } } : {}),
         },
@@ -103,8 +101,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           couponWinnersPerBatchAfter: store.couponWinnersPerBatch,
           couponLimitBefore: previous.couponLimit,
           couponLimitAfter: store.couponLimit,
-          commissionRateBasisPointsBefore: previous.commissionRateBasisPoints,
-          commissionRateBasisPointsAfter: store.commissionRateBasisPoints,
           couponDrawRuleVersion: store.couponDrawRuleVersion,
           storePixKey: pixKeyAudit,
         },
