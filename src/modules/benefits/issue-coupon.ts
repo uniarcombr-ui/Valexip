@@ -250,7 +250,7 @@ async function issueSharedCoupon(
         storeShareCents: allocation.storeShareCents,
         bankReservedCents: allocation.bankReservedCents,
         prizePerWinnerCents: allocation.prizePerWinnerCents,
-        prizeRuleVersion: 2,
+        prizeRuleVersion: 3,
       },
     });
     const latestConfigs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number }>>`
@@ -399,7 +399,7 @@ export async function updateGlobalCouponDrawConfig(input: {
         winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
         totalCommissionCents: allocation.totalCommissionCents, prizePoolCents: allocation.prizePoolCents,
         platformShareCents: allocation.platformShareCents, storeShareCents: allocation.storeShareCents, bankReservedCents: allocation.bankReservedCents,
-        prizePerWinnerCents: allocation.prizePerWinnerCents, prizeRuleVersion: 2,
+        prizePerWinnerCents: allocation.prizePerWinnerCents, prizeRuleVersion: 3,
       } });
       const next = await tx.couponBatch.create({ data: {
         storeId: null, sequenceNumber: queue.nextBatchSequence,
