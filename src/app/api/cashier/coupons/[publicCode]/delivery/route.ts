@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { Prisma } from "@/generated/prisma/client";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 
 export const runtime = "nodejs";
@@ -136,7 +135,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (code === "COUPON_PRIZE_AMOUNT_UNAVAILABLE") return NextResponse.json({ error: "O valor do prêmio não está disponível para creditar a carteira." }, { status: 409, headers });
     if (code === "COUPON_DELIVERY_ALREADY_CONFIRMED") return NextResponse.json({ error: "A entrega deste título já foi confirmada anteriormente." }, { status: 409, headers });
     if (code === "COUPON_DELIVERY_STATE_CONFLICT") return NextResponse.json({ error: "O título mudou durante a confirmação. Atualize a consulta antes de tentar novamente." }, { status: 409, headers });
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       return NextResponse.json({ error: "Esta operação já foi registrada. Consulte novamente o título." }, { status: 409, headers });
     }
     return NextResponse.json({ error: "Não foi possível confirmar a entrega. Nenhum crédito ou transferência deve ser presumido." }, { status: 500, headers });
