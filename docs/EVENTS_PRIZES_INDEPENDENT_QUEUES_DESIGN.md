@@ -11,7 +11,7 @@ A hierarquia do módulo será:
 
 `EVENTO → PRÊMIOS/SORTEIOS → FILAS → GRUPOS → CUPONS`
 
-Um evento pode conter qualquer quantidade de prêmios. Cada prêmio operacional da ocasião pode possuir uma fila gratuita, uma fila paga ou ambas, conforme sua modalidade. Uma fila pertence a exatamente uma ocasião, um snapshot de prêmio e uma única origem de participação (`FREE` ou `PAID`). As filas gratuita e paga nunca compartilham grupos, cupons, contadores ou resultados. A arquitetura não imporá limite funcional fixo de eventos, prêmios, filas ou maquininhas. Limites operacionais deverão decorrer de capacidade, cotas e proteção contra abuso da infraestrutura, não de enums ou arrays fixos no código.
+Um evento pode conter qualquer quantidade de prêmios. Cada prêmio operacional da ocasião pode possuir uma fila gratuita, uma fila paga ou ambas, conforme sua modalidade. Uma fila pertence a exatamente uma ocasião, um snapshot de prêmio e uma única origem de participação (`FREE` ou `PAID`). As filas gratuita e paga nunca compartilham grupos, títulos de capitalização, contadores ou resultados. A arquitetura não imporá limite funcional fixo de eventos, prêmios, filas ou maquininhas. Limites operacionais deverão decorrer de capacidade, cotas e proteção contra abuso da infraestrutura, não de enums ou arrays fixos no código.
 
 A fila geral existente continua sendo um contexto separado e não será convertida em filas por estabelecimento. O módulo de eventos será adicional e isolado.
 
@@ -39,7 +39,7 @@ No mínimo, o painel deverá permitir:
 - Criar, visualizar, editar, duplicar como novo evento, pausar, reativar, encerrar e arquivar.
 - Editar nome, descrição, identidade visual quando suportada, informações públicas, datas/período de funcionamento, status e demais metadados.
 - Criar, editar, ativar, bloquear e redefinir credenciais de vários usuários operadores vinculados ao evento, um para cada maquininha lógica.
-- Consultar todos os prêmios, filas, grupos, cupons, resultados e indicadores vinculados ao evento.
+- Consultar todos os prêmios, filas, grupos, títulos de capitalização, resultados e indicadores vinculados ao evento.
 
 ### Prêmio e sorteio
 - Criar quantos prêmios forem necessários dentro do evento, editar, ativar, pausar, encerrar e arquivar cada prêmio.
@@ -51,14 +51,14 @@ No mínimo, o painel deverá permitir:
 
 ### Fila e grupos
 - Editar tamanho-alvo do grupo, quantidade de ganhadores, modalidade permitida, preço aplicável e demais regras configuráveis da fila.
-- Consultar grupo atual, progresso, quantidade real de cupons elegíveis, próximos grupos, grupos fechados, resultados e histórico.
+- Consultar grupo atual, progresso, quantidade real de títulos de capitalização elegíveis, próximos grupos, grupos fechados, resultados e histórico.
 - Pausar/retomar a fila, encerrar sem abrir novos grupos e solicitar fechamento manual com confirmação e registro do administrador responsável.
 - Configurar os parâmetros do próximo grupo sem alterar o snapshot do grupo que já estiver aberto.
 
 ### Regras gerais e segurança
 - Configurar outros parâmetros operacionais que sejam legitimamente variáveis, com validação de limites, permissões e registro de auditoria.
 - Exibir claramente quais alterações passam a valer imediatamente (por exemplo, metadados e controles administrativos) e quais só valem na abertura do próximo grupo (regras de participação, preço, tamanho-alvo e quantidade de ganhadores).
-- Não permitir que o painel altere retroativamente cupons emitidos, pagamentos confirmados, grupos fechados, resultados ou regras congeladas.
+- Não permitir que o painel altere retroativamente títulos de capitalização emitidos, pagamentos confirmados, grupos fechados, resultados ou regras congeladas.
 - Registrar quem alterou cada configuração, quando, valor anterior, valor novo e a partir de qual grupo/versão a mudança será aplicada.
 - Não expor segredos, senhas em texto aberto ou credenciais do provedor no painel; oferecer apenas os controles seguros necessários.
 
@@ -75,24 +75,24 @@ Cada prêmio terá configuração independente:
 - tamanho-alvo do grupo e quantidade de ganhadores;
 - versão e snapshot imutável das regras aplicadas ao grupo.
 
-Cada cupom registra se sua origem foi paga ou gratuita. Participação gratuita não cria pagamento, cobrança, receita ou comissão fictícia. Participação paga somente se torna elegível depois da confirmação financeira autêntica pelo mecanismo central existente, após auditoria de sua integração e estados. Webhook isolado não deve confirmar pagamento se o fluxo atual exige reconciliação/consulta direta ao provedor.
+Cada título de capitalização registra se sua origem foi paga ou gratuita. Participação gratuita não cria pagamento, cobrança, receita ou comissão fictícia. Participação paga somente se torna elegível depois da confirmação financeira autêntica pelo mecanismo central existente, após auditoria de sua integração e estados. Webhook isolado não deve confirmar pagamento se o fluxo atual exige reconciliação/consulta direta ao provedor.
 
-**Ponto de validação financeira:** o fluxo atual `issueCoupon` emite cupom diretamente e calcula taxa/comissão para cobrança posterior da loja; ele não representa, por si só, uma compra individual paga e confirmada pelo participante. A implementação de participação paga em eventos deverá integrar o fluxo financeiro correto e não poderá tratar cobrança da loja como pagamento do participante. Antes de ativar essa modalidade, mapear os serviços/rotas reais de pagamento e definir a relação entre intenção de participação, pagamento confirmado e emissão. Não simular confirmação.
+**Ponto de validação financeira:** o fluxo atual `issueCoupon` emite título de capitalização diretamente e calcula taxa/comissão para cobrança posterior da loja; ele não representa, por si só, uma compra individual paga e confirmada pelo participante. A implementação de participação paga em eventos deverá integrar o fluxo financeiro correto e não poderá tratar cobrança da loja como pagamento do participante. Antes de ativar essa modalidade, mapear os serviços/rotas reais de pagamento e definir a relação entre intenção de participação, pagamento confirmado e emissão. Não simular confirmação.
 
 ## 5. Filas e grupos
 
 - Cada fila pertence a exatamente um `EventOccurrencePrize` e uma `EventOccurrence`, e representa exclusivamente uma origem de participação: gratuita (`FREE`) ou paga (`PAID`).
 - Para `FREE_ONLY`, existe somente a fila gratuita; para `PAID_ONLY`, somente a fila paga; para `PAID_AND_FREE`, existem duas filas independentes para o mesmo snapshot do prêmio.
 - A modalidade do snapshot é configuração permitida, não autorização para misturar origens: `EventQueue` deve armazenar uma única origem concreta, nunca `PAID_AND_FREE`.
-- Grupos sucessivos são exclusivos da fila. Um grupo contém cupons de uma única origem, e a contagem, meta, fechamento, sorteio e sequência são independentes entre as filas gratuita e paga.
-- Emissão gratuita localiza exclusivamente a fila `FREE`; confirmação financeira localiza exclusivamente a fila `PAID`. Nenhum cupom pendente de pagamento entra em grupo ou contagem.
-- O tamanho configurado é meta de fechamento, nunca teto que autorize descartar cupom.
+- Grupos sucessivos são exclusivos da fila. Um grupo contém títulos de capitalização de uma única origem, e a contagem, meta, fechamento, sorteio e sequência são independentes entre as filas gratuita e paga.
+- Emissão gratuita localiza exclusivamente a fila `FREE`; confirmação financeira localiza exclusivamente a fila `PAID`. Nenhum título de capitalização com pagamento pendente entra em grupo ou contagem.
+- O tamanho configurado é meta de fechamento, nunca teto que autorize descartar título de capitalização.
 - O grupo captura um snapshot de preço, modalidade permitida, tamanho, ganhadores, versão de regra e demais parâmetros no momento de sua abertura.
 - Alterações de regras do sorteio/participação — incluindo tamanho-alvo, preço, modalidade, quantidade de ganhadores e critérios — valem somente para o próximo grupo.
 - O painel deve deixar explícito ao Administrador Geral quando uma alteração será aplicada. O grupo aberto conserva integralmente o snapshot com que foi criado.
-- A contagem real de cupons elegíveis no banco é a fonte de verdade; contador é projeção auxiliar e deve ser reconciliado/auditado.
+- A contagem real de títulos de capitalização elegíveis no banco é a fonte de verdade; contador é projeção auxiliar e deve ser reconciliado/auditado.
 - Ao atingir a meta, fechamento, apuração, sorteio, registro do resultado e criação do próximo grupo são atômicos na transação da fila.
-- Fechamento manual exige confirmação explícita, bloqueia novas entradas naquela fila, apura todos os cupons elegíveis efetivamente existentes e não cria cupons artificiais. Se a fila continuar ativa, abre o próximo grupo na mesma transação.
+- Fechamento manual exige confirmação explícita, bloqueia novas entradas naquela fila, apura todos os títulos de capitalização elegíveis efetivamente existentes e não cria títulos de capitalização artificiais. Se a fila continuar ativa, abre o próximo grupo na mesma transação.
 - Pausar fila interrompe novas participações e preserva grupo e regras. Encerrar fila impede novas participações e não abre grupos seguintes. Arquivar preserva todo o histórico.
 - Pausar/encerrar/arquivar um evento aplica controles coerentes às suas filas, sem afetar outros eventos ou a fila geral.
 - Um grupo já sorteado nunca será sorteado novamente.
@@ -104,13 +104,13 @@ Identificadores persistentes separados:
 - `prize_id`
 - `queue_id`
 - `group_id`
-- `coupon_id`
+- `capitalization_title_id`
 
-Cada cupom deve carregar referências imutáveis a evento, prêmio, fila e grupo, além do usuário operador responsável pela emissão, modalidade de participação, estado de elegibilidade e referência financeira quando aplicável. Não deve existir dependência de identificador de maquininha física.
+Cada título de capitalização deve carregar referências imutáveis a evento, prêmio, fila e grupo, além do usuário operador responsável pela emissão, modalidade de participação, estado de elegibilidade e referência financeira quando aplicável. Não deve existir dependência de identificador de maquininha física.
 
-A identificação global de cupom permanece única e contínua na plataforma. Não criar uma sequência global por evento ou por maquininha. Sequência de grupos é própria da fila.
+A identificação global do título de capitalização permanece única e contínua na plataforma. Não criar uma sequência global por evento ou por maquininha. Sequência de grupos é própria da fila.
 
-Proibir exclusão física, duplicação, transferência ou reassociação de cupom. Usar chaves estrangeiras restritivas, índices únicos, constraints e transações. A chave de idempotência deve ser única globalmente e vinculada ao mesmo evento/prêmio/fila na repetição; não pode ser reutilizada para trocar o destino.
+Proibir exclusão física, duplicação, transferência ou reassociação de título de capitalização. Usar chaves estrangeiras restritivas, índices únicos, constraints e transações. A chave de idempotência deve ser única globalmente e vinculada ao mesmo evento/prêmio/fila na repetição; não pode ser reutilizada para trocar o destino.
 
 ## 7. Modelo de dados proposto
 
@@ -143,7 +143,7 @@ A modelagem final deverá ser validada contra o schema Prisma completo e as migr
 
 ### EventCoupon
 - `eventId`, `prizeId`, `queueId`, `groupId`, `operatorUserId`, código público, chave idempotente global, modalidade paga/gratuita, estado e timestamps.
-- A origem do cupom deve coincidir com a origem concreta da fila por integridade referencial/constraint no banco, não apenas por validação de aplicação.
+- A origem do título de capitalização deve coincidir com a origem concreta da fila por integridade referencial/constraint no banco, não apenas por validação de aplicação.
 - Valores financeiros e identificadores do pagamento vinculados somente para modalidade paga.
 - Unique global de código e idempotência; índices por grupo/estado, fila/data, evento/data e usuário operador/data.
 - FKs restritivas e validação de consistência entre evento/prêmio/fila/grupo.
@@ -152,14 +152,14 @@ A modelagem final deverá ser validada contra o schema Prisma completo e as migr
 - `groupId` único, resultado, quantidade elegível, ganhadores, instante, ator (automático/manual) e snapshot/auditoria.
 - Um grupo só pode ter um resultado.
 
-Os nomes e cardinalidades finais podem ser ajustados ao padrão do projeto, mantendo obrigatoriamente essas invariantes. Avaliar constraints compostas/SQL quando FK simples não for suficiente para garantir que evento, prêmio, fila, grupo e cupom pertençam à mesma cadeia.
+Os nomes e cardinalidades finais podem ser ajustados ao padrão do projeto, mantendo obrigatoriamente essas invariantes. Avaliar constraints compostas/SQL quando FK simples não for suficiente para garantir que evento, prêmio, fila, grupo e título de capitalização pertençam à mesma cadeia.
 
 ## 8. Transações e concorrência
 
 - Toda emissão adquire lock da fila selecionada, não lock global de todos os eventos.
 - Validação de autorização e estado ocorre no servidor dentro da transação ou com proteção contra mudança concorrente.
 - Fechamento automático e manual usam o mesmo serviço de fechamento, com origem/ator diferentes.
-- Fechamento bloqueia a fila, conta diretamente os cupons elegíveis, cria o resultado único e o próximo grupo se aplicável, tudo atomicamente.
+- Fechamento bloqueia a fila, conta diretamente os títulos de capitalização elegíveis, cria o resultado único e o próximo grupo se aplicável, tudo atomicamente.
 - Requisições repetidas retornam o mesmo resultado idempotente.
 - Requisições concorrentes para fechar o mesmo grupo não podem criar dois resultados.
 - Uma fila não deve bloquear outras filas; evitar locks em tabelas globais ou em evento inteiro durante operações normais de emissão/sorteio.
@@ -177,17 +177,17 @@ Os nomes e cardinalidades finais podem ser ajustados ao padrão do projeto, mant
 
 Rotas previstas (nomes indicativos; seguir padrões existentes após auditoria):
 - Administração: CRUD de eventos, prêmios e filas/configurações; cadastro e gestão de vários usuários operadores (um por maquininha lógica) em cada evento; edição de todos os parâmetros operacionais permitidos; status, histórico, auditoria e reutilização por cópia de configuração.
-- Maquininha: o usuário autenticado lista os eventos aos quais está vinculado, consulta os prêmios ativos, cria intenção/participação e emite/consulta cupom.
+- Maquininha: o usuário autenticado lista os eventos aos quais está vinculado, consulta os prêmios ativos, cria a operação de subscrição/participação e emite/consulta o título de capitalização.
 - Administração: finalizar grupo manualmente com confirmação e chave idempotente.
-- Consulta pública: consultar cupom e resultado, sem expor dados internos/financeiros indevidos.
-  - Implementado nesta etapa: `GET /api/public/events/coupons/[publicCode]` e página `/eventos/cupom/[publicCode]`, com resposta limitada a evento, realização, prêmio, origem, grupo, estado do sorteio e resultado público. Cupons pendentes, cancelados ou estornados não são apresentados como participações válidas.
+- Consulta pública: consultar título de capitalização e resultado, sem expor dados internos/financeiros indevidos.
+  - Implementado nesta etapa: `GET /api/public/events/coupons/[publicCode]` e página `/eventos/título de capitalização/[publicCode]`, com resposta limitada a evento, realização, prêmio, origem, grupo, estado do sorteio e resultado público. Cupons pendentes, cancelados ou estornados não são apresentados como participações válidas.
 
-Após o login, cada usuário/maquininha vê o evento ao qual está vinculado; ao entrar no evento, exibe todos os prêmios ativos e opera com sua própria identificação financeira. Ao selecionar prêmio, o servidor determina a fila e retorna o procedimento de participação. Um cupom é uma participação em um único prêmio/fila.
+Após o login, cada usuário/maquininha vê o evento ao qual está vinculado; ao entrar no evento, exibe todos os prêmios ativos e opera com sua própria identificação financeira. Ao selecionar prêmio, o servidor determina a fila e retorna o procedimento de participação. Um título de capitalização representa uma participação vinculada a um único prêmio/fila, conforme o produto e as condições aprovadas.
 ## 10. APK e impressão
 
 Manter um único APK Kotlin existente. A seleção de evento/prêmio e sincronização de catálogo devem ocorrer pela aplicação web servida na WebView, com validação de autorização no servidor. Não criar APK por evento ou prêmio.
 
-O DTO de impressão oficial deverá incluir nome do evento, nome do prêmio, código do cupom, grupo, URL/QR de consulta e informações necessárias de validação. A URL pública de consulta do cupom de evento é `/eventos/cupom/{publicCode}`; ela não substitui a validação autenticada de operações administrativas ou financeiras. Atualizar o gerador Kotlin de cupom para renderizar os campos sem confiar em valores locais fornecidos pelo operador. Preservar o mecanismo de impressão existente e evitar impressão duplicada. A impressão não depende de identificar o aparelho físico.
+O DTO de impressão oficial deverá incluir nome do evento, nome do prêmio, número/código do título de capitalização, grupo, URL/QR de consulta e informações necessárias de validação. A URL pública de consulta do título de capitalização de evento deverá usar a nomenclatura `/eventos/titulo-de-capitalizacao/{publicCode}`; ela não substitui a validação autenticada de operações administrativas ou financeiras. Atualizar o gerador Kotlin de título de capitalização para renderizar os campos sem confiar em valores locais fornecidos pelo operador. Preservar o mecanismo de impressão existente e evitar impressão duplicada. A impressão não depende de identificar o aparelho físico.
 
 ### Auditoria do fluxo financeiro existente — resultado
 
@@ -195,8 +195,8 @@ A auditoria do código desta branch identificou:
 
 - O schema já possui `Purchase` e `Payment`, incluindo valor em centavos, estado, referência do provedor, ID do QR Code Pix, copia-e-cola e imagem do QR.
 - O módulo `src/modules/payments/asaas.ts` já cria QR Codes Pix estáticos e consulta pagamentos por referência externa ou por QR Code.
-- O fluxo de `StoreBilling` é uma cobrança consolidada da loja, baseada em taxas de cupons emitidos. Ele não representa a compra individual de uma participação pelo cliente.
-- A rota atual `/api/payments/asaas/webhook` confirma exclusivamente `StoreBilling`; ela não confirma registros genéricos `Purchase/Payment` nem emite cupons de eventos.
+- O fluxo de `StoreBilling` é uma cobrança consolidada da loja, baseada em taxas de títulos de capitalização emitidos. Ele não representa a compra individual de uma participação pelo cliente.
+- A rota atual `/api/payments/asaas/webhook` confirma exclusivamente `StoreBilling`; ela não confirma registros genéricos `Purchase/Payment` nem emite títulos de capitalização de eventos.
 - Não foi encontrada uma rota geral ativa de checkout individual de participante que possa simplesmente ser chamada pelo módulo de eventos. Portanto, não presumir que a presença dos modelos `Purchase` e `Payment` signifique que exista um fluxo completo reutilizável.
 
 Contrato técnico para a participação paga em eventos:
@@ -205,8 +205,8 @@ Contrato técnico para a participação paga em eventos:
 2. Persistir `EventPayment` como pendente com valor em centavos, chave de idempotência e referência externa únicas. Criar o QR Pix no Asaas fora da transação local e persistir no mesmo registro os identificadores e dados retornados pelo provedor.
 3. Nenhum `EventCoupon` deve ser criado ou contabilizado no grupo enquanto a cobrança estiver pendente.
 4. Webhook e consulta direta devem buscar o pagamento canônico no Asaas e validar ID, referência externa, tipo PIX, estado recebido/confirmado e valor exato em centavos.
-5. Os dois caminhos devem chamar a mesma função idempotente de confirmação. Numa única transação PostgreSQL, ela bloqueia `EventPayment` e a fila na ordem definida, confirma o pagamento, cria o cupom pago elegível, registra a distribuição 50% / 25% / 25% em `EventPaymentDistribution`, atualiza o grupo e sorteia/abre o próximo grupo se a meta for alcançada.
-6. Se a transação falhar, nenhum estado local de confirmação, distribuição ou cupom pode permanecer parcialmente gravado. A confirmação externa poderá ser reconciliada novamente pelo webhook ou consulta direta.
+5. Os dois caminhos devem chamar a mesma função idempotente de confirmação. Numa única transação PostgreSQL, ela bloqueia `EventPayment` e a fila na ordem definida, confirma o pagamento, cria o título de capitalização pago elegível, registra a distribuição 50% / 20% / 30% em `EventPaymentDistribution`, atualiza o grupo e sorteia/abre o próximo grupo se a meta for alcançada.
+6. Se a transação falhar, nenhum estado local de confirmação, distribuição ou título de capitalização pode permanecer parcialmente gravado. A confirmação externa poderá ser reconciliada novamente pelo webhook ou consulta direta.
 7. A cobrança consolidada de loja permanece intocada e não poderá confirmar participação individual. O modelo `Purchase` / `Payment` e os registros de `StoreBilling` não serão usados como atalho para pagamentos de eventos.
 
 A integração não deve ser ativada até que o fluxo acima esteja implementado e coberto por testes de repetição, concorrência, valor incorreto, referência divergente, pagamento ainda pendente e confirmação simultânea por webhook e consulta direta.
@@ -220,12 +220,12 @@ Para participação paga:
 - cobrança no provedor conforme o fluxo financeiro validado;
 - webhook como sinal/reconciliação conforme contrato do provedor;
 - consulta direta ao servidor/provedor quando exigida;
-- somente confirmação final confiável torna a participação elegível e autoriza cupom/impressão.
+- somente confirmação final confiável torna a participação elegível e autoriza título de capitalização/impressão.
 
 Para participação gratuita:
 - registro operacional sem pagamento;
 - não criar entidade/linha de pagamento fictícia;
-- cupom só se torna elegível após validações operacionais.
+- título de capitalização só se torna elegível após validações operacionais.
 
 A consulta e o recebimento do prêmio devem preservar o fluxo Pix do Meu Vale Pix e respeitar a natureza do prêmio. Antes de habilitar prêmios não monetários, especificar o fluxo de entrega/resgate e os estados correspondentes; não presumir que um item físico possa ser transferido por Pix sem regra explícita.
 
@@ -235,14 +235,14 @@ A consulta e o recebimento do prêmio devem preservar o fluxo Pix do Meu Vale Pi
 A decisão do responsável pelo produto é:
 
 - As transações financeiras das participações pagas serão realizadas pela conta da plataforma no Asaas.
-- Sobre cada arrecadação efetivamente recebida e confirmada pelo Asaas, a distribuição econômica será: **50% para o prêmio**, **25% para o evento** e **25% para a plataforma**.
-- A participação paga só será criada como cupom elegível após a confirmação canônica do pagamento pelo Asaas, usando o fluxo comum de webhook e consulta direta já especificado.
+- Sobre cada arrecadação efetivamente recebida e confirmada pelo Asaas, a distribuição econômica será: **50% para os prêmios**, **20% para a instituição filantrópica/evento** e **30% para a plataforma**.
+- A participação paga só será criada como título de capitalização elegível após a confirmação canônica do pagamento pelo Asaas, usando o fluxo comum de webhook e consulta direta já especificado.
 - Os três componentes da distribuição devem ser registrados separadamente, em centavos, com vínculo ao pagamento, compra, evento, prêmio e participação correspondentes. Relatórios devem permitir conciliação por pagamento e consolidação por evento/período.
 - A cobrança consolidada de StoreBilling continua separada e não participa dessa divisão.
 - Taxas cobradas pelo Asaas devem ser registradas separadamente. A regra de contabilização dessas taxas (por exemplo, se serão custo da plataforma ou deduzidas de outra parcela) ainda não foi definida e não pode alterar silenciosamente os percentuais aprovados.
 - O cálculo deve fechar exatamente com o valor-base em centavos, sem perda ou criação de centavos por arredondamento. A política determinística para distribuir eventual resíduo de arredondamento deverá ser definida e testada antes da ativação financeira.
 
-A divisão de 50/25/25 está aprovada. Não usar percentuais antigos ou propostas anteriores de distribuição para eventos.
+A divisão aprovada passa a ser 50% para os prêmios, 20% para a instituição filantrópica/evento e 30% para a plataforma. Não usar a divisão anterior de 50% / 25% / 25%.
 
 ## 12. Pausa, encerramento, arquivo e reutilização
 
@@ -250,13 +250,13 @@ A divisão de 50/25/25 está aprovada. Não usar percentuais antigos ou proposta
 - `PAUSED`: interrompe novas participações, preserva grupos e dados e permite retomada.
 - `CLOSED`: encerra operação e não abre grupos futuros.
 - `ARCHIVED`: oculta da operação principal, mantendo consultas e histórico autorizado.
-- Reutilização copia somente configurações e metadados selecionados para novos IDs. Nunca copia cupons, grupos, resultados, pagamentos ou registros financeiros.
+- Reutilização copia somente configurações e metadados selecionados para novos IDs. Nunca copia títulos de capitalização, grupos, resultados, pagamentos ou registros financeiros.
 
-A política exata de encerramento de evento com grupo aberto deve preservar cupons existentes: encerrar não pode descartar ou invalidar silenciosamente participações. Deve finalizar o grupo explicitamente ou mantê-lo em estado preservado, conforme ação administrativa auditada.
+A política exata de encerramento de evento com grupo aberto deve preservar títulos de capitalização existentes: encerrar não pode descartar ou invalidar silenciosamente participações. Deve finalizar o grupo explicitamente ou mantê-lo em estado preservado, conforme ação administrativa auditada.
 
 ## 13. Compatibilidade e migração
 
-A plataforma é nova e será implantada em banco novo, com primeiro Administrador Geral. Não há dependência de migração de usuários, grupos ou cupons de produção antiga.
+A plataforma é nova e será implantada em banco novo, com primeiro Administrador Geral. Não há dependência de migração de usuários, grupos ou títulos de capitalização de produção antiga.
 
 Mesmo assim:
 - não apagar migrations existentes;
@@ -268,14 +268,14 @@ Mesmo assim:
 ## 14. Plano de implementação por etapas
 
 1. **Documentação e inventário:** concluída em caráter incremental; o documento permanece como referência única e deve refletir as auditorias posteriores.
-2. **Modelo de dados:** `Event`/`EventOccurrence` separados; `EventQueue` pertence obrigatoriamente a `EventOccurrencePrize` e `EventOccurrence`, sem relação direta ou `prizeId` com `EventPrize`; `EventCoupon` e `EventPayment` possuem vínculo obrigatório ao snapshot e à ocasião. `prizeId` opcional em cupom/pagamento é referência histórica ao cadastro-base. Migrations `20261218230000`, `20261218240000` e `20261218330000` implementam a transição e constraints compostas. **Pendente:** concluir auditoria de todos os consumidores/relatórios e do fluxo financeiro.
+2. **Modelo de dados:** `Event`/`EventOccurrence` separados; `EventQueue` pertence obrigatoriamente a `EventOccurrencePrize` e `EventOccurrence`, sem relação direta ou `prizeId` com `EventPrize`; `EventCoupon` e `EventPayment` possuem vínculo obrigatório ao snapshot e à ocasião. `prizeId` opcional em título de capitalização/pagamento é referência histórica ao cadastro-base. Migrations `20261218230000`, `20261218240000` e `20261218330000` implementam a transição e constraints compostas. **Pendente:** concluir auditoria de todos os consumidores/relatórios e do fluxo financeiro.
 3. **Serviços de domínio:** emissão gratuita, autorização, idempotência e filas independentes implementadas; auditoria adicional de isolamento por ocasião e de bloqueios financeiros ainda necessária.
 4. **Motor de grupos:** fechamento automático e manual usam serviço transacional compartilhado, resultado único e abertura do próximo grupo; CI PostgreSQL aprovado.
 5. **APIs administrativas e de maquininha:** APIs-base de evento, ocasião, prêmio e catálogo implementadas; revisar todos os contratos para exigir ocasião e snapshot operacional.
 6. **Interface do Administrador Geral:** cadastro-base, edição da ocasião existente, prêmios-modelo e operadores implementados. **Implementado:** preparação idempotente de nova ocasião, seleção de modelos compatíveis, cópia para snapshots e histórico de ocasiões. **Pendente:** auditar estados e permissões da interface administrativa.
 7. **Interface da maquininha:** catálogo por ocasião e emissão gratuita implementados; validar impressão, seleção de contexto e estados de bloqueio do operador.
 8. **Pagamentos:** não habilitar participação paga; checkout, confirmação canônica e emissão transacional continuam pendentes.
-9. **APK/impressão:** consulta pública de cupom implementada; DTO de impressão, QR de consulta no comprovante e integração com impressora/APK continuam pendentes.
+9. **APK/impressão:** consulta pública de título de capitalização implementada; DTO de impressão, QR de consulta no comprovante e integração com impressora/APK continuam pendentes.
 10. **Regressão e validação:** CI completo aprovado no commit `cdba85a` (typecheck, testes unitários/rotas, lint, schemas, migrations limpas, integração PostgreSQL e build web). O commit de atualização deste checklist deve passar por nova execução. Nenhum deploy, merge para `main` ou publicação sem autorização expressa.
 
 ## 15. Matriz mínima de testes
@@ -285,14 +285,14 @@ Mesmo assim:
 - Alterações de parâmetros de sorteio não modificam grupo já aberto e são aplicadas no grupo seguinte.
 - Toda alteração administrativa fica auditada com autor, data, valor anterior e novo valor.
 - Vários usuários/maquininhas vinculados ao mesmo evento, cada um com login próprio.
-- Vendas e cupons atribuídos ao usuário/maquininha que realizou a operação.
+- Vendas e títulos de capitalização atribuídos ao usuário/maquininha que realizou a operação.
 - Usuário sem vínculo/permissão para o evento recusado no servidor.
 - Ausência de cadastro ou identificação individual de hardware físico.
 - Participação paga só elegível após confirmação financeira autêntica.
 - Participação gratuita sem pagamento, receita ou comissão fictícia.
-- Modalidade mista e registro correto da origem de cada cupom.
+- Modalidade mista e registro correto da origem de cada título de capitalização.
 - Formação automática de grupos e alteração de configuração só no próximo grupo.
-- Finalização manual abaixo da meta usando todos os cupons elegíveis.
+- Finalização manual abaixo da meta usando todos os títulos de capitalização elegíveis.
 - Abertura do próximo grupo na mesma fila.
 - Eventos e filas concorrentes sem interferência.
 - Isolamento total entre eventos e prêmios.
@@ -300,8 +300,8 @@ Mesmo assim:
 - Pausa, retomada, encerramento e arquivamento.
 - Reutilização apenas de configurações com novos IDs.
 - Idempotência de emissão e fechamento.
-- Impossibilidade de excluir, duplicar ou mover cupom.
-- Integridade entre evento/prêmio/fila/grupo/cupom.
+- Impossibilidade de excluir, duplicar ou mover título de capitalização.
+- Integridade entre evento/prêmio/fila/grupo/título de capitalização.
 - Impressão com os campos e QR corretos.
 - Regressão integral da fila geral original.
 
@@ -329,23 +329,23 @@ Mesmo assim:
 
 Implementado nesta etapa, ainda sujeito à validação integral do CI:
 
-- Modelos Prisma e migration aditiva para eventos, operador único por evento, prêmios, filas independentes, grupos com snapshot de regras, cupons e resultados.
-- Restrições relacionais e índices para impedir que um cupom seja associado a uma cadeia incompatível de evento/prêmio/fila/grupo; código público e chave de idempotência são únicos.
+- Modelos Prisma e migration aditiva para eventos, operador único por evento, prêmios, filas independentes, grupos com snapshot de regras, títulos de capitalização e resultados.
+- Restrições relacionais e índices para impedir que um título de capitalização seja associado a uma cadeia incompatível de evento/prêmio/fila/grupo; código público e chave de idempotência são únicos.
 - Conta de operador criada pelo Administrador Geral para cada evento, sem vínculo a uma loja e sem identidade de maquininha física.
 - Cada maquininha lógica usa seu próprio login no fluxo de acesso da maquininha. Redefinir a senha pelo Administrador Geral revoga as sessões anteriores daquele usuário.
 - Área do Administrador Geral com criação/edição de eventos, cadastro e gestão de vários usuários/maquininhas por evento, cadastro/edição de prêmios, modalidade, preço, valor declarado, tamanho-alvo, quantidade de ganhadores e estados operacionais.
 - APIs administrativas com validação no servidor e auditoria das alterações. Alterações de regras são copiadas para a configuração vigente da fila e não reescrevem o snapshot de grupos existentes.
 - Catálogo de eventos/prêmios autorizado ao operador e tela inicial própria para contas de operador sem loja.
 
-**Ainda não habilitado nesta etapa:** emissão de cupons de eventos, confirmação de participação paga, elegibilidade gratuita, motor transacional de fechamento/sorteio, finalização manual, abertura automática de grupos seguintes, impressão dos dados do evento/prêmio no APK e respectivos testes de integração. A tela do operador informa que a emissão será ligada somente depois da implementação desses fluxos. Não considerar o módulo pronto para operação até concluir e validar essas etapas.
+**Ainda não habilitado nesta etapa:** emissão de títulos de capitalização de eventos, confirmação de participação paga, elegibilidade gratuita, motor transacional de fechamento/sorteio, finalização manual, abertura automática de grupos seguintes, impressão dos dados do evento/prêmio no APK e respectivos testes de integração. A tela do operador informa que a emissão será ligada somente depois da implementação desses fluxos. Não considerar o módulo pronto para operação até concluir e validar essas etapas.
 
 A migration é apenas código versionado. Não foi aplicada em produção, não houve deploy, merge para `main` nem publicação de APK.
 ## 15. Estado real da implementação
 
 Implementado na branch de desenvolvimento, sujeito à validação integral do CI:
 - painel administrativo de eventos e prêmios, múltiplos usuários operadores (um por maquininha lógica) e catálogo dinâmico no caixa;
-- schema e migration aditiva para eventos, prêmios, filas, grupos, cupons e resultados;
-- emissão gratuita idempotente com lock por fila, contagem real de cupons elegíveis e auditoria de divergência;
+- schema e migration aditiva para eventos, prêmios, filas, grupos, títulos de capitalização e resultados;
+- emissão gratuita idempotente com lock por fila, contagem real de títulos de capitalização elegíveis e auditoria de divergência;
 - sorteio automático ao atingir a meta e fechamento manual, com resultado, atualização dos ganhadores e abertura do próximo grupo na mesma transação;
 - testes de integração PostgreSQL para fechamento automático/manual, idempotência e independência entre filas;
 - proteção de concorrência entre criação de prêmio/fila e mudança de estado do evento, com lock do evento antes dos locks de filas;
@@ -353,7 +353,7 @@ Implementado na branch de desenvolvimento, sujeito à validação integral do CI
 
 Ainda não habilitado:
 - cobrança Pix individual de participação paga e confirmação centralizada por webhook + consulta direta ao Asaas;
-- emissão do cupom pago dentro da mesma transação de confirmação financeira;
+- emissão do título de capitalização pago dentro da mesma transação de confirmação financeira;
 - fluxo de remessa automática do saldo do operador com QR Asaas e conciliação canônica;
 - impressão térmica do comprovante específico de evento/prêmio/QR Code;
 - remoção das relações legadas diretas entre `EventQueue` e `EventPrize`, e conclusão da preparação/navegação de novas ocasiões.
@@ -399,7 +399,7 @@ A modalidade do prêmio é distinta da modalidade de pagamento da participação
 - As filas dos eventos independentes permanecem separadas da fila global e exclusivas por prêmio.
 - Cada evento mantém vários prêmios, cada prêmio sua fila, e grupos sucessivos independentes.
 - A maquininha de evento apresenta todos os prêmios ativos e autorizados daquele evento. A escolha do prêmio determina a fila no servidor.
-- Não misturar participações, cupons, grupos, resultados ou financeiro entre eventos, nem entre eventos e fila global.
+- Não misturar participações, títulos de capitalização, grupos, resultados ou financeiro entre eventos, nem entre eventos e fila global.
 
 ### 19.3 Formas de pagamento do Pix Prêmio
 
@@ -407,28 +407,28 @@ O Pix Prêmio aceita duas formas de pagamento para a participação:
 
 **Pix por QR Code**
 - O sistema gera a cobrança/QR Code Pix.
-- O cupom só é confirmado e impresso como válido após confirmação financeira autêntica pelo fluxo de pagamento, com webhook e/ou consulta canônica ao provedor conforme a integração.
+- O título de capitalização só é confirmado e impresso como válido após confirmação financeira autêntica pelo fluxo de pagamento, com webhook e/ou consulta canônica ao provedor conforme a integração.
 - Confirmação, emissão e contabilização são idempotentes.
 
 **Dinheiro em espécie**
 1. O operador seleciona **Pagamento em dinheiro** na maquininha.
-2. O sistema prepara a participação e gera o QR Code identificador do cupom.
+2. O sistema prepara a subscrição/participação e gera o QR Code identificador do título de capitalização.
 3. O operador confirma expressamente que recebeu o dinheiro.
 4. A confirmação registra a venda em dinheiro, torna a participação elegível e atualiza a fila transacionalmente.
-5. A maquininha imprime o cupom com QR Code.
+5. A maquininha imprime o título de capitalização com QR Code.
 6. O valor gera lançamento de débito/valor a repassar à plataforma na carteira financeira do usuário responsável.
 
 - O valor recebido em espécie integra a formação do grupo/prêmio, mas permanece identificado como pendente de prestação de contas até o acerto.
-- Não emitir cupom elegível em dinheiro antes da confirmação expressa do operador.
+- Não emitir título de capitalização elegível em dinheiro antes da confirmação expressa do operador.
 - Não criar cobrança Asaas para venda em espécie.
 - Uma venda não pode ser contada simultaneamente como Pix e dinheiro.
-- Reimpressão reutiliza o mesmo cupom e QR Code; nunca cria nova participação.
-- Cupom, lançamento financeiro e atualização da fila são atômicos no fluxo de dinheiro. Repetições retornam a mesma operação por chave de idempotência.
+- Reimpressão reutiliza o mesmo título de capitalização e QR Code; nunca cria nova participação.
+- Título de capitalização, lançamento financeiro e atualização da fila são atômicos no fluxo de dinheiro. Repetições retornam a mesma operação por chave de idempotência.
 
 ### 19.4 Pagamento e recebimento em dinheiro nos eventos
 
 - As participações pagas dos eventos também podem ser recebidas por Pix (confirmado pelo provedor) ou dinheiro (confirmado expressamente pelo operador).
-- A venda em dinheiro gera lançamento de caixa/débito vinculado ao evento, prêmio/fila, cupom e usuário operador.
+- A venda em dinheiro gera lançamento de caixa/débito vinculado ao evento, prêmio/fila, título de capitalização e usuário operador.
 - A venda em dinheiro não cria cobrança Asaas.
 - O fluxo Pix de eventos continua no domínio financeiro próprio de eventos, com confirmação canônica e idempotência.
 - Eventos gratuitos não criam cobrança, receita ou débito fictício.
@@ -438,7 +438,7 @@ O Pix Prêmio aceita duas formas de pagamento para a participação:
 - Todo recebimento em dinheiro confirmado gera obrigação de repasse à plataforma vinculada ao usuário autenticado.
 - O Administrador Geral visualiza valores recebidos, valores acertados, saldo pendente e histórico por usuário, loja/evento e período.
 - Ao fechar o grupo, o sistema apura a obrigação integral daquele operador e gera uma única cobrança pelo valor total, com opção de pagamento via Pix e QR Code. A cobrança não admite pagamento parcial nem parcelamento.
-- A cobrança de repasse é uma entidade financeira própria do operador, separada de `EventPayment` (que representa a compra de participação/cupom) e de `StoreBilling` (domínio legado). Ela consolida o saldo global do usuário no momento da solicitação e possui referência externa, chave de idempotência e identificadores Asaas próprios.
+- A cobrança de repasse é uma entidade financeira própria do operador, separada de `EventPayment` (que representa a compra de participação/título de capitalização) e de `StoreBilling` (domínio legado). Ela consolida o saldo global do usuário no momento da solicitação e possui referência externa, chave de idempotência e identificadores Asaas próprios.
 - Deve existir no máximo uma cobrança de repasse em aberto por operador. O valor da cobrança é um snapshot em centavos do saldo integral apurado; recebimentos parciais informativos não reduzem esse saldo nem o valor da cobrança.
 - O fechamento/sorteio nunca chama o Asaas dentro da transação. A apuração e a intenção persistente da cobrança devem ser gravadas de forma atômica com o fechamento; a criação externa do QR ocorre depois, por processamento recuperável. Falha ou timeout externo não pode gerar segunda cobrança por repetição.
 - A confirmação de uma cobrança de repasse só pode criar lançamento `CASH_SETTLEMENT` quando a consulta canônica ao Asaas confirmar pagamento Pix com referência, identificador e valor exatos. Pagamento inferior ao valor integral não quita nem libera o operador e deve ser sinalizado para revisão.
@@ -503,9 +503,9 @@ O evento nasce PAUSED. O Administrador Geral só pode ativá-lo depois de cadast
 - A intenção registra evento, prêmio, fila, operador, valor em centavos, chave idempotente, referência externa única e identificadores/estado do Asaas.
 - A relação com a fila usa chave estrangeira composta para impedir que um pagamento associe evento, prêmio e fila incompatíveis.
 - A criação da intenção/QR não confirma recebimento e não torna participação elegível. A elegibilidade só será concedida no fluxo transacional de confirmação canônica do Asaas.
-- Depois da confirmação, o cupom deverá apontar para o respectivo `EventPayment` por relação 1:1. A referência externa também permanece registrada no cupom para rastreabilidade.
+- Depois da confirmação, o título de capitalização deverá apontar para o respectivo `EventPayment` por relação 1:1. A referência externa também permanece registrada no título de capitalização para rastreabilidade.
 - `EventPaymentDistribution` registra, em uma única linha por pagamento confirmado, o valor recebido e as parcelas de prêmio, organizador e plataforma. A constraint do banco exige que as três parcelas somem exatamente o valor recebido.
-- A distribuição 50% / 25% / 25% incide sobre o valor efetivamente recebido. A política determinística de arredondamento de centavos deverá ser definida e testada antes de ativar a liquidação; não se deve perder nem criar centavos.
+- A distribuição 50% / 20% / 30% incide sobre o valor efetivamente recebido. A política determinística de arredondamento de centavos deverá ser definida e testada antes de ativar a liquidação; não se deve perder nem criar centavos.
 - Taxas do Asaas não são deduzidas silenciosamente das parcelas. O tratamento/absorvedor da taxa permanece pendente de decisão específica e deverá ser registrado separadamente.
 - A comissão do organizador continua sendo liquidada fora do fluxo automático do Asaas e baixada pelo Administrador Geral somente após pagamento real.
 - Esta etapa cria somente o modelo e a migration. Ainda não existe endpoint de checkout, emissão de QR de evento, confirmação por webhook/consulta, venda em dinheiro ou liquidação automática. Não simular confirmação nem habilitar evento pago em produção.
@@ -524,7 +524,7 @@ Eventos e Sorteios é um módulo interno da aplicação web única da APE. O mó
 - A identidade usa `EventUser`, `EventSession`, `EventLoginAttemptBucket` e `EventAuditEvent`. Nenhuma relação de evento aponta para o modelo legado `User`.
 - A derivação e verificação de senhas da plataforma ficam em `src/lib/events/password.ts`, com testes próprios; não importam o módulo de autenticação legado.
 - O schema `prisma/schema.prisma` e a pasta `prisma/migrations` continuam pertencendo exclusivamente ao sistema legado. Não adicionar entidades de eventos nesses caminhos.
-- O banco de eventos deve ser criado como banco PostgreSQL independente e vazio, com suas próprias migrations, sem cópia de usuários, sessões, compras, cupons ou histórico legado. O CI cria `ape_events_test` separado de `meuvalepix_test` para comprovar essa separação.
+- O banco de eventos deve ser criado como banco PostgreSQL independente e vazio, com suas próprias migrations, sem cópia de usuários, sessões, compras, títulos de capitalização ou histórico legado. O CI cria `ape_events_test` separado de `meuvalepix_test` para comprovar essa separação.
 
 ### Acesso e identidade
 
@@ -543,7 +543,7 @@ Eventos e Sorteios é um módulo interno da aplicação web única da APE. O mó
 - O workflow de qualidade foi ampliado para validar/gerar o cliente isolado, aplicar as migrations de eventos no schema PostgreSQL separado e executar o teste de integração da fila contra esse banco.
 - Antes de considerar esta separação concluída, é obrigatório obter execução verde desse workflow e revisar o SQL gerado/aplicado contra o schema isolado. As execuções observadas até agora falham antes de atribuir runner aos jobs (runner_id 0 e nenhum step registrado); isso impede validar o código e precisa ser resolvido no ambiente do GitHub Actions.
 - Não configurar nem executar migrations em produção nesta etapa. Não fazer merge ou deploy sem autorização expressa.
-- A modalidade paga continua desabilitada operacionalmente até checkout, consulta canônica ao Asaas, webhook idempotente, distribuição financeira e emissão de cupom transacional estarem implementados e testados.
+- A modalidade paga continua desabilitada operacionalmente até checkout, consulta canônica ao Asaas, webhook idempotente, distribuição financeira e emissão de título de capitalização transacional estarem implementados e testados.
 
 ## 23. Diretriz de manutenção deste documento
 
@@ -565,10 +565,10 @@ Esta seção registra a regra mais recente para o ciclo de vida dos eventos e pr
 ### 24.2 Cada realização é uma ocasião operacional independente
 
 - Separar tecnicamente o cadastro reutilizável do evento de cada realização/ocasião. A implementação deverá introduzir uma entidade própria de ocasião (por exemplo, EventOccurrence), vinculada ao cadastro principal.
-- Prêmios, configurações financeiras daquela realização, filas, grupos, cupons, pagamentos, sorteios, resgates, expirações, fechamentos e movimentações operacionais pertencem à ocasião, não diretamente ao cadastro reutilizável.
+- Prêmios, configurações financeiras daquela realização, filas, grupos, títulos de capitalização, pagamentos, sorteios, resgates, expirações, fechamentos e movimentações operacionais pertencem à ocasião, não diretamente ao cadastro reutilizável.
 - Cada ocasião possui estado, período, configuração e histórico próprios.
-- Ao iniciar uma nova ocasião, sua operação começa vazia: sem cupons, participações, grupos, resultados, pagamentos ou movimentações herdadas da ocasião anterior.
-- A nova ocasião pode copiar como configuração inicial os prêmios e parâmetros escolhidos pelo Administrador Geral, mas essa cópia é apenas configuração nova; não copia cupons, grupos, pagamentos, ganhadores, resultados, resgates ou saldos da ocasião anterior.
+- Ao iniciar uma nova ocasião, sua operação começa vazia: sem títulos de capitalização, participações, grupos, resultados, pagamentos ou movimentações herdadas da ocasião anterior.
+- A nova ocasião pode copiar como configuração inicial os prêmios e parâmetros escolhidos pelo Administrador Geral, mas essa cópia é apenas configuração nova; não copia títulos de capitalização, grupos, pagamentos, ganhadores, resultados, resgates ou saldos da ocasião anterior.
 - O Administrador Geral pode editar/adicionar/remover prêmios e alterar valores e regras antes de ativar a nova ocasião. As alterações da nova ocasião não modificam retroativamente ocasiões anteriores.
 - A operação anterior permanece isolada para consulta histórica e auditoria. Não somar nem misturar indicadores, filas, grupos, participações ou financeiro entre ocasiões.
 - O painel deve deixar claro qual ocasião está ativa e permitir consultar separadamente as ocasiões anteriores do mesmo cadastro.
@@ -587,9 +587,9 @@ Esta seção registra a regra mais recente para o ciclo de vida dos eventos e pr
 - Não é necessário criar outro evento a cada festa, reunião ou ocasião. O mesmo cadastro pode ser reaproveitado muitas vezes.
 - Disponibilizar uma ação clara, como **Preparar nova ocasião** ou **Limpar operação anterior**, dentro do cadastro do evento.
 - Essa ação não apaga nem altera o cadastro-base, os logins, as senhas, os vínculos dos operadores, nem o histórico da ocasião anterior.
-- A ação encerra a operação anterior, quando ainda estiver aberta de forma válida, e cria uma nova ocasião operacional vazia. Não deve simplesmente zerar contadores ou reutilizar as mesmas filas/grupos/cupons.
+- A ação encerra a operação anterior, quando ainda estiver aberta de forma válida, e cria uma nova ocasião operacional vazia. Não deve simplesmente zerar contadores ou reutilizar as mesmas filas/grupos/títulos de capitalização.
 - Antes de confirmar, mostrar claramente que será iniciada uma nova ocasião e que os registros da ocasião anterior continuarão preservados no histórico.
-- Na nova ocasião, o Administrador Geral poderá alterar o nome/descrição e datas da realização, editar os prêmios, valores, preço de cada participação/cupom, tamanho dos grupos, quantidade de ganhadores e demais configurações permitidas.
+- Na nova ocasião, o Administrador Geral poderá alterar o nome/descrição e datas da realização, editar os prêmios, valores, preço de cada participação/título de capitalização, tamanho dos grupos, quantidade de ganhadores e demais configurações permitidas.
 - Cada prêmio do cadastro pode ser ativado ou desativado para a nova ocasião. Exemplo: um evento-base possui cinco prêmios; em uma realização o administrador ativa três e deixa dois desativados. Na ocasião seguinte poderá escolher outra combinação.
 - Também será possível adicionar novos prêmios à configuração reutilizável e selecionar quais estarão ativos em cada ocasião. A alteração de uma ocasião não modifica resultados nem configurações congeladas das ocasiões anteriores.
 - Os usuários operadores permanecem cadastrados e com suas credenciais. Ao iniciar uma nova ocasião, os mesmos logins continuam disponíveis nas maquininhas; não exigir recriação de usuários ou troca de senha apenas por reutilização.
@@ -601,11 +601,11 @@ Esta seção registra a regra mais recente para o ciclo de vida dos eventos e pr
 ### 24.5 Requisitos de implementação e migração
 
 - Refatorar o domínio para que Event represente o cadastro reutilizável e EventOccurrence represente cada ocasião operacional.
-- Migrar de forma consistente as relações atuais de prêmios, filas, grupos, cupons, pagamentos e resultados para a ocasião correspondente, preservando IDs, vínculos, snapshots e histórico existentes.
+- Migrar de forma consistente as relações atuais de prêmios, filas, grupos, títulos de capitalização, pagamentos e resultados para a ocasião correspondente, preservando IDs, vínculos, snapshots e histórico existentes.
 - As migrations devem ser aditivas e executadas somente no banco isolado de testes/desenvolvimento nesta etapa; nunca em produção.
 - Todas as APIs, serviços, consultas, permissões, relatórios e testes devem receber/validar a ocasião correta e impedir mistura entre ocasiões.
 - A criação de nova ocasião, ativação e encerramento devem ser transacionais, concorrentes com segurança, idempotentes e auditáveis.
-- Não resolver reutilização reabrindo uma ocasião encerrada, zerando contadores ou apagando cupons e resultados anteriores.
+- Não resolver reutilização reabrindo uma ocasião encerrada, zerando contadores ou apagando títulos de capitalização e resultados anteriores.
 - Não duplicar usuários operadores nem redefinir senhas para cada ocasião.
 - A implementação só será considerada concluída depois de testes que comprovem: reutilização do cadastro; persistência dos mesmos operadores; nova ocasião sem dados operacionais anteriores; isolamento total entre duas ocasiões simultâneas ou sucessivas; preservação de histórico e financeiro; e ausência de alteração nos dados da ocasião anterior.
 - Não implementar exclusão lógica ou física de cadastro como parte deste fluxo. O ciclo normal é manter o cadastro reutilizável e criar/encerrar ocasiões; qualquer política excepcional de retenção deverá ser decidida separadamente, sem apagar histórico.
@@ -619,7 +619,7 @@ Esta seção registra a regra mais recente para o ciclo de vida dos eventos e pr
 - `EventQueue` deve pertencer a `EventOccurrencePrize` e à `EventOccurrence`, nunca diretamente ao modelo `EventPrize`. A fila e os grupos são novos para cada ocasião, com sequência iniciando na primeira posição da nova operação.
 - `EventGroup`, `EventCoupon`, `EventPayment`, `EventPaymentDistribution` e `EventDrawResult` devem referenciar a ocasião e a configuração de prêmio da ocasião. Cupons e pagamentos devem manter também o vínculo ao cadastro-base quando necessário para relatórios, sem usar esse vínculo para misturar operações.
 - A relação entre `EventOccurrencePrize` e `EventQueue` é um-para-muitos, com no máximo uma fila `FREE` e uma fila `PAID` por snapshot. `PAID_AND_FREE` no snapshot gera duas filas distintas; jamais uma fila mista.
-- A origem da fila deve integrar as chaves compostas de `EventCoupon` e `EventPayment`, garantindo que cupom gratuito só referencie fila gratuita e pagamento só referencie fila paga. `EventGroup` herda a origem exclusivamente por sua fila.
+- A origem da fila deve integrar as chaves compostas de `EventCoupon` e `EventPayment`, garantindo que título de capitalização gratuito só referencie fila gratuita e pagamento só referencie fila paga. `EventGroup` herda a origem exclusivamente por sua fila.
 - `EventOperator` permanece associado ao cadastro-base `Event`; os operadores autorizados para esse cadastro podem entrar e operar a ocasião ativa correspondente sem recriar usuário/senha. O servidor deve validar que o operador pertence ao cadastro-base e que a ocasião está disponível. O status financeiro/bloqueio permanece na conta global `EventUser`, não na ocasião.
 - O catálogo-base de prêmios e operadores não deve ser editado retroativamente por uma operação já iniciada. Ao preparar ocasião, copiar os modelos selecionados para `EventOccurrencePrize`; mudanças na ocasião ficam no snapshot dela. Se o administrador quiser atualizar o modelo para ocasiões futuras, isso deve ser uma ação separada e explícita.
 - As APIs administrativas e do operador devem receber o identificador da ocasião nas operações, listar apenas ocasiões/prêmios ativos e verificar no servidor a relação entre cadastro, ocasião, prêmio, fila e usuário. O identificador do cadastro-base sozinho não pode resolver implicitamente uma fila.
@@ -672,21 +672,21 @@ Esta seção consolida as decisões explícitas do responsável pelo produto par
 - O sistema registra automaticamente o prêmio/resultado relacionado, o nome informado, o valor declarado quando aplicável, a data/hora do servidor e o Administrador Geral autenticado que realizou a baixa.
 - A baixa é única, transacional, idempotente e auditável. Não permitir confirmação duplicada nem entrega após expiração.
 
-### 25.3 Pagamento externo da parcela do evento (25%)
+### 25.3 Pagamento externo da parcela da instituição filantrópica/evento (20%)
 
-- A parcela de 25% destinada ao evento/organizador é paga externamente, fora da plataforma. Não será feito saque automático nem transferência Pix iniciada pelo responsável do evento.
+- A parcela de 20% destinada à instituição filantrópica/evento/organizador é paga externamente, fora da plataforma. Não será feito saque automático nem transferência Pix iniciada pelo responsável do evento.
 - O Administrador Geral controla os valores pendentes e registra a baixa somente depois de realizar o pagamento externo.
 - A ação administrativa será **Registrar pagamento** e exigirá somente o **nome da pessoa que recebeu o dinheiro**. Não exigir chave Pix, conta bancária, CPF, documento, assinatura ou comprovante.
 - O sistema registra automaticamente a ocasião/evento, valor liquidado, nome informado, data/hora do servidor e Administrador Geral autenticado que confirmou.
 - A baixa deve ser transacional, idempotente e auditável, sem permitir liquidar duas vezes a mesma parcela.
-- A liquidação da parcela do evento é independente do resgate do prêmio, da parcela de 50% destinada ao prêmio, dos 25% da plataforma e do ledger de prestação de contas dos operadores.
+- A liquidação da parcela do evento é independente do resgate do prêmio, da parcela de 50% destinada aos prêmios, dos 30% da plataforma e do ledger de prestação de contas dos operadores.
 - O saldo do evento deve ser apurado a partir das distribuições efetivamente confirmadas, deduzindo somente baixas administrativas efetivamente registradas. Não misturar ocasiões diferentes.
 
 ### 25.4 Separação obrigatória dos três fluxos
 
 - Prêmio monetário: ganhador solicita saque por QR Code e chave Pix; pagamento eletrônico confirmado pelo provedor.
 - Prêmio físico: Administrador Geral registra a entrega externa por botão e informa o nome da pessoa ganhadora.
-- Parcela de 25% do evento: Administrador Geral registra o pagamento externo por botão e informa o nome da pessoa que recebeu.
+- Parcela de 20% da instituição filantrópica/evento: Administrador Geral registra o pagamento externo por botão e informa o nome da pessoa que recebeu.
 - Os três fluxos devem possuir estados, registros, serviços e trilhas de auditoria próprios. Uma baixa não pode alterar ou quitar outro fluxo.
 - Os dados e operações pertencem exclusivamente ao banco e ao domínio independente de Eventos e Sorteios, conforme a seção 22.
 - Nenhuma dessas funcionalidades deve ser considerada operacionalmente habilitada antes de schema, migrations, APIs, interface, segurança, concorrência, expiração e testes de integração estarem implementados e validados.
