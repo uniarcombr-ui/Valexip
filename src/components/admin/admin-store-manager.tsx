@@ -7,6 +7,8 @@ type Store = {
   name: string;
   status: "ACTIVE" | "BLOCKED" | "PENDING";
   couponDrawMode: "INDIVIDUAL" | "SHARED";
+  prizePixEnabled: boolean;
+  prizeGoodsEnabled: boolean;
   couponBatchSize: number | null;
   couponWinnersPerBatch: number | null;
   couponDrawRuleVersion: number;
@@ -19,7 +21,7 @@ type Store = {
 
 const emptyForm = {
   name: "", adminFullName: "", username: "", password: "", whatsapp: "",
-  couponDrawMode: "", couponBatchSize: "", couponWinnersPerBatch: "", couponLimit: "100", storePixKey: "", storePixKeyType: "CPF", storePixKeyOwnershipConfirmed: false,
+  prizePixEnabled: true, prizeGoodsEnabled: false, couponLimit: "100", storePixKey: "", storePixKeyType: "CPF", storePixKeyOwnershipConfirmed: false,
 };
 
 export function AdminStoreManager() {
@@ -30,9 +32,8 @@ export function AdminStoreManager() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [editingStoreId, setEditingStoreId] = useState<string | null>(null);
-  const [editingDrawMode, setEditingDrawMode] = useState<"INDIVIDUAL" | "SHARED">("INDIVIDUAL");
-  const [editingBatchSize, setEditingBatchSize] = useState("");
-  const [editingWinners, setEditingWinners] = useState("");
+  const [editingPrizePixEnabled, setEditingPrizePixEnabled] = useState(true);
+  const [editingPrizeGoodsEnabled, setEditingPrizeGoodsEnabled] = useState(false);
   const [editingCouponLimit, setEditingCouponLimit] = useState("100");
   const [editingPixKey, setEditingPixKey] = useState("");
   const [editingPixKeyType, setEditingPixKeyType] = useState("CPF");
@@ -56,22 +57,18 @@ export function AdminStoreManager() {
 
   async function saveStoreRules(storeId: string) {
     setError(""); setNotice("");
-    const batchSize = Number(editingBatchSize);
-    const winners = Number(editingWinners);
     const couponLimit = Number(editingCouponLimit);
     if (!Number.isSafeInteger(couponLimit) || couponLimit < 1 || couponLimit > 100000) { setError("Informe um limite de cupons válido."); return; }
-    if (editingDrawMode === "INDIVIDUAL" && (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 100000 || !Number.isSafeInteger(winners) || winners < 1 || winners > batchSize)) {
-      setError("O lote individual deve ter de 1 a 100.000 cupons e os ganhadores devem estar entre 1 e o tamanho do lote."); return;
-    }
+    if (!editingPrizePixEnabled && !editingPrizeGoodsEnabled) { setError("Habilite ao menos uma modalidade de prêmio."); return; }
     setSaving(true);
     try {
       const response = await fetch(`/api/admin/stores/${storeId}`, {
         method: "PATCH", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ couponDrawMode: editingDrawMode, ...(editingDrawMode === "INDIVIDUAL" ? { couponBatchSize: batchSize, couponWinnersPerBatch: winners } : {}), couponLimit, ...(editingPixKey.trim() ? { storePixKey: editingPixKey.trim(), storePixKeyType: editingPixKeyType, storePixKeyOwnershipConfirmed: editingPixKeyOwnershipConfirmed } : {}) }),
+        body: JSON.stringify({ couponDrawMode: "SHARED", prizePixEnabled: editingPrizePixEnabled, prizeGoodsEnabled: editingPrizeGoodsEnabled, couponLimit, ...(editingPixKey.trim() ? { storePixKey: editingPixKey.trim(), storePixKeyType: editingPixKeyType, storePixKeyOwnershipConfirmed: editingPixKeyOwnershipConfirmed } : {}) }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Não foi possível atualizar as regras da loja.");
-      setEditingStoreId(null); setEditingDrawMode("INDIVIDUAL"); setEditingBatchSize(""); setEditingWinners(""); setEditingCouponLimit("100"); setEditingPixKey("");
+      setEditingStoreId(null); setEditingPrizePixEnabled(true); setEditingPrizeGoodsEnabled(false); setEditingCouponLimit("100"); setEditingPixKey("");
       setNotice("Regras operacionais da loja atualizadas.");
       await load();
     } catch (reason) {
@@ -100,15 +97,11 @@ export function AdminStoreManager() {
     event.preventDefault();
     setError(""); setNotice("");
     const limit = Number(form.couponLimit);
-    const batchSize = Number(form.couponBatchSize);
-    const winners = Number(form.couponWinnersPerBatch);
-    if (form.couponDrawMode !== "INDIVIDUAL" && form.couponDrawMode !== "SHARED") { setError("Confirme com o proprietário e selecione a modalidade de sorteio da loja."); return; }
+    if (!form.prizePixEnabled && !form.prizeGoodsEnabled) { setError("Habilite ao menos uma modalidade de prêmio."); return; }
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100000) {
       setError("Informe um limite válido de cupons."); return;
     }
-    if (form.couponDrawMode === "INDIVIDUAL" && (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 100000 || !Number.isSafeInteger(winners) || winners < 1 || winners > batchSize)) {
-      setError("O lote individual deve ter de 1 a 100.000 cupons e os ganhadores devem estar entre 1 e o tamanho do lote."); return;
-    }
+
     setSaving(true);
     try {
       const response = await fetch("/api/admin/stores", {
@@ -117,7 +110,7 @@ export function AdminStoreManager() {
         body: JSON.stringify({
           name: form.name, adminFullName: form.adminFullName, username: form.username,
           password: form.password, whatsapp: form.whatsapp,
-          couponDrawMode: form.couponDrawMode, ...(form.couponDrawMode === "INDIVIDUAL" ? { couponBatchSize: batchSize, couponWinnersPerBatch: winners } : {}), couponLimit: limit,
+          couponDrawMode: "SHARED", prizePixEnabled: form.prizePixEnabled, prizeGoodsEnabled: form.prizeGoodsEnabled, couponLimit: limit,
           storePixKey: form.storePixKey, storePixKeyType: form.storePixKeyType, storePixKeyOwnershipConfirmed: form.storePixKeyOwnershipConfirmed,
         }),
       });
@@ -154,21 +147,12 @@ export function AdminStoreManager() {
       <label>WhatsApp do administrador
         <input type="tel" value={form.whatsapp} onChange={(event) => setForm({ ...form, whatsapp: event.target.value })} minLength={10} maxLength={24} required />
       </label>
-      <label>Modalidade de sorteio da loja
-        <select value={form.couponDrawMode} onChange={(event) => setForm({ ...form, couponDrawMode: event.target.value })} required>
-          <option value="">Selecione conforme a escolha do proprietário</option>
-          <option value="INDIVIDUAL">Sorteio individual — somente esta loja</option>
-          <option value="SHARED">Sorteio compartilhado — fila geral</option>
-        </select>
-      </label>
-      {form.couponDrawMode === "INDIVIDUAL" ? <>
-        <label>Quantidade de cupons por lote individual
-          <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={form.couponBatchSize} onChange={(event) => setForm({ ...form, couponBatchSize: event.target.value })} required />
-        </label>
-        <label>Quantidade de ganhadores por lote individual
-          <input type="number" inputMode="numeric" min="1" max={form.couponBatchSize || "1"} step="1" value={form.couponWinnersPerBatch} onChange={(event) => setForm({ ...form, couponWinnersPerBatch: event.target.value })} required />
-        </label>
-      </> : <p className="note-inline">Esta loja participará somente da fila compartilhada. O tamanho dos lotes e a quantidade de ganhadores serão definidos em uma tela global separada do Administrador Geral.</p>}
+      <fieldset>
+        <legend>Modalidades de prêmio habilitadas para esta loja</legend>
+        <label className="checkbox-label"><input type="checkbox" checked={form.prizePixEnabled} onChange={(event) => setForm({ ...form, prizePixEnabled: event.target.checked })} /> Prêmio Pix</label>
+        <label className="checkbox-label"><input type="checkbox" checked={form.prizeGoodsEnabled} onChange={(event) => setForm({ ...form, prizeGoodsEnabled: event.target.checked })} /> Prêmio Mercadoria</label>
+        <p className="note-inline">Todas as lojas participam da mesma fila global e do mesmo grupo em formação. A modalidade escolhida identifica somente o prêmio de cada título.</p>
+      </fieldset>
       <label>Tipo da chave Pix da loja
         <select value={form.storePixKeyType} onChange={(event) => setForm({ ...form, storePixKeyType: event.target.value })}>
           <option value="CPF">CPF</option><option value="CNPJ">CNPJ</option><option value="EMAIL">E-mail</option><option value="PHONE">Telefone</option><option value="EVP">Chave aleatória</option>
@@ -195,13 +179,14 @@ export function AdminStoreManager() {
         <strong>{store.name}</strong>
         <p>Administrador: {store.adminUser.fullName || store.adminUser.username} · Usuário: {store.adminUser.username}</p>
         <p>Chave Pix da loja: <strong>{store.storePixKey?.keyMasked ?? "Não cadastrada"}</strong> · {store.storePixKey?.keyType ?? "—"} · {store.storePixKey?.validated ? "Titularidade validada" : "Aguardando validação"}</p>
-        <p>Rateio: <strong>40% prêmios · 40% plataforma · 20% loja</strong> · Modalidade: <strong>{store.couponDrawMode === "SHARED" ? "Fila compartilhada" : "Lote individual"}</strong>{store.couponDrawMode === "INDIVIDUAL" ? <> · Lote: <strong>{store.couponBatchSize} cupons</strong> · Ganhadores: <strong>{store.couponWinnersPerBatch}</strong> · Regra v{store.couponDrawRuleVersion}</> : " · Configuração definida na tela global"} · Limite por ciclo: <strong>{store.couponLimit} cupons</strong></p>
+        <p>Rateio: <strong>40% prêmios · 40% plataforma · 20% loja</strong> · Prêmio Pix: <strong>{store.prizePixEnabled ? "Habilitado" : "Desabilitado"}</strong> · Prêmio Mercadoria: <strong>{store.prizeGoodsEnabled ? "Habilitado" : "Desabilitado"}</strong> · Fila global única · Limite por ciclo: <strong>{store.couponLimit} cupons</strong></p>
         {editingStoreId === store.id ? <div className="round-actions">
-          <label>Modalidade de sorteio <select value={editingDrawMode} onChange={(event) => setEditingDrawMode(event.target.value as "INDIVIDUAL" | "SHARED")}><option value="INDIVIDUAL">Individual — somente esta loja</option><option value="SHARED">Compartilhado — fila geral</option></select></label>
-          {editingDrawMode === "INDIVIDUAL" ? <>
-            <label>Quantidade de cupons por lote individual <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={editingBatchSize} onChange={(event) => setEditingBatchSize(event.target.value)} /></label>
-            <label>Quantidade de ganhadores por lote individual <input type="number" inputMode="numeric" min="1" max={editingBatchSize || "1"} step="1" value={editingWinners} onChange={(event) => setEditingWinners(event.target.value)} /></label>
-          </> : <p className="note-inline">Esta loja usará a fila compartilhada. A regra do lote é configurada na tela global.</p>}
+          <fieldset>
+            <legend>Modalidades de prêmio habilitadas</legend>
+            <label className="checkbox-label"><input type="checkbox" checked={editingPrizePixEnabled} onChange={(event) => setEditingPrizePixEnabled(event.target.checked)} /> Prêmio Pix</label>
+            <label className="checkbox-label"><input type="checkbox" checked={editingPrizeGoodsEnabled} onChange={(event) => setEditingPrizeGoodsEnabled(event.target.checked)} /> Prêmio Mercadoria</label>
+            <p className="note-inline">A loja continua na fila e no grupo global únicos, compartilhados com todas as demais lojas.</p>
+          </fieldset>
           <label>Limite de cupons por ciclo de cobrança <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={editingCouponLimit} onChange={(event) => setEditingCouponLimit(event.target.value)} /></label>
           <p className="note-inline">A modalidade nova vale apenas para novas emissões. Lotes já abertos não são movidos nem alterados. Na modalidade individual, a regra nova vale no próximo lote da loja.</p>
           <label>Nova chave Pix (opcional; alteração exclusiva do administrador geral) <input value={editingPixKey} onChange={(event) => setEditingPixKey(event.target.value)} maxLength={200} /></label>
