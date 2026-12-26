@@ -88,7 +88,7 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
       issuedById: cashierId,
       batchId,
       purchaseAmountCents: 1000 + index,
-      prizeModality: "PIX",
+      prizeModality: "PIX" as const,
       commissionRateBasisPoints: 1000,
       platformFeeCents: 100,
       status: index < LOAD ? "WINNER" as const : "STORE_CLAIMABLE" as const,
