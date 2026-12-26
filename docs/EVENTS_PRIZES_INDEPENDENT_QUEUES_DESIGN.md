@@ -742,8 +742,9 @@ Esta seção registra as decisões aprovadas para a reformulação da apresenta�
 ### 28.2 Padrão do comprovante térmico
 
 - A marca **APE** deve aparecer em tamanho proporcional ao título, com destaque equilibrado, sem dominar o cabeçalho.
-- O cabeçalho deve apresentar **TÍTULO DE CAPITALIZAÇÃO**. A expressão **COMPROVANTE DO TÍTULO** foi descartada por ser redundante.
-- A identificação operacional deve apresentar **Nº DO GRUPO** no lugar de **Nº DO TÍTULO**, conforme a decisão para o modelo de impressão aprovado.
+- O cabeçalho deve apresentar **TÍTULO DE CAPITALIZAÇÃO PREMIÁVEL** em uma única linha. A expressão **COMPROVANTE DO TÍTULO** foi descartada por ser redundante; o rodapé **“Guarde este comprovante.”** já comunica essa função.
+- A identificação operacional deve apresentar **Nº DO GRUPO** no lugar de Nº do título, conforme a decisão para o modelo de impressão aprovado.
+- Não imprimir nome de pessoa como portador no modelo compacto; a impressão não deve acrescentar identificação pessoal que não faça parte do padrão aprovado.
 - Exibir também o número da sorte quando aplicável ao fluxo e aos dados existentes.
 - Manter QR Code grande, centralizado e com margem/silêncio adequados à leitura.
 - Manter a orientação **“Guarde este comprovante.”** no rodapé.
