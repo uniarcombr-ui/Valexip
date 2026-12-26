@@ -414,7 +414,7 @@ class MainActivity : ComponentActivity() {
                     var success = false
                     var failure = "Falha ao gerar ou imprimir o título."
                     try {
-                        bitmap = EventTitleBitmapGenerator.fromJson(json)
+                        bitmap = EventTitleBitmapGenerator.fromJson(json, this@MainActivity)
                         printer.printBitmap(bitmap, 384)
                         success = true
                         toast("Título enviado à impressora.")
