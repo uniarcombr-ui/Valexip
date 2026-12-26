@@ -14,8 +14,7 @@ const updateSchema = z.object({
   couponDrawMode: z.literal("SHARED").default("SHARED"),
   prizePixEnabled: z.boolean(),
   prizeGoodsEnabled: z.boolean(),
-  couponBatchSize: z.number().int().min(1).max(100000).optional(),
-  couponWinnersPerBatch: z.number().int().min(1).max(100000).optional(),
+
   couponLimit: z.number().int().min(1).max(100000),
   storePixKey: z.string().trim().min(3).max(200).optional(),
   storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]).optional(),
@@ -52,7 +51,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = updateSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Informe um lote válido, com ganhadores sem superar seu tamanho." }, { status: 400, headers });
+    return NextResponse.json({ error: "Habilite ao menos uma modalidade de prêmio e confira os dados informados." }, { status: 400, headers });
   }
 
   const parsedPixKey = parsed.data.storePixKey === undefined ? null : parsePixKeyInput({ pixKey: parsed.data.storePixKey, pixKeyType: parsed.data.storePixKeyType });
@@ -74,10 +73,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           couponBatchSize: null,
           couponWinnersPerBatch: null,
           couponLimit: parsed.data.couponLimit,
-          ...((parsed.data.couponDrawMode === "INDIVIDUAL" && (previous.couponBatchSize !== parsed.data.couponBatchSize || previous.couponWinnersPerBatch !== parsed.data.couponWinnersPerBatch))
-            ? { couponDrawRuleVersion: { increment: 1 } } : {}),
         },
-        select: { id: true, name: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true },
+        select: { id: true, name: true, couponDrawMode: true, prizePixEnabled: true, prizeGoodsEnabled: true, couponLimit: true },
       });
       let pixKeyAudit: { before: string | null; after: string | null; type: string | null; ownershipVerified: boolean } | null = null;
       if (parsedPixKey) {
