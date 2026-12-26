@@ -30,6 +30,10 @@ enum PrizeModality {
   GOODS
 }
 
+enum StoreWalletEntryType {
+  GOODS_DELIVERY_CREDIT
+}
+
 enum CouponStatus {
   ACTIVE
   WINNER
@@ -195,6 +199,7 @@ model User {
   issuedCoupons          Coupon[] @relation("CouponIssuer")
   storeClaimedCoupons     Coupon[] @relation("CouponStoreClaimer")
   couponPayoutsRequested  CouponPayout[] @relation("CouponPayoutRequester")
+  storeWalletEntries      StoreWalletLedgerEntry[]
   couponPayoutAttemptsAuthorized CouponPayoutTransferAttempt[] @relation("CouponPayoutAttemptAuthorizer")
 
   @@index([role, status])
@@ -227,6 +232,7 @@ model Store {
   payoutOperations         CouponPayout[]
   payoutReceipts           CouponPayoutReceipt[]
   pixKey                   StorePixKey?
+  walletEntries            StoreWalletLedgerEntry[]
 
   @@index([status, createdAt])
 }
@@ -768,6 +774,7 @@ model Coupon {
   batch                      CouponBatch  @relation("CouponBatchMembers", fields: [batchId], references: [id], onDelete: Restrict)
   payout                      CouponPayout?
   billingLinks                StoreBillingCoupon[]
+  walletEntry                 StoreWalletLedgerEntry?
 
   @@index([storeId, issuedAt])
   @@index([issuedById, issuedAt])
@@ -777,6 +784,27 @@ model Coupon {
   @@index([storeClaimedById, storeClaimedAt])
 }
 
+
+
+/// Append-only store wallet credit ledger. Balance is derived from entries.
+model StoreWalletLedgerEntry {
+  id             String               @id @default(cuid())
+  storeId        String
+  couponId       String               @unique
+  actorId        String
+  entryType      StoreWalletEntryType
+  amountCents    Int
+  idempotencyKey String               @unique
+  receiptCode    String               @unique
+  metadata       Json?
+  createdAt      DateTime             @default(now())
+  store          Store                @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  coupon         Coupon               @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  actor          User                 @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([storeId, createdAt])
+  @@index([actorId, createdAt])
+}
 
 model StoreBilling {
   id                 String             @id @default(cuid())
