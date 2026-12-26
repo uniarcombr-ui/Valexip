@@ -21,7 +21,6 @@ const createSchema = z.object({
   couponBatchSize: z.number().int().min(1).max(100000).optional(),
   couponWinnersPerBatch: z.number().int().min(1).max(100000).optional(),
   couponLimit: z.number().int().min(1).max(100000).default(100),
-  commissionRateBasisPoints: z.number().int().min(1).max(10000),
   storePixKey: z.string().trim().min(3).max(200),
   storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]),
   storePixKeyOwnershipConfirmed: z.boolean().default(false),
@@ -40,7 +39,7 @@ export async function GET(request: NextRequest) {
   try {
     const stores = await authPrisma.store.findMany({
       select: {
-        id: true, name: true, status: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, commissionRateBasisPoints: true, createdAt: true,
+        id: true, name: true, status: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true,
         adminUser: { select: { id: true, username: true, fullName: true, whatsapp: true, status: true } },
         pixKey: { select: { keyMasked: true, keyType: true, validatedAt: true } },
         _count: { select: { users: true } },
@@ -76,7 +75,7 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = createSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Confira os dados da loja, administrador, percentual entre 0,01% e 100% e limite de cupons." }, { status: 400, headers });
+  if (!parsed.success) return NextResponse.json({ error: "Confira os dados da loja, administrador, limite de cupons." }, { status: 400, headers });
 
   const whatsapp = parsed.data.whatsapp.replace(/\D/g, "");
   const parsedPixKey = parsePixKeyInput({ pixKey: parsed.data.storePixKey, pixKeyType: parsed.data.storePixKeyType });
@@ -97,7 +96,6 @@ export async function POST(request: NextRequest) {
       const createdStore = await tx.store.create({
         data: {
           name: parsed.data.name,
-          commissionRateBasisPoints: parsed.data.commissionRateBasisPoints,
           couponDrawMode: "SHARED",
           couponBatchSize: null,
           couponWinnersPerBatch: null,
