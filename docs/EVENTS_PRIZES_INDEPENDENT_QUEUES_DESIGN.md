@@ -180,7 +180,7 @@ Rotas previstas (nomes indicativos; seguir padrões existentes após auditoria):
 - Maquininha: o usuário autenticado lista os eventos aos quais está vinculado, consulta os prêmios ativos, cria a operação de subscrição/participação e emite/consulta o título de capitalização.
 - Administração: finalizar grupo manualmente com confirmação e chave idempotente.
 - Consulta pública: consultar título de capitalização e resultado, sem expor dados internos/financeiros indevidos.
-  - Implementado nesta etapa: `GET /api/public/events/coupons/[publicCode]` e página `/eventos/título de capitalização/[publicCode]`, com resposta limitada a evento, realização, prêmio, origem, grupo, estado do sorteio e resultado público. Cupons pendentes, cancelados ou estornados não são apresentados como participações válidas.
+  - Implementado nesta etapa: `GET /api/public/events/coupons/[publicCode]` e página pública de consulta atualmente em `/eventos/cupom/[publicCode]` (rota técnica legada; a nomenclatura exibida ao cliente é “Título de Capitalização”), com resposta limitada a evento, realização, prêmio, origem, grupo, estado do sorteio e resultado público. Títulos de capitalização pendentes, cancelados ou estornados não são apresentados como participações válidas.
 
 Após o login, cada usuário/maquininha vê o evento ao qual está vinculado; ao entrar no evento, exibe todos os prêmios ativos e opera com sua própria identificação financeira. Ao selecionar prêmio, o servidor determina a fila e retorna o procedimento de participação. Um título de capitalização representa uma participação vinculada a um único prêmio/fila, conforme o produto e as condições aprovadas.
 ## 10. APK e impressão
@@ -213,6 +213,10 @@ A integração não deve ser ativada até que o fluxo acima esteja implementado 
 
 ## 11. Pagamentos e resgate
 
+**Nomenclatura do documento e da experiência do cliente:** o identificador impresso e entregue ao cliente será denominado exclusivamente **Título de Capitalização**, com QR Code próprio para consulta/identificação. Não chamar esse documento de cupom, bilhete ou participação na interface, na impressão ou na comunicação ao cliente. O QR Code de identificação do título é distinto do QR Code Pix usado para cobrança ou pagamento. Os nomes internos legados `EventCoupon`/`eventCoupon` permanecem apenas como identificadores técnicos até a migração de dados e referências; não devem aparecer em textos, telas, comprovantes ou contratos apresentados ao cliente.
+
+**Limite regulatório:** a troca de nomenclatura não transforma, por si só, a operação em título de capitalização nem autoriza sua comercialização. A estrutura jurídica deverá ser definida com sociedade de capitalização autorizada e produto/plano previamente aprovado pela SUSEP, com modalidade, condições gerais, subscrição, titularidade, cotas, resgate, sorteios, publicidade e distribuição compatíveis com a regulamentação. Até essa validação, o sistema deve tratar “Título de Capitalização” como nomenclatura de produto pretendida, sem declarar conformidade regulatória ou habilitar venda comercial.
+
 Reutilizar o adaptador de integração com o Asaas e o endpoint/webhook existentes, após mapear exatamente os fluxos e estados. `EventPayment` é o registro financeiro próprio do domínio de eventos, não um segundo provedor, motor de pagamentos ou webhook. Não reutilizar `Purchase`, `Payment` ou `StoreBilling` para representar participação de evento.
 
 Para participação paga:
@@ -242,7 +246,7 @@ A decisão do responsável pelo produto é:
 - Taxas cobradas pelo Asaas devem ser registradas separadamente. A regra de contabilização dessas taxas (por exemplo, se serão custo da plataforma ou deduzidas de outra parcela) ainda não foi definida e não pode alterar silenciosamente os percentuais aprovados.
 - O cálculo deve fechar exatamente com o valor-base em centavos, sem perda ou criação de centavos por arredondamento. A política determinística para distribuir eventual resíduo de arredondamento deverá ser definida e testada antes da ativação financeira.
 
-A divisão aprovada passa a ser 50% para os prêmios, 20% para a instituição filantrópica/evento e 30% para a plataforma. Não usar a divisão anterior de 50% / 25% / 25%.
+A divisão aprovada pelo responsável pelo produto passa a ser 50% para os prêmios, 20% para a instituição filantrópica beneficiária e 30% para a plataforma. A instituição filantrópica não terá despesas operacionais ou taxas debitadas pela plataforma; os custos financeiros de transição bancária, Pix, saques e operação serão suportados pela parcela da plataforma, observados os limites do contrato e da regulamentação. Não usar a divisão anterior de 50% / 25% / 25%.
 
 ## 12. Pausa, encerramento, arquivo e reutilização
 
@@ -505,7 +509,7 @@ O evento nasce PAUSED. O Administrador Geral só pode ativá-lo depois de cadast
 - A criação da intenção/QR não confirma recebimento e não torna participação elegível. A elegibilidade só será concedida no fluxo transacional de confirmação canônica do Asaas.
 - Depois da confirmação, o título de capitalização deverá apontar para o respectivo `EventPayment` por relação 1:1. A referência externa também permanece registrada no título de capitalização para rastreabilidade.
 - `EventPaymentDistribution` registra, em uma única linha por pagamento confirmado, o valor recebido e as parcelas de prêmio, organizador e plataforma. A constraint do banco exige que as três parcelas somem exatamente o valor recebido.
-- A distribuição 50% / 20% / 30% incide sobre o valor efetivamente recebido. A política determinística de arredondamento de centavos deverá ser definida e testada antes de ativar a liquidação; não se deve perder nem criar centavos.
+- A distribuição econômica aprovada para o projeto é 50% para prêmios, 20% para a instituição filantrópica beneficiária e 30% para a plataforma, calculada sobre a base financeira efetivamente definida no contrato do produto. A incidência sobre valor bruto/líquido, taxas e demais despesas deverá ser compatível com o contrato da sociedade de capitalização e com as condições aprovadas pela SUSEP. A política determinística de arredondamento de centavos deverá ser definida e testada antes de ativar qualquer liquidação; não se deve perder nem criar centavos.
 - Taxas do Asaas não são deduzidas silenciosamente das parcelas. O tratamento/absorvedor da taxa permanece pendente de decisão específica e deverá ser registrado separadamente.
 - A comissão do organizador continua sendo liquidada fora do fluxo automático do Asaas e baixada pelo Administrador Geral somente após pagamento real.
 - Esta etapa cria somente o modelo e a migration. Ainda não existe endpoint de checkout, emissão de QR de evento, confirmação por webhook/consulta, venda em dinheiro ou liquidação automática. Não simular confirmação nem habilitar evento pago em produção.
@@ -674,19 +678,19 @@ Esta seção consolida as decisões explícitas do responsável pelo produto par
 
 ### 25.3 Pagamento externo da parcela da instituição filantrópica/evento (20%)
 
-- A parcela de 20% destinada à instituição filantrópica/evento/organizador é paga externamente, fora da plataforma. Não será feito saque automático nem transferência Pix iniciada pelo responsável do evento.
+- A parcela de 20% destinada exclusivamente à instituição filantrópica beneficiária do evento é paga externamente, fora da plataforma. Não será feito saque automático nem transferência Pix iniciada pelo responsável do evento.
 - O Administrador Geral controla os valores pendentes e registra a baixa somente depois de realizar o pagamento externo.
 - A ação administrativa será **Registrar pagamento** e exigirá somente o **nome da pessoa que recebeu o dinheiro**. Não exigir chave Pix, conta bancária, CPF, documento, assinatura ou comprovante.
 - O sistema registra automaticamente a ocasião/evento, valor liquidado, nome informado, data/hora do servidor e Administrador Geral autenticado que confirmou.
 - A baixa deve ser transacional, idempotente e auditável, sem permitir liquidar duas vezes a mesma parcela.
-- A liquidação da parcela do evento é independente do resgate do prêmio, da parcela de 50% destinada aos prêmios, dos 30% da plataforma e do ledger de prestação de contas dos operadores.
+- A liquidação da parcela da instituição filantrópica é independente do resgate do prêmio, da parcela de 50% destinada aos prêmios e dos 30% da plataforma e do ledger de prestação de contas dos operadores.
 - O saldo do evento deve ser apurado a partir das distribuições efetivamente confirmadas, deduzindo somente baixas administrativas efetivamente registradas. Não misturar ocasiões diferentes.
 
 ### 25.4 Separação obrigatória dos três fluxos
 
 - Prêmio monetário: ganhador solicita saque por QR Code e chave Pix; pagamento eletrônico confirmado pelo provedor.
 - Prêmio físico: Administrador Geral registra a entrega externa por botão e informa o nome da pessoa ganhadora.
-- Parcela de 20% da instituição filantrópica/evento: Administrador Geral registra o pagamento externo por botão e informa o nome da pessoa que recebeu.
+- Parcela de 20% da instituição filantrópica beneficiária: Administrador Geral registra o pagamento externo por botão e informa o nome da pessoa que recebeu.
 - Os três fluxos devem possuir estados, registros, serviços e trilhas de auditoria próprios. Uma baixa não pode alterar ou quitar outro fluxo.
 - Os dados e operações pertencem exclusivamente ao banco e ao domínio independente de Eventos e Sorteios, conforme a seção 22.
 - Nenhuma dessas funcionalidades deve ser considerada operacionalmente habilitada antes de schema, migrations, APIs, interface, segurança, concorrência, expiração e testes de integração estarem implementados e validados.
