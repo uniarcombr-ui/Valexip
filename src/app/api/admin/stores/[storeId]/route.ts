@@ -61,7 +61,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const updated = await authPrisma.$transaction(async (tx) => {
       const previous = await tx.store.findUnique({
         where: { id: storeId },
-        select: { id: true, name: true, couponDrawMode: true, prizePixEnabled: true, prizeGoodsEnabled: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true },
+        select: { id: true, name: true, couponDrawMode: true, prizePixEnabled: true, prizeGoodsEnabled: true, couponLimit: true },
       });
       if (!previous) throw new Error("NOT_FOUND");
       const store = await tx.store.update({
@@ -70,8 +70,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           couponDrawMode: "SHARED",
           prizePixEnabled: parsed.data.prizePixEnabled,
           prizeGoodsEnabled: parsed.data.prizeGoodsEnabled,
-          couponBatchSize: null,
-          couponWinnersPerBatch: null,
           couponLimit: parsed.data.couponLimit,
         },
         select: { id: true, name: true, couponDrawMode: true, prizePixEnabled: true, prizeGoodsEnabled: true, couponLimit: true },
@@ -100,10 +98,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           prizePixEnabledAfter: store.prizePixEnabled,
           prizeGoodsEnabledBefore: previous.prizeGoodsEnabled,
           prizeGoodsEnabledAfter: store.prizeGoodsEnabled,
-          couponBatchSizeBefore: previous.couponBatchSize,
-          couponBatchSizeAfter: store.couponBatchSize,
-          couponWinnersPerBatchBefore: previous.couponWinnersPerBatch,
-          couponWinnersPerBatchAfter: store.couponWinnersPerBatch,
           couponLimitBefore: previous.couponLimit,
           couponLimitAfter: store.couponLimit,
           
