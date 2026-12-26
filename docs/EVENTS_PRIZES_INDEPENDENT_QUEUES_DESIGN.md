@@ -246,7 +246,7 @@ A decisão do responsável pelo produto é:
 - Taxas cobradas pelo Asaas devem ser registradas separadamente. A regra de contabilização dessas taxas (por exemplo, se serão custo da plataforma ou deduzidas de outra parcela) ainda não foi definida e não pode alterar silenciosamente os percentuais aprovados.
 - O cálculo deve fechar exatamente com o valor-base em centavos, sem perda ou criação de centavos por arredondamento. A política determinística para distribuir eventual resíduo de arredondamento deverá ser definida e testada antes da ativação financeira.
 
-A distribuição aprovada pelo responsável pelo produto passa a ser 40% para os prêmios, 40% para a plataforma e 20% integralmente para o evento, quando a operação for de evento. A instituição filantrópica não terá despesas operacionais ou taxas debitadas pela plataforma; os custos financeiros de transição bancária, Pix, saques e operação serão suportados pela parcela da plataforma, observados os limites do contrato e da regulamentação. Não usar a divisão anterior de 50% / 25% / 25%.
+A distribuição aprovada pelo responsável pelo produto passa a ser 40% para os prêmios, 40% para a plataforma e 20% integralmente para o evento, quando a operação for de evento. O evento não terá despesas operacionais ou taxas debitadas da sua parcela; os custos financeiros de transição bancária, Pix, saques e operação serão suportados pela parcela da plataforma, observados os limites do contrato e da regulamentação. Não usar a divisão anterior de 50% / 25% / 25%.
 
 ## 12. Pausa, encerramento, arquivo e reutilização
 
@@ -698,21 +698,21 @@ Esta seção consolida as decisões explícitas do responsável pelo produto par
 - O sistema registra automaticamente o prêmio/resultado relacionado, o nome informado, o valor declarado quando aplicável, a data/hora do servidor e o Administrador Geral autenticado que realizou a baixa.
 - A baixa é única, transacional, idempotente e auditável. Não permitir confirmação duplicada nem entrega após expiração.
 
-### 25.3 Pagamento externo da parcela da instituição filantrópica/evento (20%)
+### 25.3 Pagamento externo da parcela do evento (20%)
 
-- A parcela de 20% destinada exclusivamente à instituição filantrópica beneficiária do evento é paga externamente, fora da plataforma. Não será feito saque automático nem transferência Pix iniciada pelo responsável do evento.
+- A parcela de 20% destinada exclusivamente ao evento é paga externamente, fora da plataforma. Não será feito saque automático nem transferência Pix iniciada pelo responsável do evento.
 - O Administrador Geral controla os valores pendentes e registra a baixa somente depois de realizar o pagamento externo.
 - A ação administrativa será **Registrar pagamento** e exigirá somente o **nome da pessoa que recebeu o dinheiro**. Não exigir chave Pix, conta bancária, CPF, documento, assinatura ou comprovante.
 - O sistema registra automaticamente a ocasião/evento, valor liquidado, nome informado, data/hora do servidor e Administrador Geral autenticado que confirmou.
 - A baixa deve ser transacional, idempotente e auditável, sem permitir liquidar duas vezes a mesma parcela.
-- A liquidação da parcela da instituição filantrópica é independente do resgate do prêmio, da parcela de 40% destinada aos prêmios e dos 30% da plataforma e do ledger de prestação de contas dos operadores.
+- A liquidação da parcela da instituição filantrópica é independente do resgate do prêmio, da parcela de 40% destinada aos prêmios e dos 40% da plataforma e do ledger de prestação de contas dos operadores.
 - O saldo do evento deve ser apurado a partir das distribuições efetivamente confirmadas, deduzindo somente baixas administrativas efetivamente registradas. Não misturar ocasiões diferentes.
 
 ### 25.4 Separação obrigatória dos três fluxos
 
 - Prêmio monetário: ganhador solicita saque por QR Code e chave Pix; pagamento eletrônico confirmado pelo provedor.
 - Prêmio físico: Administrador Geral registra a entrega externa por botão e informa o nome da pessoa ganhadora.
-- Parcela de 20% da instituição filantrópica beneficiária: Administrador Geral registra o pagamento externo por botão e informa o nome da pessoa que recebeu.
+- Parcela de 20% do evento: Administrador Geral registra o pagamento externo por botão e informa o nome da pessoa que recebeu.
 - Os três fluxos devem possuir estados, registros, serviços e trilhas de auditoria próprios. Uma baixa não pode alterar ou quitar outro fluxo.
 - Os dados e operações pertencem exclusivamente ao banco e ao domínio independente de Eventos e Sorteios, conforme a seção 22.
 - Nenhuma dessas funcionalidades deve ser considerada operacionalmente habilitada antes de schema, migrations, APIs, interface, segurança, concorrência, expiração e testes de integração estarem implementados e validados.
@@ -755,7 +755,7 @@ Esta seção registra as decisões aprovadas para a reformulação da apresenta�
 ### 28.3 Regras financeiras e operacionais preservadas nos produtos próprios
 
 - A divisão comercial aprovada para os produtos próprios permanece: **40% para prêmios, 40% para a plataforma e 20% integralmente para a loja (Pix Prêmio) ou para o evento (Eventos e Sorteios)**.
-- Os 20% da loja ou do evento e os 30% da plataforma permanecem regras internas dos produtos próprios da APE. Não são condições dos títulos de terceiros revendidos pela plataforma.
+- Os 20% da loja ou do evento e os 40% da plataforma permanecem regras internas dos produtos próprios da APE. Não são condições dos títulos de terceiros revendidos pela plataforma.
 - A regra interna de expiração do direito ao prêmio após sete dias permanece nos produtos próprios, conforme as regras já documentadas para cada fluxo. Esta regra não deve ser aplicada aos títulos de terceiros.
 - Esta padronização não autoriza ativar checkout, pagamentos, transferências, distribuição financeira ou emissão paga que ainda estejam desabilitados ou pendentes de implementação e testes.
 - Não alterar filas, separação FREE/PAID, grupos, sorteios, regras de elegibilidade, liquidação ou APIs financeiras apenas para adequar a aparência do título. Alterações técnicas de nomenclatura devem preservar os contratos e a integridade existentes, salvo decisão específica posterior.
