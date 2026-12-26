@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
           adminUserId: adminUser.id,
           users: { connect: { id: adminUser.id } },
         },
-        select: { id: true, name: true, status: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, commissionRateBasisPoints: true, createdAt: true },
+        select: { id: true, name: true, status: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true },
       });
       const pixKey = await tx.storePixKey.create({
         data: { storeId: createdStore.id, keyCiphertext: encryptStorePixKey(parsedPixKey.pixKey), keyMasked: maskPixKey(parsedPixKey.pixKey), keyType: parsedPixKey.pixKeyType, validatedAt: parsed.data.storePixKeyOwnershipConfirmed ? new Date() : null },
@@ -116,7 +116,6 @@ export async function POST(request: NextRequest) {
             name: createdStore.name, adminUserId: adminUser.id, adminUsername: adminUser.username,
             adminFullName: adminUser.fullName, adminWhatsapp: adminUser.whatsapp,
             couponDrawMode: createdStore.couponDrawMode, couponBatchSize: createdStore.couponBatchSize, couponWinnersPerBatch: createdStore.couponWinnersPerBatch, couponLimit: createdStore.couponLimit,
-            commissionRateBasisPoints: createdStore.commissionRateBasisPoints,
             storePixKeyMasked: pixKey.keyMasked, storePixKeyType: pixKey.keyType, storePixKeyOwnershipVerified: Boolean(parsed.data.storePixKeyOwnershipConfirmed),
           },
         },
