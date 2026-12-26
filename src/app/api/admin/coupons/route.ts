@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
         skip: (page - 1) * limit,
         take: limit,
         select: {
-          id: true, publicCode: true, status: true, purchaseAmountCents: true,
+          id: true, publicCode: true, status: true, purchaseAmountCents: true, prizeModality: true,
           issuedAt: true, drawnAt: true, customerRedemptionDeadline: true,
           redeemedAt: true, storeClaimedAt: true,
           store: { select: { id: true, name: true } },
