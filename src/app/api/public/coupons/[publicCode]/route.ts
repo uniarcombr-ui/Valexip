@@ -19,6 +19,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       select: {
         publicCode: true,
         status: true,
+        prizeModality: true,
         customerRedemptionDeadline: true,
         batch: { select: { status: true, prizePerWinnerCents: true } },
       },
@@ -28,6 +29,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     return NextResponse.json({
       coupon: {
         code: coupon.publicCode,
+        prizeModality: coupon.prizeModality,
         prizeAmountCents: coupon.batch.prizePerWinnerCents,
         status: coupon.status,
         redemptionDeadline: coupon.customerRedemptionDeadline?.toISOString() ?? null,
