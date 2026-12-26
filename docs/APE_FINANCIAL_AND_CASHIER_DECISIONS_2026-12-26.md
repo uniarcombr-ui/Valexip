@@ -134,3 +134,51 @@ A modalidade de prêmio do Pix Prêmio é definida previamente no cadastro/confi
 - Mudanças posteriores no cadastro da loja não podem alterar retroativamente a modalidade dos títulos já emitidos; esses títulos preservam o snapshot original.
 
 Antes da implementação, auditar o cadastro atual da loja, o modelo de dados dos títulos/lotes e a emissão existente para identificar se essa separação já está parcialmente implementada. Reaproveitar o que estiver correto e criar apenas os campos, migrations, validações e telas que estiverem faltando, sem duplicar configurações nem quebrar lojas existentes.
+
+
+## 12. Arquitetura definitiva de filas e grupos — Pix Prêmio e Eventos
+
+Esta seção registra a decisão funcional consolidada em 26/12/2026 e prevalece sobre qualquer trecho anterior deste ou de outro documento que descreva filas ou grupos de forma incompatível. A plataforma está sendo criada do zero: não há títulos nem histórico legado a classificar ou preservar para esta modelagem.
+
+### 12.1 Pix Prêmio: uma fila global e um único grupo ativo para todas as lojas
+
+- Existe **uma única fila global de Pix Prêmio para toda a plataforma APE**, compartilhada por todas as lojas vinculadas, independentemente de haver uma, dez ou centenas de lojas cadastradas.
+- Não existe fila individual por loja, fila por modalidade de prêmio ou fila separada por operador/aparelho.
+- Todas as emissões elegíveis de todas as lojas alimentam a mesma fila e o mesmo grupo em formação.
+- Existe **um único grupo ativo em formação por vez** em todo o Pix Prêmio. Nunca podem existir dois grupos de Pix Prêmio simultaneamente em formação.
+- O grupo pode conter títulos das duas modalidades de prêmio: **Prêmio Pix** e **Prêmio Mercadoria**. A modalidade é atributo obrigatório e individual de cada título; ela não cria outra fila nem outro grupo.
+- A loja só pode emitir modalidade previamente habilitada em seu cadastro. Se ambas estiverem habilitadas, a maquininha oferece escolhas explícitas e separadas para a emissão de cada modalidade. A escolha determina o tipo de prêmio do título, não a fila/grupo de destino.
+- O servidor vincula cada título ao único grupo ativo, preservando loja de origem, operador, modalidade do prêmio e demais snapshots necessários. A modalidade de um título não pode ser alterada depois da emissão.
+- Ao atingir a condição de fechamento configurada, o grupo é fechado e sorteado. Na mesma operação transacional e serializada, o sistema cria automaticamente o próximo grupo, que passa a receber as emissões de todas as lojas. O ciclo continua continuamente.
+- A abertura do grupo seguinte não depende de qual loja emitiu o último título nem da modalidade do último título.
+- A configuração de tamanho do grupo e quantidade de ganhadores é global para o Pix Prêmio, não individual por loja nem por modalidade de prêmio. Alterações de configuração respeitam o snapshot do grupo já em formação e passam a valer no grupo seguinte.
+- A concorrência de emissão e fechamento deve garantir que cada título pertença a exatamente um grupo, que não haja perda ou duplicidade de posições e que nunca haja dois grupos ativos globais.
+
+### 12.2 Eventos e Sorteios: grupos por evento e modalidade de prêmio
+
+- Eventos e Sorteios não compartilha a fila global do Pix Prêmio.
+- Cada evento possui operação independente dos demais eventos.
+- Dentro de cada evento, existe um grupo próprio para cada modalidade de prêmio habilitada/configurada naquele evento: um grupo de **Prêmio Pix** e, quando habilitado, um grupo de **Prêmio Mercadoria**.
+- As modalidades de prêmio de um mesmo evento não compartilham grupo entre si. Eventos diferentes também nunca compartilham fila ou grupo.
+- A formação, fechamento, sorteio e abertura automática do próximo grupo são controlados independentemente para cada par evento/modalidade de prêmio, respeitando a configuração e o ciclo daquele evento.
+- As regras de origem da participação (gratuita ou paga) continuam sendo uma dimensão distinta da modalidade do prêmio. Não confundir pagamento/entrada da participação com a natureza do prêmio. As regras já existentes de isolamento entre participações gratuitas e pagas permanecem aplicáveis, sem transformar o Pix Prêmio em filas por modalidade.
+- Os fluxos financeiros e de resgate de Eventos continuam separados da carteira do lojista do Pix Prêmio.
+
+### 12.3 Dimensões que não podem ser confundidas
+
+1. **Forma de pagamento da participação:** dinheiro ou Pix. Define como a venda/entrada é recebida e conciliada.
+2. **Modalidade do prêmio:** Prêmio Pix ou Prêmio Mercadoria. Define como o prêmio será resgatado/entregue.
+3. **Origem da participação em Eventos:** gratuita ou paga. É uma dimensão própria do módulo Eventos e não equivale à modalidade do prêmio.
+
+A modalidade do prêmio deve ser persistida no título e utilizada para autorizar o fluxo correto de premiação/resgate. No Pix Prêmio, ela jamais deve particionar a fila global ou criar grupos paralelos.
+
+### 12.4 Requisitos de implementação e testes
+
+- Remover do desenho de Pix Prêmio qualquer requisito de fila global por modalidade, fila por loja ou configuração de grupo por modalidade.
+- Reaproveitar uma única identidade de fila global e um único grupo ativo global no Pix Prêmio; não criar identificadores como `global:PIX` e `global:GOODS`.
+- Persistir a modalidade em cada título e validar no servidor a habilitação da loja antes da emissão.
+- Garantir que o fechamento/sorteio/abertura do próximo grupo seja atômico e que todas as lojas continuem na mesma sequência global.
+- Para Eventos, manter isolamento por evento e por modalidade de prêmio, sem compartilhar grupos entre eventos ou modalidades.
+- Criar testes concorrentes que emitam títulos de lojas diferentes e modalidades diferentes no mesmo grupo global; testar fechamento e criação automática do próximo grupo; provar que nunca há dois grupos Pix Prêmio ativos.
+- Criar testes de isolamento de Eventos provando que cada evento/modalidade opera em seu próprio grupo e que a origem gratuita/paga não é confundida com Prêmio Pix/Mercadoria.
+
