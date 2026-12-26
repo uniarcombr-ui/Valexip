@@ -106,7 +106,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           couponWinnersPerBatchAfter: store.couponWinnersPerBatch,
           couponLimitBefore: previous.couponLimit,
           couponLimitAfter: store.couponLimit,
-          couponDrawRuleVersion: store.couponDrawRuleVersion,
+          
           storePixKey: pixKeyAudit,
         },
       } });
