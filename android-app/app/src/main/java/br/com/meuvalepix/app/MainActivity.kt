@@ -394,6 +394,36 @@ class MainActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
+        fun imprimirTituloEventoJson(json: String, requestId: String) {
+            val safeRequestId = requestId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(64)
+            runOnUiThread {
+                if (json.isBlank() || json.length > 10_000 || safeRequestId.isBlank()) {
+                    toast("Dados do título inválidos.")
+                    return@runOnUiThread
+                }
+                lifecycleScope.launch {
+                    var bitmap: android.graphics.Bitmap? = null
+                    var success = false
+                    var failure = "Falha ao gerar ou imprimir o título."
+                    try {
+                        bitmap = EventTitleBitmapGenerator.fromJson(json)
+                        printer.printBitmap(bitmap, 384)
+                        success = true
+                        toast("Título enviado à impressora.")
+                    } catch (error: Exception) {
+                        failure = error.message ?: failure
+                        toast(failure)
+                    } finally {
+                        bitmap?.recycle()
+                        val successLiteral = if (success) "true" else "false"
+                        val errorLiteral = org.json.JSONObject.quote(failure)
+                        webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('ape:event-title-print-result',{detail:{requestId:'$safeRequestId',success:$successLiteral,error:$errorLiteral}}));", null)
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun colunas(): Int = printer.paperColumns()
 
         @JavascriptInterface
