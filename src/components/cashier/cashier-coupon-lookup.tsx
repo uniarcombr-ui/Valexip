@@ -11,6 +11,7 @@ type CouponLookup = {
     prizeModality: "PIX" | "GOODS";
     purchaseAmountCents: number;
     batchStatus: string;
+    redemptionDeadline: string | null;
   };
 };
 
@@ -37,6 +38,8 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [delivering, setDelivering] = useState(false);
+  const [deliveryReceipt, setDeliveryReceipt] = useState<{ receiptCode: string; amountCents: number } | null>(null);
   const isApk = useSyncExternalStore(
     () => () => undefined,
     () => document.documentElement.classList.contains("is-apk"),
@@ -70,6 +73,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
     setLoading(true);
     setError("");
     setNotice("");
+    setDeliveryReceipt(null);
     setResult(null);
     setCode(normalized);
     try {
@@ -139,6 +143,35 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
     }
   }
 
+
+  async function confirmGoodsDelivery() {
+    if (!result || result.coupon.prizeModality !== "GOODS" || result.coupon.status !== "WINNER") return;
+    if (!window.confirm("Confirma que a mercadoria deste prêmio já foi entregue integralmente ao ganhador? O crédito será lançado na carteira da loja.")) return;
+    setDelivering(true);
+    setError("");
+    setNotice("");
+    try {
+      const cryptoApi = globalThis.crypto;
+      const idempotencyKey = typeof cryptoApi.randomUUID === "function"
+        ? cryptoApi.randomUUID()
+        : Array.from(cryptoApi.getRandomValues(new Uint8Array(24)), (value) => value.toString(16).padStart(2, "0")).join("");
+      const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(result.coupon.code) + "/delivery", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ idempotencyKey }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "Não foi possível confirmar a entrega.");
+      setDeliveryReceipt({ receiptCode: body.delivery.receiptCode, amountCents: body.delivery.amountCents });
+      setNotice(body.message ?? "Entrega confirmada.");
+      await lookup(result.coupon.code);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Falha ao confirmar a entrega.");
+    } finally {
+      setDelivering(false);
+    }
+  }
+
   function statusLabel(coupon: CouponLookup["coupon"]) {
     if (coupon.status === "ACTIVE" && coupon.batchStatus === "DRAWN") return "Cupom não premiado";
     const labels: Record<string, string> = {
@@ -189,7 +222,8 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
           {result.coupon.status === "WINNER" && <p>Modalidade: <strong>{result.coupon.prizeModality === "PIX" ? "Prêmio Pix" : "Prêmio Mercadoria"}</strong></p>}
           {result.coupon.status === "WINNER" && result.coupon.prizeModality === "PIX" && <p>Valor do prêmio: <strong>{result.coupon.prizeAmountCents === null ? "A calcular" : money(result.coupon.prizeAmountCents)}</strong></p>}
           {result.coupon.status === "WINNER" && result.coupon.prizeModality === "PIX" && <p>O ganhador deve abrir o QR Code no próprio celular e solicitar o pagamento na página pública. A maquininha não realiza saque nem transferência de prêmio.</p>}
-          {result.coupon.status === "WINNER" && result.coupon.prizeModality === "GOODS" && <p>O ganhador deve receber a mercadoria na loja de origem. A confirmação da entrega será realizada pelo operador na maquininha; não há saque Pix nesta modalidade.</p>}
+          {result.coupon.status === "WINNER" && result.coupon.prizeModality === "GOODS" && <><p>O ganhador deve receber a mercadoria na loja de origem. Confirme somente depois de entregar o produto integralmente. O valor será creditado na carteira da loja, sem transferência Pix imediata.</p>{result.coupon.redemptionDeadline && <p>Prazo para entrega: <strong>{new Date(result.coupon.redemptionDeadline).toLocaleString("pt-BR")}</strong></p>}<button type="button" disabled={delivering || loading} onClick={() => void confirmGoodsDelivery()}>{delivering ? "Registrando entrega…" : "Confirmar entrega da mercadoria"}</button></>}
+          {deliveryReceipt && <p role="status">Comprovante {deliveryReceipt.receiptCode} · Crédito {money(deliveryReceipt.amountCents)}</p>}
         </article>}
       </section>
     </>
