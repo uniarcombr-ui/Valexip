@@ -9,7 +9,7 @@ type RouteContext = { params: Promise<{ publicCode: string }> };
 export async function GET(_request: NextRequest, context: RouteContext) {
   const { publicCode } = await context.params;
   if (!/^[A-Za-z0-9_-]{24}$/.test(publicCode)) {
-    return NextResponse.json({ error: "Cupom não encontrado." }, { status: 404, headers });
+    return NextResponse.json({ error: "Título de Capitalização não encontrado." }, { status: 404, headers });
   }
 
   try {
@@ -42,7 +42,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 
     // A pending payment is never a valid participation and must not be presented as a ticket.
     if (!coupon || coupon.status === "PENDING_PAYMENT" || coupon.status === "CANCELLED" || coupon.status === "REFUNDED") {
-      return NextResponse.json({ error: "Cupom não encontrado." }, { status: 404, headers });
+      return NextResponse.json({ error: "Título de Capitalização não encontrado." }, { status: 404, headers });
     }
 
     const winners = Array.isArray(coupon.group.drawResult?.winners)
@@ -78,6 +78,6 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       },
     }, { headers });
   } catch {
-    return NextResponse.json({ error: "Não foi possível consultar o cupom agora. Tente novamente." }, { status: 500, headers });
+    return NextResponse.json({ error: "Não foi possível consultar o Título de Capitalização agora. Tente novamente." }, { status: 500, headers });
   }
 }
