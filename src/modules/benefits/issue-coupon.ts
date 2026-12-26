@@ -21,21 +21,50 @@ export function chooseDistinct<T>(items: T[], count: number): T[] {
   return pool.slice(0, count);
 }
 
-export function calculatePrizeAllocationCents(totalCommissionCents: bigint, winnersCount: number) {
-  if (typeof totalCommissionCents !== "bigint" || totalCommissionCents < 0n
+export function calculateFinancialSharesCents(amountCents: number) {
+  if (!Number.isSafeInteger(amountCents) || amountCents < 100 || amountCents > MAX_INT) {
+    throw new Error("COUPON_FINANCIAL_ALLOCATION_INPUT_INVALID");
+  }
+  const amount = BigInt(amountCents);
+  const prizeShareCents = Number((amount * 4_000n + 5_000n) / 10_000n);
+  const platformShareCents = Number((amount * 4_000n + 5_000n) / 10_000n);
+  const storeShareCents = amountCents - prizeShareCents - platformShareCents;
+  if (storeShareCents < 0) throw new Error("COUPON_FINANCIAL_ALLOCATION_INVARIANT");
+  return { prizeShareCents, platformShareCents, storeShareCents };
+}
+
+export function calculatePrizeAllocationCents(totalPrizePoolCents: bigint, totalPlatformShareCents: bigint, totalStoreShareCents: bigint, winnersCount: number) {
+  if (typeof totalPrizePoolCents !== "bigint" || totalPrizePoolCents < 0n
+    || typeof totalPlatformShareCents !== "bigint" || totalPlatformShareCents < 0n
+    || typeof totalStoreShareCents !== "bigint" || totalStoreShareCents < 0n
     || !Number.isSafeInteger(winnersCount) || winnersCount < 1) {
     throw new Error("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
   }
-  const prizePoolCents = totalCommissionCents;
-  const platformShareCents = 0n;
-  const prizePerWinner = prizePoolCents / BigInt(winnersCount + 1);
+  const prizePerWinner = totalPrizePoolCents / BigInt(winnersCount + 1);
   if (prizePerWinner < 1n || prizePerWinner > BigInt(MAX_INT)) {
     throw new Error("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
   }
-  // The bank is a guaranteed reserve, not a coupon or a draw participant.
-  // It receives the same base share as each winner plus all division remainder.
-  const bankReservedCents = prizePoolCents - prizePerWinner * BigInt(winnersCount);
-  return { totalCommissionCents, prizePoolCents, platformShareCents, bankReservedCents, prizePerWinnerCents: Number(prizePerWinner) };
+  const bankReservedCents = totalPrizePoolCents - prizePerWinner * BigInt(winnersCount);
+  return {
+    totalCommissionCents: totalPlatformShareCents,
+    prizePoolCents: totalPrizePoolCents,
+    platformShareCents: totalPlatformShareCents,
+    storeShareCents: totalStoreShareCents,
+    bankReservedCents,
+    prizePerWinnerCents: Number(prizePerWinner),
+  };
+}
+
+export function resolveStoreCommissionRate(amountCents: number, _legacyRateBasisPoints = 4_000) {
+  if (!Number.isSafeInteger(amountCents) || amountCents < 100
+    || !Number.isSafeInteger(_legacyRateBasisPoints)) {
+    throw new Error("COUPON_STORE_COMMISSION_NOT_CONFIGURED");
+  }
+  return 4_000;
+}
+
+export function calculatePlatformFeeCents(amountCents: number, _legacyRateBasisPoints = 4_000) {
+  return calculateFinancialSharesCents(amountCents).platformShareCents;
 }
 
 export function resolveStoreCommissionRate(amountCents: number, rateBasisPoints: number) {
@@ -68,6 +97,8 @@ async function issueSharedCoupon(
   store: { id: string },
   commissionRateBasisPoints: number,
   platformFeeCents: number,
+  prizeShareCents: number,
+  storeShareCents: number,
 ) {
   const configs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number }>>`
     SELECT "batchSize", "winnersPerBatch", "version"
@@ -169,6 +200,8 @@ async function issueSharedCoupon(
       purchaseAmountCents: input.purchaseAmountCents,
       commissionRateBasisPoints,
       platformFeeCents,
+      prizeShareCents,
+      storeShareCents,
     },
   });
 
@@ -187,11 +220,13 @@ async function issueSharedCoupon(
   if (slotCount === currentBatch.batchSize) {
     const members = await tx.coupon.findMany({
       where: { batchId: currentBatch.id },
-      select: { id: true, platformFeeCents: true },
+      select: { id: true, platformFeeCents: true, prizeShareCents: true, storeShareCents: true },
     });
     if (members.length !== currentBatch.batchSize) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
     const allocation = calculatePrizeAllocationCents(
+      members.reduce((sum, member) => sum + BigInt(member.prizeShareCents), 0n),
       members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n),
+      members.reduce((sum, member) => sum + BigInt(member.storeShareCents), 0n),
       currentBatch.winnersPerBatch,
     );
     const winners = chooseDistinct(members, currentBatch.winnersPerBatch);
@@ -212,6 +247,7 @@ async function issueSharedCoupon(
         totalCommissionCents: allocation.totalCommissionCents,
         prizePoolCents: allocation.prizePoolCents,
         platformShareCents: allocation.platformShareCents,
+        storeShareCents: allocation.storeShareCents,
         bankReservedCents: allocation.bankReservedCents,
         prizePerWinnerCents: allocation.prizePerWinnerCents,
         prizeRuleVersion: 2,
@@ -345,7 +381,9 @@ export async function updateGlobalCouponDrawConfig(input: {
       });
       if (members.length !== actualCount) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
       const allocation = calculatePrizeAllocationCents(
+        members.reduce((sum, member) => sum + BigInt(member.prizeShareCents), 0n),
         members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n),
+        members.reduce((sum, member) => sum + BigInt(member.storeShareCents), 0n),
         input.winnersPerBatch,
       );
       const winnerIds = chooseDistinct(members, input.winnersPerBatch).map((member) => member.id);
@@ -360,7 +398,7 @@ export async function updateGlobalCouponDrawConfig(input: {
         status: "DRAWN", completedAt: now, batchSize: actualCount,
         winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
         totalCommissionCents: allocation.totalCommissionCents, prizePoolCents: allocation.prizePoolCents,
-        platformShareCents: allocation.platformShareCents, bankReservedCents: allocation.bankReservedCents,
+        platformShareCents: allocation.platformShareCents, storeShareCents: allocation.storeShareCents, bankReservedCents: allocation.bankReservedCents,
         prizePerWinnerCents: allocation.prizePerWinnerCents, prizeRuleVersion: 2,
       } });
       const next = await tx.couponBatch.create({ data: {
@@ -489,11 +527,9 @@ export async function issueCoupon(input: {
 
       if (input.purchaseAmountCents < 100) throw new Error("COUPON_PURCHASE_BELOW_MINIMUM");
 
-      const commissionRateBasisPoints = resolveStoreCommissionRate(
-        input.purchaseAmountCents,
-        store.commissionRateBasisPoints,
-      );
-      const platformFeeCents = calculatePlatformFeeCents(input.purchaseAmountCents, commissionRateBasisPoints);
+      const commissionRateBasisPoints = resolveStoreCommissionRate(input.purchaseAmountCents);
+      const { prizeShareCents, platformShareCents, storeShareCents } = calculateFinancialSharesCents(input.purchaseAmountCents);
+      const platformFeeCents = platformShareCents;
       if (platformFeeCents > 0) {
         // Enforce the cap in the database statement itself. Comparing the two
         // columns avoids relying on a previously-read limit/counter snapshot and
@@ -526,7 +562,7 @@ export async function issueCoupon(input: {
       }
 
       // All stores join one continuous global draw queue; store-level modes are legacy metadata.
-      return await issueSharedCoupon(tx, input, actor, store, commissionRateBasisPoints, platformFeeCents);
+      return await issueSharedCoupon(tx, input, actor, store, commissionRateBasisPoints, platformFeeCents, prizeShareCents, storeShareCents);
 
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
   } catch (error) {
