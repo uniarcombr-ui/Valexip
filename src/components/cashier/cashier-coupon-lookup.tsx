@@ -162,9 +162,10 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Não foi possível confirmar a entrega.");
-      setDeliveryReceipt({ receiptCode: body.delivery.receiptCode, amountCents: body.delivery.amountCents });
-      setNotice(body.message ?? "Entrega confirmada.");
+      const confirmedReceipt = { receiptCode: body.delivery.receiptCode, amountCents: body.delivery.amountCents };
       await lookup(result.coupon.code);
+      setDeliveryReceipt(confirmedReceipt);
+      setNotice(body.message ?? "Entrega confirmada.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao confirmar a entrega.");
     } finally {
