@@ -377,10 +377,28 @@ Histórico: execução 1100 falhou no lint e foi superada por correções poster
 
 Esta seção registra as decisões mais recentes do responsável pelo produto e prevalece sobre qualquer trecho anterior incompatível deste documento. O nome unificado do produto é **Pix Prêmio**; não tratar Meu Vale Pix e Meu Vale Compras como produtos, filas ou grupos separados.
 
+### 19.0 Regra global de Títulos de Capitalização e distribuição financeira
+
+Esta regra é transversal e obrigatória para **toda a plataforma APE**, sem exceção de produto ou canal: Pix Prêmio (abrangendo as experiências anteriormente chamadas Meu Vale Pix e Meu Vale Compra) e Eventos e Sorteios. Aplica-se às APIs, serviços de domínio, persistência, relatórios, interfaces web, maquininha/APK, comprovantes, impressão, consulta pública, webhooks, conciliação e liquidação. Nenhum módulo pode manter percentuais ou nomenclatura divergentes.
+
+- O documento/participação entregue ao cliente será denominado exclusivamente **Título de Capitalização**. O QR Code impresso no título é seu identificador individual para consulta e validação.
+- O QR Code do Título de Capitalização **não é** o QR Code Pix de cobrança. São artefatos diferentes, com finalidades, payloads, validações e endpoints distintos. Um QR de pagamento nunca substitui nem identifica o título; um QR do título nunca comprova pagamento.
+- Distribuição econômica padrão sobre a base de arrecadação definida no produto/contrato: **50% para o prêmio**, **20% para a loja ou instituição beneficiária** e **30% para a plataforma APE**. A regra é igual em todos os módulos.
+- No Pix Prêmio, os 20% pertencem ao estabelecimento/loja beneficiária. Em Eventos e Sorteios, os 20% pertencem à instituição filantrópica beneficiária do evento. O beneficiário recebe sua parcela sem desconto de taxas financeiras ou despesas operacionais da plataforma.
+- A parcela de 30% da plataforma suporta as despesas de operação financeira, incluindo tarifas de Pix, saques, transições bancárias e custos operacionais/financeiros previstos no contrato. Não lançar essas despesas como dedução da parcela de 20% do beneficiário nem reduzir silenciosamente a parcela de 50% destinada aos prêmios.
+- A aplicação do percentual deve ocorrer no servidor, nunca depender de cálculo enviado pela interface ou APK. Toda API de criação/confirmação de pagamento, webhook, conciliação, emissão de título, estorno, relatório e liquidação deve usar a mesma regra de domínio e a mesma versão de política. Não permitir que cada produto recalcule ou configure percentuais independentes.
+- A distribuição só é materializada sobre recebimento efetivamente confirmado por fonte canônica. QR criado, intenção, pagamento pendente, clique do operador ou impressão não constituem recebimento confirmado. Dinheiro em espécie exige confirmação expressa do recebimento pelo operador e gera a obrigação de repasse conforme a regra de prestação de contas.
+- Cada distribuição deve ser registrada em centavos, com referência ao recebimento/título/produto/beneficiário, percentuais e valores calculados, versão da política, estado e chave idempotente. A soma das parcelas deve corresponder exatamente à base distribuída; arredondamento determinístico e taxas do provedor devem ser contabilizados sem criar ou perder centavos.
+- O mecanismo funcional e as invariantes financeiras são comuns a todos os produtos, mas os vínculos operacionais podem permanecer nos respectivos domínios/bancos (Pix Prêmio e Eventos) quando necessário para isolamento. Essa separação técnica não autoriza regras econômicas diferentes.
+- Nomes técnicos legados como `Coupon`, `EventCoupon`, `coupon` e rotas antigas podem permanecer temporariamente apenas como identificadores internos até migração segura. Eles não podem ser exibidos ao cliente nem contaminar novos contratos/DTOs públicos. A migração de nomes de API e banco deve ser planejada com compatibilidade, testes e remoção final dos aliases; não fazer substituição textual que quebre integrações.
+- A troca de nomenclatura e a implementação de percentuais não comprovam autorização regulatória. Nenhuma modalidade poderá ser comercializada como Título de Capitalização antes de a operação estar estruturada com sociedade de capitalização autorizada e produto/plano aprovado pela SUSEP, com modalidade, contratos, subscrição, titularidade, resgate, sorteios, distribuição e publicidade compatíveis. Até lá, manter qualquer fluxo comercial sujeito ao bloqueio regulatório e não declarar conformidade.
+
+**Obrigação de implementação:** antes de considerar esta regra concluída, auditar e ajustar todas as rotas/API e serviços dos três produtos, schema/migrations, impressão/QR, webhooks, estornos, ledger, conciliação, relatórios, testes unitários e integração. Criar uma política central reutilizável e retirar os cálculos divergentes existentes. A conclusão exige busca global por percentuais antigos e nomes exibidos ao cliente, testes que provem 50/20/30 em cada fluxo e CI verde no commit final. Esta seção prevalece sobre qualquer regra anterior de 50/25/25, 50/25/25, comissão configurável que conflite com os 20% do beneficiário, ou nomenclatura “cupom” apresentada ao cliente.
+
 ### 19.1 Nome e modalidades de prêmio do Pix Prêmio
 
 - **Pix Prêmio** reúne as antigas modalidades Meu Vale Pix e Meu Vale Compras em uma única plataforma e uma única fila global compartilhada.
-- A loja poderá oferecer as duas modalidades; o dono da loja decide se deseja vender uma ou ambas. A maquininha apresenta as opções autorizadas.
+- A loja poderá oferecer as modalidades de prêmio autorizadas; o dono da loja decide se deseja oferecer uma ou ambas. A maquininha apresenta as opções autorizadas. A parcela econômica da loja permanece padronizada em 20%, conforme a seção 19.0.
 - Cada participação/prêmio deve identificar a natureza do resgate, sem criar filas ou grupos separados por modalidade.
 
 **Prêmio Pix**
@@ -407,6 +425,8 @@ A modalidade do prêmio é distinta da modalidade de pagamento da participação
 
 ### 19.3 Formas de pagamento do Pix Prêmio
 
+As duas formas de pagamento abaixo alimentam a mesma política financeira global 50% / 20% / 30% da seção 19.0; a modalidade de pagamento não altera a distribuição.
+
 O Pix Prêmio aceita duas formas de pagamento para a participação:
 
 **Pix por QR Code**
@@ -430,6 +450,8 @@ O Pix Prêmio aceita duas formas de pagamento para a participação:
 - Título de capitalização, lançamento financeiro e atualização da fila são atômicos no fluxo de dinheiro. Repetições retornam a mesma operação por chave de idempotência.
 
 ### 19.4 Pagamento e recebimento em dinheiro nos eventos
+
+A mesma política global 50% / 20% / 30% da seção 19.0 aplica-se aos eventos pagos, com os 20% destinados à instituição filantrópica beneficiária.
 
 - As participações pagas dos eventos também podem ser recebidas por Pix (confirmado pelo provedor) ou dinheiro (confirmado expressamente pelo operador).
 - A venda em dinheiro gera lançamento de caixa/débito vinculado ao evento, prêmio/fila, título de capitalização e usuário operador.
@@ -511,7 +533,7 @@ O evento nasce PAUSED. O Administrador Geral só pode ativá-lo depois de cadast
 - `EventPaymentDistribution` registra, em uma única linha por pagamento confirmado, o valor recebido e as parcelas de prêmio, organizador e plataforma. A constraint do banco exige que as três parcelas somem exatamente o valor recebido.
 - A distribuição econômica aprovada para o projeto é 50% para prêmios, 20% para a instituição filantrópica beneficiária e 30% para a plataforma, calculada sobre a base financeira efetivamente definida no contrato do produto. A incidência sobre valor bruto/líquido, taxas e demais despesas deverá ser compatível com o contrato da sociedade de capitalização e com as condições aprovadas pela SUSEP. A política determinística de arredondamento de centavos deverá ser definida e testada antes de ativar qualquer liquidação; não se deve perder nem criar centavos.
 - Taxas do Asaas não são deduzidas silenciosamente das parcelas. O tratamento/absorvedor da taxa permanece pendente de decisão específica e deverá ser registrado separadamente.
-- A comissão do organizador continua sendo liquidada fora do fluxo automático do Asaas e baixada pelo Administrador Geral somente após pagamento real.
+- A parcela de 20% da instituição filantrópica beneficiária continua sendo liquidada fora do fluxo automático do Asaas e baixada pelo Administrador Geral somente após pagamento real. Não é comissão variável do operador.
 - Esta etapa cria somente o modelo e a migration. Ainda não existe endpoint de checkout, emissão de QR de evento, confirmação por webhook/consulta, venda em dinheiro ou liquidação automática. Não simular confirmação nem habilitar evento pago em produção.
 
 
