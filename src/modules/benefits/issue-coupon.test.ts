@@ -1,44 +1,38 @@
 import { describe, expect, it } from "vitest";
-import { calculatePrizeAllocationCents, calculatePlatformFeeCents, chooseDistinct, resolveStoreCommissionRate } from "./issue-coupon";
+import { calculateFinancialSharesCents, calculatePrizeAllocationCents, calculatePlatformFeeCents, chooseDistinct, resolveStoreCommissionRate } from "./issue-coupon";
 
-
-describe("resolveStoreCommissionRate", () => {
-  it("uses the same configured store rate for purchases of any value from R$1 upward", () => {
-    expect(resolveStoreCommissionRate(100, 500)).toBe(500);
-    expect(resolveStoreCommissionRate(2000, 500)).toBe(500);
-    expect(resolveStoreCommissionRate(5000, 500)).toBe(500);
-    expect(resolveStoreCommissionRate(100001, 500)).toBe(500);
-    expect(resolveStoreCommissionRate(2_147_483_647, 500)).toBe(500);
+describe("fixed 40/40/20 financial allocation", () => {
+  it.each([
+    [100, 40, 40, 20],
+    [101, 40, 40, 21],
+    [12345, 4938, 4938, 2469],
+    [9999, 4000, 4000, 1999],
+  ])("splits %i cents into prize/platform/store shares", (amount, prize, platform, store) => {
+    const shares = calculateFinancialSharesCents(amount);
+    expect(shares).toEqual({ prizeShareCents: prize, platformShareCents: platform, storeShareCents: store });
+    expect(shares.prizeShareCents + shares.platformShareCents + shares.storeShareCents).toBe(amount);
   });
 
-  it("rejects purchases below R$1 and missing or invalid store rates", () => {
-    expect(() => resolveStoreCommissionRate(99, 500)).toThrow("COUPON_STORE_COMMISSION_NOT_CONFIGURED");
-    expect(() => resolveStoreCommissionRate(100, 0)).toThrow("COUPON_STORE_COMMISSION_NOT_CONFIGURED");
-    expect(() => resolveStoreCommissionRate(100, 10001)).toThrow("COUPON_STORE_COMMISSION_NOT_CONFIGURED");
+  it("rejects invalid gross amounts", () => {
+    expect(() => calculateFinancialSharesCents(99)).toThrow("COUPON_FINANCIAL_ALLOCATION_INPUT_INVALID");
+    expect(() => calculateFinancialSharesCents(0)).toThrow("COUPON_FINANCIAL_ALLOCATION_INPUT_INVALID");
+  });
+});
+
+describe("resolveStoreCommissionRate", () => {
+  it("always resolves to the fixed platform share, ignoring the legacy store setting", () => {
+    expect(resolveStoreCommissionRate(100, 500)).toBe(4000);
+    expect(resolveStoreCommissionRate(2000, 250)).toBe(4000);
+    expect(resolveStoreCommissionRate(10000, 10000)).toBe(4000);
   });
 });
 
 describe("calculatePlatformFeeCents", () => {
-  it("calculates the configured percentage in cents", () => {
-    expect(calculatePlatformFeeCents(10000, 500)).toBe(500);
-    expect(calculatePlatformFeeCents(12345, 250)).toBe(309);
-  });
-
-  it("rounds half up to the nearest cent", () => {
-    expect(calculatePlatformFeeCents(1, 5000)).toBe(1);
-    expect(calculatePlatformFeeCents(1, 4999)).toBe(0);
-  });
-
-  it("supports percentages above 100 percent when the configured fee fits the database integer", () => {
-    expect(calculatePlatformFeeCents(10000, 15000)).toBe(15000);
-  });
-
-  it("rejects a fee that exceeds the database integer range", () => {
-    expect(() => calculatePlatformFeeCents(2_147_483_647, 2_147_483_647))
-      .toThrow("COUPON_PLATFORM_FEE_OUT_OF_RANGE");
+  it("calculates the fixed 40 percent platform share", () => {
+    expect(calculatePlatformFeeCents(10000, 500)).toBe(4000);
+    expect(calculatePlatformFeeCents(12345, 250)).toBe(4938);
   });
 });
-
 
 describe("chooseDistinct coupon winners", () => {
   it("selects the requested number of distinct coupons without replacement", () => {
@@ -48,7 +42,6 @@ describe("chooseDistinct coupon winners", () => {
     expect(new Set(winners.map((winner) => winner.id)).size).toBe(3);
     expect(winners.every((winner) => members.some((member) => member.id === winner.id))).toBe(true);
   });
-
   it("rejects winner counts outside the batch size", () => {
     expect(() => chooseDistinct([{ id: "only" }], 2)).toThrow("COUPON_DRAW_WINNER_COUNT_INVALID");
     expect(() => chooseDistinct([{ id: "only" }], 0)).toThrow("COUPON_DRAW_WINNER_COUNT_INVALID");
@@ -56,27 +49,21 @@ describe("chooseDistinct coupon winners", () => {
 });
 
 describe("calculatePrizeAllocationCents", () => {
-  it("divides all commissions equally between the bank and drawn winners", () => {
-    expect(calculatePrizeAllocationCents(20_000n, 1)).toEqual({
-      totalCommissionCents: 20_000n, prizePoolCents: 20_000n, platformShareCents: 0n,
-      bankReservedCents: 10_000n, prizePerWinnerCents: 10_000,
+  it("allocates the prize pool among the winners and bank reserve, preserving other shares", () => {
+    expect(calculatePrizeAllocationCents(8000n, 8000n, 4000n, 1)).toEqual({
+      totalCommissionCents: 8000n, prizePoolCents: 8000n, platformShareCents: 8000n,
+      storeShareCents: 4000n, bankReservedCents: 4000n, prizePerWinnerCents: 4000,
     });
-    expect(calculatePrizeAllocationCents(20_000n, 2).prizePerWinnerCents).toBe(6_666);
-    expect(calculatePrizeAllocationCents(20_000n, 2).bankReservedCents).toBe(6_668n);
-    expect(calculatePrizeAllocationCents(20_000n, 3).prizePerWinnerCents).toBe(5_000);
   });
   it("assigns all integer-division remainder to the bank", () => {
-    const a = calculatePrizeAllocationCents(20_008n, 2);
-    expect(a.prizePoolCents).toBe(20_008n);
-    expect(a.platformShareCents).toBe(0n);
-    expect(a.prizePerWinnerCents).toBe(6_669);
-    expect(a.bankReservedCents).toBe(6_670n);
-    expect(a.bankReservedCents + 2n * BigInt(a.prizePerWinnerCents)).toBe(a.prizePoolCents);
+    const allocation = calculatePrizeAllocationCents(20008n, 20008n, 10004n, 2);
+    expect(allocation.prizePerWinnerCents).toBe(6669);
+    expect(allocation.bankReservedCents).toBe(6670n);
+    expect(allocation.bankReservedCents + 2n * BigInt(allocation.prizePerWinnerCents)).toBe(allocation.prizePoolCents);
   });
   it("rejects insufficient funds and invalid input", () => {
-    expect(() => calculatePrizeAllocationCents(0n, 1)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
-    expect(() => calculatePrizeAllocationCents(1n, 1)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
-    expect(() => calculatePrizeAllocationCents(-1n, 1)).toThrow("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
-    expect(() => calculatePrizeAllocationCents(100n, 0)).toThrow("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
+    expect(() => calculatePrizeAllocationCents(0n, 0n, 0n, 1)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
+    expect(() => calculatePrizeAllocationCents(-1n, 0n, 0n, 1)).toThrow("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
+    expect(() => calculatePrizeAllocationCents(100n, 0n, 0n, 0)).toThrow("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
   });
 });
