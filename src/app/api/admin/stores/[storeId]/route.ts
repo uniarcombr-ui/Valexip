@@ -73,7 +73,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           ...((parsed.data.couponDrawMode === "INDIVIDUAL" && (previous.couponBatchSize !== parsed.data.couponBatchSize || previous.couponWinnersPerBatch !== parsed.data.couponWinnersPerBatch))
             ? { couponDrawRuleVersion: { increment: 1 } } : {}),
         },
-        select: { id: true, name: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, commissionRateBasisPoints: true },
+        select: { id: true, name: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true },
       });
       let pixKeyAudit: { before: string | null; after: string | null; type: string | null; ownershipVerified: boolean } | null = null;
       if (parsedPixKey) {
