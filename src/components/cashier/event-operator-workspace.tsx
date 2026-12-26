@@ -25,7 +25,6 @@ export function EventOperatorWorkspace() {
   const [issuing, setIssuing] = useState(false);
   const [lastCouponCode, setLastCouponCode] = useState("");
   const [printMessage, setPrintMessage] = useState("");
-  const [printing, setPrinting] = useState(false);
   const printRequestIdRef = useRef<string | null>(null);
 
   const load = useCallback(async () => {
@@ -48,7 +47,6 @@ export function EventOperatorWorkspace() {
       const detail = (event as CustomEvent<{ requestId: string; success: boolean; error?: string }>).detail;
       if (!detail || detail.requestId !== printRequestIdRef.current) return;
       printRequestIdRef.current = null;
-      setPrinting(false);
       setPrintMessage(detail.success ? "Título enviado à impressora." : (detail.error ?? "Falha na impressão."));
     }
     window.addEventListener("ape:event-title-print-result", onPrintResult);
@@ -63,8 +61,7 @@ export function EventOperatorWorkspace() {
     }
     const requestId = globalThis.crypto.randomUUID();
     printRequestIdRef.current = requestId;
-    setPrinting(true);
-    setPrintMessage("");
+    setPrintMessage("Enviando título à impressora...");
     try {
       bridge.imprimirTituloEventoJson(JSON.stringify({
         code,
@@ -75,7 +72,6 @@ export function EventOperatorWorkspace() {
       }), requestId);
     } catch {
       printRequestIdRef.current = null;
-      setPrinting(false);
       setPrintMessage("Não foi possível iniciar a impressão. O título continua emitido e pode ser consultado pelo código.");
     }
   }
