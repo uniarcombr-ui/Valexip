@@ -15,7 +15,7 @@ describe("fixed 40/40/20 financial allocation", () => {
 
   it("rejects invalid gross amounts", () => {
     expect(() => calculateFinancialSharesCents(99)).toThrow("FINANCIAL_DISTRIBUTION_AMOUNT_INVALID");
-    expect(() => calculateFinancialSharesCents(0)).toThrow("COUPON_FINANCIAL_ALLOCATION_INPUT_INVALID");
+    expect(() => calculateFinancialSharesCents(0)).toThrow("FINANCIAL_DISTRIBUTION_AMOUNT_INVALID");
   });
 });
 
