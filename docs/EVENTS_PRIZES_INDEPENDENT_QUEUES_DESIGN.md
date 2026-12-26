@@ -77,7 +77,7 @@ Cada prêmio terá configuração independente:
 
 Cada título de capitalização registra se sua origem foi paga ou gratuita. Participação gratuita não cria pagamento, cobrança, receita ou comissão fictícia. Participação paga somente se torna elegível depois da confirmação financeira autêntica pelo mecanismo central existente, após auditoria de sua integração e estados. Webhook isolado não deve confirmar pagamento se o fluxo atual exige reconciliação/consulta direta ao provedor.
 
-**Ponto de validação financeira:** o fluxo atual `issueCoupon` emite título de capitalização diretamente e calcula taxa/comissão para cobrança posterior da loja; ele não representa, por si só, uma compra individual paga e confirmada pelo participante. A implementação de participação paga em eventos deverá integrar o fluxo financeiro correto e não poderá tratar cobrança da loja como pagamento do participante. Antes de ativar essa modalidade, mapear os serviços/rotas reais de pagamento e definir a relação entre intenção de participação, pagamento confirmado e emissão. Não simular confirmação.
+**Ponto de validação financeira:** o fluxo serviço interno legado `issueCoupon` emite o registro do título de capitalização diretamente e calcula taxa/comissão para cobrança posterior da loja; ele não representa, por si só, uma compra individual paga e confirmada pelo participante. A implementação de participação paga em eventos deverá integrar o fluxo financeiro correto e não poderá tratar cobrança da loja como pagamento do participante. Antes de ativar essa modalidade, mapear os serviços/rotas reais de pagamento e definir a relação entre intenção de participação, pagamento confirmado e emissão. Não simular confirmação.
 
 ## 5. Filas e grupos
 
@@ -141,8 +141,8 @@ A modelagem final deverá ser validada contra o schema Prisma completo e as migr
 - Unique `(queueId, sequence)`; somente um grupo aberto por fila via constraint parcial PostgreSQL ou lock transacional.
 - Dados de apuração/fechamento manual e ator registrados.
 
-### EventCoupon
-- `eventId`, `prizeId`, `queueId`, `groupId`, `operatorUserId`, código público, chave idempotente global, modalidade paga/gratuita, estado e timestamps.
+### Título de Capitalização (modelo técnico atualmente `EventCoupon`)
+- O registro representa o título individual entregue ao cliente e identificado pelo QR Code próprio; contém `eventId`, `prizeId`, `queueId`, `groupId`, `operatorUserId`, código público, chave idempotente global, modalidade paga/gratuita, estado e timestamps.
 - A origem do título de capitalização deve coincidir com a origem concreta da fila por integridade referencial/constraint no banco, não apenas por validação de aplicação.
 - Valores financeiros e identificadores do pagamento vinculados somente para modalidade paga.
 - Unique global de código e idempotência; índices por grupo/estado, fila/data, evento/data e usuário operador/data.
@@ -621,7 +621,7 @@ Esta seção registra a regra mais recente para o ciclo de vida dos eventos e pr
 - `EventPrize` passa a representar o modelo reutilizável de prêmio associado ao cadastro-base. Ele guarda os dados padrão editáveis do prêmio, sem guardar estado operacional de uma ocasião.
 - Introduzir `EventOccurrencePrize`, associado a uma ocasião e opcionalmente ao modelo `EventPrize`, contendo snapshot independente de nome, descrição, imagem, natureza, origem/valor do prêmio, instruções, ativação, modalidade de participação, preço, tamanho do grupo, quantidade de ganhadores e versão das regras. Prêmios adicionais criados durante uma ocasião podem existir sem modelo-base, mas devem permanecer isolados daquela ocasião até o administrador decidir incorporá-los ao catálogo reutilizável.
 - `EventQueue` deve pertencer a `EventOccurrencePrize` e à `EventOccurrence`, nunca diretamente ao modelo `EventPrize`. A fila e os grupos são novos para cada ocasião, com sequência iniciando na primeira posição da nova operação.
-- `EventGroup`, `EventCoupon`, `EventPayment`, `EventPaymentDistribution` e `EventDrawResult` devem referenciar a ocasião e a configuração de prêmio da ocasião. Cupons e pagamentos devem manter também o vínculo ao cadastro-base quando necessário para relatórios, sem usar esse vínculo para misturar operações.
+- `EventGroup`, `EventCoupon`, `EventPayment`, `EventPaymentDistribution` e `EventDrawResult` devem referenciar a ocasião e a configuração de prêmio da ocasião. Títulos de capitalização e pagamentos devem manter também o vínculo ao cadastro-base quando necessário para relatórios, sem usar esse vínculo para misturar operações.
 - A relação entre `EventOccurrencePrize` e `EventQueue` é um-para-muitos, com no máximo uma fila `FREE` e uma fila `PAID` por snapshot. `PAID_AND_FREE` no snapshot gera duas filas distintas; jamais uma fila mista.
 - A origem da fila deve integrar as chaves compostas de `EventCoupon` e `EventPayment`, garantindo que título de capitalização gratuito só referencie fila gratuita e pagamento só referencie fila paga. `EventGroup` herda a origem exclusivamente por sua fila.
 - `EventOperator` permanece associado ao cadastro-base `Event`; os operadores autorizados para esse cadastro podem entrar e operar a ocasião ativa correspondente sem recriar usuário/senha. O servidor deve validar que o operador pertence ao cadastro-base e que a ocasião está disponível. O status financeiro/bloqueio permanece na conta global `EventUser`, não na ocasião.
