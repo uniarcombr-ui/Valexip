@@ -26,6 +26,25 @@ function validOrigin(request: NextRequest) {
   }
 }
 
+export async function GET(request: NextRequest) {
+  const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
+  if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
+  if (user.role !== "CASHIER" || user.mustChangePassword || !user.storeId) {
+    return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
+  }
+  const store = await authPrisma.store.findUnique({
+    where: { id: user.storeId },
+    select: { status: true, prizePixEnabled: true, prizeGoodsEnabled: true },
+  });
+  if (!store || store.status !== "ACTIVE") return NextResponse.json({ error: "A loja está inativa." }, { status: 403, headers });
+  return NextResponse.json({
+    modalities: [
+      ...(store.prizePixEnabled ? ["PIX"] : []),
+      ...(store.prizeGoodsEnabled ? ["GOODS"] : []),
+    ],
+  }, { headers });
+}
+
 export async function POST(request: NextRequest) {
   if (!validOrigin(request)) {
     return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
