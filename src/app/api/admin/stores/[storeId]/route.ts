@@ -11,14 +11,16 @@ const headers = { "Cache-Control": "no-store, private" };
 type RouteContext = { params: Promise<{ storeId: string }> };
 
 const updateSchema = z.object({
-  couponDrawMode: z.enum(["INDIVIDUAL", "SHARED"]),
+  couponDrawMode: z.literal("SHARED").default("SHARED"),
+  prizePixEnabled: z.boolean(),
+  prizeGoodsEnabled: z.boolean(),
   couponBatchSize: z.number().int().min(1).max(100000).optional(),
   couponWinnersPerBatch: z.number().int().min(1).max(100000).optional(),
   couponLimit: z.number().int().min(1).max(100000),
   storePixKey: z.string().trim().min(3).max(200).optional(),
   storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]).optional(),
   storePixKeyOwnershipConfirmed: z.boolean().optional(),
-}).strict().refine((value) => value.couponDrawMode === "SHARED" || (value.couponBatchSize !== undefined && value.couponWinnersPerBatch !== undefined && value.couponWinnersPerBatch <= value.couponBatchSize), "Configure um lote individual válido e ganhadores sem superar seu tamanho.").refine((value) => (value.storePixKey === undefined) === (value.storePixKeyType === undefined) && (value.storePixKey === undefined || value.storePixKeyOwnershipConfirmed !== undefined), "Informe chave, tipo e confirmação de titularidade juntos.");
+}).strict().refine((value) => value.prizePixEnabled || value.prizeGoodsEnabled, "Habilite ao menos uma modalidade de prêmio.").refine((value) => (value.storePixKey === undefined) === (value.storePixKeyType === undefined) && (value.storePixKey === undefined || value.storePixKeyOwnershipConfirmed !== undefined), "Informe chave, tipo e confirmação de titularidade juntos.");
 
 async function requireAdmin(request: NextRequest) {
   const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
@@ -60,15 +62,17 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const updated = await authPrisma.$transaction(async (tx) => {
       const previous = await tx.store.findUnique({
         where: { id: storeId },
-        select: { id: true, name: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true },
+        select: { id: true, name: true, couponDrawMode: true, prizePixEnabled: true, prizeGoodsEnabled: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true },
       });
       if (!previous) throw new Error("NOT_FOUND");
       const store = await tx.store.update({
         where: { id: storeId },
         data: {
-          couponDrawMode: parsed.data.couponDrawMode,
-          couponBatchSize: parsed.data.couponDrawMode === "INDIVIDUAL" ? parsed.data.couponBatchSize! : null,
-          couponWinnersPerBatch: parsed.data.couponDrawMode === "INDIVIDUAL" ? parsed.data.couponWinnersPerBatch! : null,
+          couponDrawMode: "SHARED",
+          prizePixEnabled: parsed.data.prizePixEnabled,
+          prizeGoodsEnabled: parsed.data.prizeGoodsEnabled,
+          couponBatchSize: null,
+          couponWinnersPerBatch: null,
           couponLimit: parsed.data.couponLimit,
           ...((parsed.data.couponDrawMode === "INDIVIDUAL" && (previous.couponBatchSize !== parsed.data.couponBatchSize || previous.couponWinnersPerBatch !== parsed.data.couponWinnersPerBatch))
             ? { couponDrawRuleVersion: { increment: 1 } } : {}),
@@ -95,6 +99,10 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           storeName: store.name,
           couponDrawModeBefore: previous.couponDrawMode,
           couponDrawModeAfter: store.couponDrawMode,
+          prizePixEnabledBefore: previous.prizePixEnabled,
+          prizePixEnabledAfter: store.prizePixEnabled,
+          prizeGoodsEnabledBefore: previous.prizeGoodsEnabled,
+          prizeGoodsEnabledAfter: store.prizeGoodsEnabled,
           couponBatchSizeBefore: previous.couponBatchSize,
           couponBatchSizeAfter: store.couponBatchSize,
           couponWinnersPerBatchBefore: previous.couponWinnersPerBatch,
