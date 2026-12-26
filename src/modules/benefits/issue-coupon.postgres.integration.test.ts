@@ -41,7 +41,7 @@ suite("PostgreSQL global coupon draw queue", () => {
       data: { id: adminId, username: adminId, passwordHash: "integration-test", role: "STORE_ADMIN" },
     });
     const store = await authPrisma.store.create({
-      data: { name: `Global Queue ${label} ${suffix}`, adminUserId: adminId, commissionRateBasisPoints: rate },
+      data: { name: `Global Queue ${label} ${suffix}`, adminUserId: adminId, commissionRateBasisPoints: rate, prizePixEnabled: true, prizeGoodsEnabled: true },
     });
     storeIds.push(store.id);
     await authPrisma.user.create({
@@ -69,6 +69,7 @@ suite("PostgreSQL global coupon draw queue", () => {
       issuedById: cashierId,
       idempotencyKey: `it-global-${suffix}-${key}`,
       purchaseAmountCents: amount,
+      prizeModality: "PIX",
     });
   }
 
