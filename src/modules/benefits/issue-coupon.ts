@@ -57,21 +57,6 @@ export function calculatePlatformFeeCents(amountCents: number, _legacyRateBasisP
   return calculateFinancialSharesCents(amountCents).platformShareCents;
 }
 
-export function resolveStoreCommissionRate(amountCents: number, rateBasisPoints: number) {
-  if (!Number.isSafeInteger(amountCents) || amountCents < 100
-    || !Number.isSafeInteger(rateBasisPoints) || rateBasisPoints < 1 || rateBasisPoints > 10000) {
-    throw new Error("COUPON_STORE_COMMISSION_NOT_CONFIGURED");
-  }
-  return rateBasisPoints;
-}
-
-export function calculatePlatformFeeCents(amountCents: number, rateBasisPoints: number) {
-  const numerator = BigInt(amountCents) * BigInt(rateBasisPoints);
-  const fee = (numerator + 5_000n) / 10_000n;
-  if (fee > BigInt(MAX_INT)) throw new Error("COUPON_PLATFORM_FEE_OUT_OF_RANGE");
-  return Number(fee);
-}
-
 /**
  * Issues into the single global draw queue. Store commission is snapshotted
  * per coupon, but batch membership and draw sequencing are global.
@@ -517,7 +502,8 @@ export async function issueCoupon(input: {
       if (input.purchaseAmountCents < 100) throw new Error("COUPON_PURCHASE_BELOW_MINIMUM");
 
       const commissionRateBasisPoints = resolveStoreCommissionRate(input.purchaseAmountCents);
-      const { prizeShareCents, platformShareCents, storeShareCents } = calculateFinancialSharesCents(input.purchaseAmountCents);
+      const { prizeShareCents, platformShareCents, beneficiaryShareCents } = calculateFinancialSharesCents(input.purchaseAmountCents);
+      const storeShareCents = beneficiaryShareCents;
       const platformFeeCents = platformShareCents;
       if (platformFeeCents > 0) {
         // Enforce the cap in the database statement itself. Comparing the two
