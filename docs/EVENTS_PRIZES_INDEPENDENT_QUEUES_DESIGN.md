@@ -793,3 +793,19 @@ Esta seção registra as decisões aprovadas para a reformulação da apresenta�
 As decisões financeiras e de resgate mais recentes estão consolidadas em [docs/APE_FINANCIAL_AND_CASHIER_DECISIONS_2026-12-26.md](APE_FINANCIAL_AND_CASHIER_DECISIONS_2026-12-26.md). Esse aditivo prevalece em caso de conflito com este documento.
 
 Para Eventos e Sorteios, ficam reforçados: prêmio monetário resgatado pelo ganhador via QR individual e chave Pix; prêmio físico entregue pela plataforma com baixa do Administrador Geral; mesma regra de resgate para sorteios gratuitos; parcela de 20% paga externamente pela plataforma à instituição beneficiária e baixada administrativamente; parcela de 40% retida pela plataforma; sem carteira de saque do organizador; e expiração global de prêmios não resgatados após sete dias, com destinação à plataforma. Não misturar esses fluxos com a carteira de comissão/mercadoria do lojista do Pix Prêmio.
+
+
+## 29. Regra definitiva de grupos por evento e modalidade de prêmio
+
+Esta seção complementa a hierarquia e as regras anteriores e prevalece sobre qualquer interpretação incompatível. A modalidade aqui tratada é a **natureza do prêmio** (Prêmio Pix ou Prêmio Mercadoria), não a forma de pagamento da participação (gratuita ou paga).
+
+- Cada evento mantém sua própria operação, sem compartilhar fila ou grupo com outro evento e sem compartilhar a fila global do Pix Prêmio.
+- Para cada modalidade de prêmio habilitada no evento, existe um grupo próprio daquele evento/modalidade: um grupo de Prêmio Pix e, quando habilitado, um grupo de Prêmio Mercadoria.
+- O grupo de Prêmio Pix de um evento não recebe títulos de Prêmio Mercadoria; o grupo de Prêmio Mercadoria não recebe títulos de Prêmio Pix.
+- Cada evento/modalidade forma, fecha e sorteia seu grupo independentemente. Após o fechamento e sorteio, cria automaticamente o próximo grupo daquela mesma modalidade/evento para continuar recebendo títulos.
+- Nenhum grupo ou título de um evento pode ser misturado com outro evento. A modalidade do prêmio é persistida no título e no snapshot operacional do grupo.
+- A dimensão FREE/PAID continua representando a origem gratuita ou paga da participação. Quando ambas forem permitidas, os controles de isolamento entre participações gratuitas e pagas permanecem obrigatórios; isso não altera a separação de grupos por modalidade de prêmio descrita nesta seção.
+- As configurações, contadores, fechamento, sorteio, resultados e histórico devem permanecer isolados por evento e modalidade de prêmio.
+
+A regra do Pix Prêmio é diferente e não deve ser copiada para Eventos: no Pix Prêmio, todas as lojas alimentam uma única fila global e um único grupo ativo que pode conter títulos das duas modalidades de prêmio. A especificação global completa está em [APE_FINANCIAL_AND_CASHIER_DECISIONS_2026-12-26.md](APE_FINANCIAL_AND_CASHIER_DECISIONS_2026-12-26.md), seção 12.
+
