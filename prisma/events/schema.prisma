@@ -422,7 +422,7 @@ model EventPaymentDistribution {
   prizeShareCents     Int
   organizerShareCents Int
   platformShareCents  Int
-  algorithmVersion    Int          @default(1)
+  algorithmVersion    Int          @default(2)
   createdAt           DateTime     @default(now())
   payment             EventPayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
 
