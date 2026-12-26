@@ -2,6 +2,8 @@ import "server-only";
 import { randomBytes, randomInt } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { authPrisma } from "@/lib/auth/session";
+import { calculateFinancialSharesCents } from "@/modules/finance/distribution";
+export { calculateFinancialSharesCents } from "@/modules/finance/distribution";
 
 const MAX_INT = 2_147_483_647;
 
@@ -19,18 +21,6 @@ export function chooseDistinct<T>(items: T[], count: number): T[] {
     [pool[index], pool[selected]] = [pool[selected]!, pool[index]!];
   }
   return pool.slice(0, count);
-}
-
-export function calculateFinancialSharesCents(amountCents: number) {
-  if (!Number.isSafeInteger(amountCents) || amountCents < 100 || amountCents > MAX_INT) {
-    throw new Error("COUPON_FINANCIAL_ALLOCATION_INPUT_INVALID");
-  }
-  const amount = BigInt(amountCents);
-  const prizeShareCents = Number((amount * 4_000n + 5_000n) / 10_000n);
-  const platformShareCents = Number((amount * 4_000n + 5_000n) / 10_000n);
-  const storeShareCents = amountCents - prizeShareCents - platformShareCents;
-  if (storeShareCents < 0) throw new Error("COUPON_FINANCIAL_ALLOCATION_INVARIANT");
-  return { prizeShareCents, platformShareCents, storeShareCents };
 }
 
 export function calculatePrizeAllocationCents(totalPrizePoolCents: bigint, totalPlatformShareCents: bigint, totalStoreShareCents: bigint, winnersCount: number) {
