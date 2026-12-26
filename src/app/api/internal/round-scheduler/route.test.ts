@@ -30,7 +30,7 @@ function request(authorization?: string) {
   });
 }
 
-describe("POST /api/internal/round-scheduler — coupon maintenance only", () => {
+describe("POST /api/internal/round-scheduler — benefits and Events maintenance", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("ROUND_SCHEDULER_SECRET", "test-secret-long-enough");
@@ -126,11 +126,44 @@ describe("POST /api/internal/round-scheduler — coupon maintenance only", () =>
     }));
   });
 
-  it("does not expire awards that have already entered redemption", async () => {
+  it("does not process when no pending expired awards are returned", async () => {
     mocks.awardFindMany.mockResolvedValueOnce([]);
     const response = await POST(request("Bearer test-secret-long-enough") as never);
     expect(response.status).toBe(200);
+    expect(mocks.awardFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { status: "PENDING", expiresAt: { lte: expect.any(Date) } },
+    }));
     expect(mocks.eventTransaction).not.toHaveBeenCalled();
+  });
+
+  it("does not count an award when its expiration transaction fails to commit", async () => {
+    const expiresAt = new Date("2026-12-17T12:00:00.000Z");
+    mocks.awardFindMany.mockResolvedValueOnce([{
+      id: "award-commit-failure",
+      couponId: "event-coupon-commit-failure",
+      occurrenceId: "occurrence-1",
+      occurrencePrizeId: "prize-1",
+      expiresAt,
+    }]);
+    mocks.eventQueryRaw.mockResolvedValueOnce([{ id: "award-commit-failure" }]);
+    mocks.eventTransaction.mockImplementationOnce(async (callback: (tx: unknown) => Promise<unknown>) => {
+      await callback({
+        $queryRaw: mocks.eventQueryRaw,
+        eventPrizeAward: { updateMany: mocks.awardUpdateMany },
+        eventAuditEvent: { create: mocks.eventAuditCreate },
+      });
+      throw new Error("commit failure");
+    });
+
+    const response = await POST(request("Bearer test-secret-long-enough") as never);
+    expect(response.status).toBe(207);
+    expect(await response.json()).toMatchObject({
+      ok: false,
+      eventPrizeAwardsExpired: 0,
+      failures: 1,
+      errorDetails: [{ stage: "event_prize_award_expiration", entityId: "award-commit-failure" }],
+    });
+    expect(mocks.eventAuditCreate).toHaveBeenCalled();
   });
 
 });
