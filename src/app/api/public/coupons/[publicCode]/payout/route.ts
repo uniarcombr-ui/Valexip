@@ -78,9 +78,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
     const coupon = await authPrisma.coupon.findUnique({
       where: { publicCode },
-      select: { id: true, storeId: true },
+      select: { id: true, storeId: true, prizeModality: true },
     });
     if (!coupon) return NextResponse.json({ error: "Cupom não encontrado." }, { status: 404, headers });
+    if (coupon.prizeModality !== "PIX") return NextResponse.json({ error: "Este título é de Prêmio Mercadoria. O resgate deve ser realizado presencialmente na loja de origem, mediante entrega do produto." }, { status: 409, headers });
 
     const payout = await startCouponPixPayout({
       couponId: coupon.id,
