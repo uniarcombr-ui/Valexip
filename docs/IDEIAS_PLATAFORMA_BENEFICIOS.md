@@ -1,3 +1,7 @@
+# Especificação funcional — Pix Prêmio (documento legado atualizado)
+
+> **Atenção:** este documento contém decisões históricas de 29/11/2026 e não é mais a fonte completa das regras financeiras atuais. Para as decisões aprovadas em 26/12/2026 sobre cobrança Pix individual por título, cobrança de dinheiro por grupo, carteira do lojista, resgate de mercadoria, saque conjunto e expiração, prevalece [APE_FINANCIAL_AND_CASHIER_DECISIONS_2026-12-26.md](APE_FINANCIAL_AND_CASHIER_DECISIONS_2026-12-26.md). Não implementar regras deste arquivo que contrariem o aditivo.
+
 # Especificação funcional vigente — Meu Vale Pix
 
 > **Documento operacional atual — 29/11/2026.** Esta especificação substitui decisões anteriores de fila única ou exclusivamente por loja. O texto anterior permanece em [arquivo histórico](archive/IDEIAS_PLATAFORMA_BENEFICIOS_HISTORICO.md).
