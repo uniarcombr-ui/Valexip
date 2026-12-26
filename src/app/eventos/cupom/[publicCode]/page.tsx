@@ -77,8 +77,8 @@ export default function PublicCapitalizationTitlePage({
             <p><strong>Evento:</strong> {capitalizationTitle.eventName}</p>
             <p><strong>Realização:</strong> {capitalizationTitle.occurrenceName}</p>
             <p><strong>Prêmio:</strong> {capitalizationTitle.prizeName}</p>
-            <p><strong>Grupo:</strong> {String(capitalizationTitle.groupNumber).padStart(3, "0")}</p>
-            <p><strong>Título de Capitalização:</strong> {capitalizationTitle.code}</p>
+            <p><strong>Nº do grupo:</strong> {String(capitalizationTitle.groupNumber).padStart(3, "0")}</p>
+            <p><strong>Código de consulta:</strong> {capitalizationTitle.code}</p>
             <p><strong>Participação:</strong> {capitalizationTitle.origin === "FREE" ? "Gratuita" : "Paga"}</p>
             {capitalizationTitle.groupStatus === "OPEN" ? (
               <p>Participações elegíveis no grupo: {capitalizationTitle.groupEligibleCount} de {capitalizationTitle.groupTargetSize}.</p>
