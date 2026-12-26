@@ -147,7 +147,7 @@ export function AdminEventFinancialOperations() {
       </div>
 
       <div>
-        <h4>Parcela de 25% destinada ao evento</h4>
+        <h4>Parcela de 20% destinada à instituição beneficiária</h4>
         {!loading && settlements.length === 0 ? <p>Nenhuma ocasião cadastrada.</p> : null}
         {settlements.map((item) => (
           <article key={item.occurrenceId} className="admin-cashier-details">
