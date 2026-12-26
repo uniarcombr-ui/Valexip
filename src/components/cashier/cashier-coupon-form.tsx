@@ -7,6 +7,7 @@ type IssuedCoupon = {
   code: string;
   storeName: string;
   purchaseAmountCents: number;
+  prizeModality: "PIX" | "GOODS";
 };
 
 type IssueResponse = {
@@ -44,6 +45,9 @@ function toCents(value: string) {
 
 export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boolean; onScan?: () => void }) {
   const [amount, setAmount] = useState("0,00");
+  const [modalities, setModalities] = useState<Array<"PIX" | "GOODS">>([]);
+  const [prizeModality, setPrizeModality] = useState<"PIX" | "GOODS">("PIX");
+  const [loadingModalities, setLoadingModalities] = useState(true);
   const [idempotencyKey, setIdempotencyKey] = useState(() => makeIdempotencyKey());
   const [coupon, setCoupon] = useState<IssuedCoupon | null>(null);
   const [error, setError] = useState("");
@@ -69,6 +73,24 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
     setError("");
     setPrintMessage("");
     setIdempotencyKey(makeIdempotencyKey());
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/cashier/coupons", { cache: "no-store" })
+      .then(async (response) => {
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error ?? "Não foi possível carregar as modalidades da loja.");
+        const enabled = (body.modalities ?? []).filter((value: string) => value === "PIX" || value === "GOODS") as Array<"PIX" | "GOODS">;
+        if (active) {
+          setModalities(enabled);
+          setPrizeModality(enabled.includes("PIX") ? "PIX" : "GOODS");
+          if (enabled.length === 0) setError("A loja não possui modalidade de prêmio habilitada. Solicite a configuração ao Administrador Geral.");
+        }
+      })
+      .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : "Falha ao carregar modalidades."); })
+      .finally(() => { if (active) setLoadingModalities(false); });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -143,7 +165,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
       const response = await fetch("/api/cashier/coupons", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idempotencyKey, purchaseAmountCents }),
+        body: JSON.stringify({ idempotencyKey, purchaseAmountCents, prizeModality }),
       });
       const body = await response.json() as IssueResponse;
       if (!response.ok || !body.coupon) throw new Error(body.error ?? "Não foi possível emitir o cupom.");
@@ -163,6 +185,8 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
         {!coupon && <h1 id="cashier-coupon-heading">Nova compra</h1>}
       {!coupon ? (
         <>
+          {modalities.length > 1 && <label>Modalidade do prêmio<select value={prizeModality} onChange={(event) => setPrizeModality(event.target.value as "PIX" | "GOODS")} disabled={submitting}><option value="PIX">Prêmio Pix</option><option value="GOODS">Prêmio Mercadoria</option></select></label>}
+          {modalities.length === 1 && <p className="note-inline">Modalidade: {modalities[0] === "PIX" ? "Prêmio Pix" : "Prêmio Mercadoria"}</p>}
           <div className="cashier-terminal-amount-group">
             <label className="cashier-terminal-amount-label" htmlFor="purchase-amount">Valor da compra (R$)</label>
             <input id="purchase-amount" className="cashier-terminal-amount" type="text" inputMode="none" placeholder="0,00" value={amount} readOnly disabled={submitting} required aria-label="Valor da compra" />
@@ -174,7 +198,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
               </button>
             ))}
           </div>
-          <button className="cashier-terminal-primary" type="button" onClick={() => void issue()} disabled={submitting || (toCents(amount) ?? 0) < 100}>{submitting ? "AGUARDE…" : "EMITIR CUPOM"}</button>
+          <button className="cashier-terminal-primary" type="button" onClick={() => void issue()} disabled={submitting || loadingModalities || modalities.length === 0 || (toCents(amount) ?? 0) < 100}>{submitting ? "AGUARDE…" : "EMITIR CUPOM"}</button>
           {onScan && <div className="cashier-terminal-scan-area"><button type="button" className="cashier-terminal-scan" onClick={onScan}>LER QR CODE</button></div>}
           {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
         </>
@@ -186,7 +210,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
             {!appMode && <p>Valor da compra: <strong>{money(coupon.purchaseAmountCents)}</strong></p>}
             {qrDataUrl && <img src={qrDataUrl} alt={`QR Code do cupom ${coupon.code}`} width="240" height="240" /> }
             <p className="cashier-coupon-ticket-code"><strong>{coupon.code}</strong></p>
-            <p className="cashier-coupon-ticket-message">Você está concorrendo a um prêmio em mercadorias ou Pix. Em breve ocorrerá o sorteio. Acompanhe pelo QR Code.</p>
+            <p className="cashier-coupon-ticket-message">{coupon.prizeModality === "PIX" ? "Este título concorre a Prêmio Pix. Acompanhe o resultado pelo QR Code." : "Este título concorre a Prêmio Mercadoria. Acompanhe o resultado pelo QR Code."}</p>
           </div>
           {printMessage && <p role="status" className="note-inline">{printMessage}</p>}
           <div className="round-actions cashier-coupon-actions">
