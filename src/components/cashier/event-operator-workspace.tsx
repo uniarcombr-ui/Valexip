@@ -1,6 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+type EventTitlePrinterBridge = { imprimirTituloEventoJson?: (json: string, requestId: string) => void };
+declare global { interface Window { AndroidPrinter?: EventTitlePrinterBridge; } }
 
 type FreeQueue = { id: string; queueOrigin: "FREE"; status: string; groups: { id: string; sequence: number; status: string; targetGroupSize: number; eligibleCount: number }[] };
 type Prize = {
@@ -21,6 +24,9 @@ export function EventOperatorWorkspace() {
   const [notice, setNotice] = useState("");
   const [issuing, setIssuing] = useState(false);
   const [lastCouponCode, setLastCouponCode] = useState("");
+  const [printMessage, setPrintMessage] = useState("");
+  const [printing, setPrinting] = useState(false);
+  const printRequestIdRef = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -36,6 +42,43 @@ export function EventOperatorWorkspace() {
   }, []);
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
+
+  useEffect(() => {
+    function onPrintResult(event: Event) {
+      const detail = (event as CustomEvent<{ requestId: string; success: boolean; error?: string }>).detail;
+      if (!detail || detail.requestId !== printRequestIdRef.current) return;
+      printRequestIdRef.current = null;
+      setPrinting(false);
+      setPrintMessage(detail.success ? "Título enviado à impressora." : (detail.error ?? "Falha na impressão."));
+    }
+    window.addEventListener("ape:event-title-print-result", onPrintResult);
+    return () => window.removeEventListener("ape:event-title-print-result", onPrintResult);
+  }, []);
+
+  function printEventTitle(code: string, groupNumber: number) {
+    const bridge = window.AndroidPrinter;
+    if (!bridge?.imprimirTituloEventoJson || !selectedEvent || !selectedPrize) {
+      setPrintMessage("Título emitido. A impressão térmica está disponível no aplicativo Android da maquininha.");
+      return;
+    }
+    const requestId = globalThis.crypto.randomUUID();
+    printRequestIdRef.current = requestId;
+    setPrinting(true);
+    setPrintMessage("");
+    try {
+      bridge.imprimirTituloEventoJson(JSON.stringify({
+        code,
+        url: window.location.origin + "/eventos/cupom/" + encodeURIComponent(code),
+        eventName: selectedEvent.name,
+        prizeName: selectedPrize.name,
+        groupNumber,
+      }), requestId);
+    } catch {
+      printRequestIdRef.current = null;
+      setPrinting(false);
+      setPrintMessage("Não foi possível iniciar a impressão. O título continua emitido e pode ser consultado pelo código.");
+    }
+  }
 
   const selectedEvent = events.find((event) => event.id === selectedEventId) ?? null;
   const effectiveSelectedPrizeId = selectedEvent?.prizes.some((prize) => prize.id === selectedPrizeId)
@@ -61,6 +104,7 @@ export function EventOperatorWorkspace() {
         : "";
       setNotice(`Participação gratuita emitida. Código: ${body.coupon.code}.${drawMessage}`);
       setLastCouponCode(body.coupon.code);
+      printEventTitle(body.coupon.code, body.group.sequence);
       await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao emitir participação."); }
     finally { setIssuing(false); }
@@ -72,6 +116,7 @@ export function EventOperatorWorkspace() {
       <p>Este usuário é a identificação exclusiva desta maquininha. As vendas e os cupons ficam registrados no financeiro deste usuário, sem identificar o aparelho físico.</p>
       {error ? <p role="alert">{error}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
+      {printMessage ? <p role="status">{printMessage}</p> : null}
       {lastCouponCode ? <p><a href={`/eventos/cupom/${encodeURIComponent(lastCouponCode)}`} target="_blank" rel="noreferrer">Consultar último cupom emitido</a></p> : null}
       {loading ? <p>Carregando eventos...</p> : events.length === 0 ? <p>Nenhum evento ativo está vinculado a este usuário. Procure o Administrador Geral.</p> : (
         <>
