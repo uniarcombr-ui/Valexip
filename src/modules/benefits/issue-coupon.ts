@@ -377,7 +377,7 @@ export async function updateGlobalCouponDrawConfig(input: {
     } else if (actualCount >= input.batchSize) {
       const members = await tx.coupon.findMany({
         where: { batchId: batch.id },
-        select: { id: true, platformFeeCents: true },
+        select: { id: true, platformFeeCents: true, prizeShareCents: true, storeShareCents: true },
       });
       if (members.length !== actualCount) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
       const allocation = calculatePrizeAllocationCents(
@@ -508,7 +508,6 @@ export async function issueCoupon(input: {
           id: true,
           status: true,
           couponDrawMode: true,
-          commissionRateBasisPoints: true,
           couponLimit: true,
           couponBatchSize: true,
           couponWinnersPerBatch: true,
