@@ -497,7 +497,7 @@ export async function issueCoupon(input: {
       if (!store || store.status !== "ACTIVE") throw new Error("COUPON_STORE_INACTIVE");
       const existing = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
       if (existing) {
-        if (existing.storeId !== store.id || existing.issuedById !== actor.id) {
+        if (existing.storeId !== store.id || existing.issuedById !== actor.id || existing.prizeModality !== input.prizeModality) {
           throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
         }
         const batch = await tx.couponBatch.findUnique({ where: { id: existing.batchId } });
@@ -531,7 +531,7 @@ export async function issueCoupon(input: {
 
       const raced = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
       if (raced) {
-        if (raced.storeId !== store.id || raced.issuedById !== actor.id) {
+        if (raced.storeId !== store.id || raced.issuedById !== actor.id || raced.prizeModality !== input.prizeModality) {
           throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
         }
         if (platformFeeCents > 0) {
@@ -562,7 +562,7 @@ export async function issueCoupon(input: {
       where: { idempotencyKey: input.idempotencyKey },
     });
     if (existing) {
-      if (existing.issuedById !== input.issuedById) {
+      if (existing.issuedById !== input.issuedById || existing.prizeModality !== input.prizeModality) {
         throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
       }
       const batch = await authPrisma.couponBatch.findUnique({ where: { id: existing.batchId } });
