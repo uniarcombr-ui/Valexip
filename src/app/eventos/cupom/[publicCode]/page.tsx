@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 
-type PublicEventCoupon = {
+type PublicCapitalizationTitle = {
   code: string;
   origin: "PAID" | "FREE";
   status: "WAITING_DRAW" | "WINNER" | "NOT_WINNER" | "REDEEMED";
@@ -24,41 +24,41 @@ type PublicEventCoupon = {
 const money = (cents: number) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-function statusPresentation(status: PublicEventCoupon["status"]) {
-  if (status === "WINNER") return { title: "Cupom premiado", tone: "winner" };
+function statusPresentation(status: PublicCapitalizationTitle["status"]) {
+  if (status === "WINNER") return { title: "Título de Capitalização contemplado", tone: "winner" };
   if (status === "REDEEMED") return { title: "Prêmio resgatado", tone: "completed" };
-  if (status === "NOT_WINNER") return { title: "Cupom não premiado", tone: "not-winner" };
+  if (status === "NOT_WINNER") return { title: "Título de Capitalização não contemplado", tone: "not-winner" };
   return { title: "Aguardando sorteio", tone: "pending" };
 }
 
-export default function PublicEventCouponPage({
+export default function PublicCapitalizationTitlePage({
   params,
 }: {
   params: Promise<{ publicCode: string }>;
 }) {
-  const [coupon, setCoupon] = useState<PublicEventCoupon | null>(null);
+  const [capitalization-title, setCoupon] = useState<PublicCapitalizationTitle | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     void params.then(({ publicCode }) =>
-      fetch("/api/public/events/coupons/" + encodeURIComponent(publicCode), { cache: "no-store" })
+      fetch("/api/public/events/capitalization-titles/" + encodeURIComponent(publicCode), { cache: "no-store" })
         .then(async (response) => {
           const body = await response.json();
-          if (!response.ok) throw new Error(body.error ?? "Não foi possível consultar o cupom.");
-          if (active) setCoupon(body.coupon as PublicEventCoupon);
+          if (!response.ok) throw new Error(body.error ?? "Não foi possível consultar o título de capitalização.");
+          if (active) setCoupon(body.capitalization-title as PublicCapitalizationTitle);
         }),
     ).catch((reason) => {
-      if (active) setError(reason instanceof Error ? reason.message : "Não foi possível consultar o cupom.");
+      if (active) setError(reason instanceof Error ? reason.message : "Não foi possível consultar o título de capitalização.");
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [params]);
 
-  const presentation = coupon ? statusPresentation(coupon.status) : null;
+  const presentation = capitalization-title ? statusPresentation(capitalization-title.status) : null;
 
   return (
-    <main className="page-shell site-page-shell public-coupon-page-shell">
+    <main className="page-shell site-page-shell public-capitalization-title-page-shell">
       <header className="site-header site-header-scenery">
         <BrandLogo
           className="site-header-home-link"
@@ -66,27 +66,27 @@ export default function PublicEventCouponPage({
           imageStyle={{ width: "220px", height: "auto" }}
         />
       </header>
-      <section className="feature-card public-coupon-page" aria-label="Consulta do cupom de evento">
+      <section className="feature-card public-capitalization-title-page" aria-label="Consulta do Título de Capitalização de evento">
         {loading ? (
-          <p className="public-coupon-loading" role="status">Consultando cupom…</p>
+          <p className="public-capitalization-title-loading" role="status">Consultando Título de Capitalização…</p>
         ) : error ? (
           <p role="alert" className="note-inline form-feedback-error">{error}</p>
-        ) : coupon && presentation ? (
-          <div className={`public-coupon-result is-${presentation.tone}`} aria-live="polite">
+        ) : capitalization-title && presentation ? (
+          <div className={`public-capitalization-title-result is-${presentation.tone}`} aria-live="polite">
             <h2>{presentation.title}</h2>
-            <p><strong>Evento:</strong> {coupon.eventName}</p>
-            <p><strong>Realização:</strong> {coupon.occurrenceName}</p>
-            <p><strong>Prêmio:</strong> {coupon.prizeName}</p>
-            <p><strong>Grupo:</strong> {String(coupon.groupNumber).padStart(3, "0")}</p>
-            <p><strong>Cupom:</strong> {coupon.code}</p>
-            <p><strong>Participação:</strong> {coupon.origin === "FREE" ? "Gratuita" : "Paga"}</p>
-            {coupon.groupStatus === "OPEN" ? (
-              <p>Participações elegíveis no grupo: {coupon.groupEligibleCount} de {coupon.groupTargetSize}.</p>
+            <p><strong>Evento:</strong> {capitalization-title.eventName}</p>
+            <p><strong>Realização:</strong> {capitalization-title.occurrenceName}</p>
+            <p><strong>Prêmio:</strong> {capitalization-title.prizeName}</p>
+            <p><strong>Grupo:</strong> {String(capitalization-title.groupNumber).padStart(3, "0")}</p>
+            <p><strong>Título de Capitalização:</strong> {capitalization-title.code}</p>
+            <p><strong>Participação:</strong> {capitalization-title.origin === "FREE" ? "Gratuita" : "Paga"}</p>
+            {capitalization-title.groupStatus === "OPEN" ? (
+              <p>Participações elegíveis no grupo: {capitalization-title.groupEligibleCount} de {capitalization-title.groupTargetSize}.</p>
             ) : null}
-            {coupon.status === "WINNER" && coupon.prizeValueCents !== null ? (
-              <p className="public-coupon-prize">Valor declarado do prêmio: <strong>{money(coupon.prizeValueCents)}</strong></p>
+            {capitalization-title.status === "WINNER" && capitalization-title.prizeValueCents !== null ? (
+              <p className="public-capitalization-title-prize">Valor declarado do prêmio: <strong>{money(capitalization-title.prizeValueCents)}</strong></p>
             ) : null}
-            {coupon.drawnAt ? <p>Sorteio realizado em: {new Date(coupon.drawnAt).toLocaleString("pt-BR")}</p> : null}
+            {capitalization-title.drawnAt ? <p>Sorteio realizado em: {new Date(capitalization-title.drawnAt).toLocaleString("pt-BR")}</p> : null}
           </div>
         ) : null}
       </section>
