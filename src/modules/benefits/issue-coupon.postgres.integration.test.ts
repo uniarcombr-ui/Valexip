@@ -64,12 +64,12 @@ suite("PostgreSQL global coupon draw queue", () => {
     return currentGlobalBatch();
   }
 
-  async function issue(cashierId: string, key: string, amount = 3000) {
+  async function issue(cashierId: string, key: string, amount = 3000, prizeModality: "PIX" | "GOODS" = "PIX") {
     return issueCoupon({
       issuedById: cashierId,
       idempotencyKey: `it-global-${suffix}-${key}`,
       purchaseAmountCents: amount,
-      prizeModality: "PIX",
+      prizeModality,
     });
   }
 
@@ -163,7 +163,7 @@ suite("PostgreSQL global coupon draw queue", () => {
     const results = [];
     for (let index = 0; index < amounts.length; index += 1) {
       const origin = index % 2 === 0 ? first : second;
-      results.push(await issue(origin.cashierId, `shared-${index}`, amounts[index]!));
+      results.push(await issue(origin.cashierId, `shared-${index}`, amounts[index]!, index % 2 === 0 ? "PIX" : "GOODS"));
     }
 
     const drawn = results[3]!;
@@ -172,10 +172,11 @@ suite("PostgreSQL global coupon draw queue", () => {
     expect(drawn.batch?.winnersPerBatch).toBe(2);
     const members = await authPrisma.coupon.findMany({
       where: { batchId: drawn.batch!.id },
-      select: { storeId: true, status: true, commissionRateBasisPoints: true, platformFeeCents: true },
+      select: { storeId: true, status: true, prizeModality: true, commissionRateBasisPoints: true, platformFeeCents: true },
     });
     expect(members).toHaveLength(4);
     expect(new Set(members.map((member) => member.storeId))).toEqual(new Set([first.store.id, second.store.id]));
+    expect(new Set(members.map((member) => member.prizeModality))).toEqual(new Set(["PIX", "GOODS"]));
     expect(members.filter((member) => member.status === "WINNER")).toHaveLength(2);
     const commissionTotal = members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n);
     const snapshot = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: drawn.batch!.id } });
