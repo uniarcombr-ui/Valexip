@@ -786,3 +786,10 @@ Esta seção registra as decisões aprovadas para a reformulação da apresenta�
 - A primeira integração técnica ainda é parcial: o renderizador atual usa a identificação textual APE e precisa incorporar o arquivo oficial da logomarca, com proporção e tamanho aprovados, antes de considerar o layout final concluído. A amostra deve ser conferida em papel real quanto a uma linha no cabeçalho, legibilidade do QR Code, comprimento e margens.
 - A impressão física não é garantida pelo retorno do socket Bluetooth. O aplicativo deve informar o resultado de transporte sem afirmar que o papel foi efetivamente impresso; em falha durante envio, não repetir automaticamente para evitar duplicidade.
 - A integração só será considerada concluída após TypeScript, lint, testes, compilação APK, autenticação real de operador, seleção de impressora, impressão física e leitura do QR Code serem validados. Não publicar APK nem alterar `main` sem autorização.
+
+
+## 26. Aditivo financeiro e de resgate — decisões de 26/12/2026
+
+As decisões financeiras e de resgate mais recentes estão consolidadas em [docs/APE_FINANCIAL_AND_CASHIER_DECISIONS_2026-12-26.md](APE_FINANCIAL_AND_CASHIER_DECISIONS_2026-12-26.md). Esse aditivo prevalece em caso de conflito com este documento.
+
+Para Eventos e Sorteios, ficam reforçados: prêmio monetário resgatado pelo ganhador via QR individual e chave Pix; prêmio físico entregue pela plataforma com baixa do Administrador Geral; mesma regra de resgate para sorteios gratuitos; parcela de 20% paga externamente pela plataforma à instituição beneficiária e baixada administrativamente; parcela de 40% retida pela plataforma; sem carteira de saque do organizador; e expiração global de prêmios não resgatados após sete dias, com destinação à plataforma. Não misturar esses fluxos com a carteira de comissão/mercadoria do lojista do Pix Prêmio.
