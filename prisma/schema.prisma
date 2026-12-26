@@ -199,8 +199,8 @@ model Store {
   id                       String        @id @default(cuid())
   name                     String
   status                   AccountStatus @default(ACTIVE)
-  /// Commission percentage configured by the platform administrator for this store (basis points).
-  commissionRateBasisPoints Int
+  /// Legacy snapshot field; new store economics are fixed at 40/40/20.
+  commissionRateBasisPoints Int           @default(4000)
   couponDrawMode            CouponDrawMode @default(INDIVIDUAL)
   couponLimit              Int           @default(100)
   /// Individual batch settings; null for stores that participate in the shared queue.
@@ -720,6 +720,7 @@ model CouponBatch {
   totalCommissionCents       BigInt?
   prizePoolCents              BigInt?
   platformShareCents          BigInt?
+  storeShareCents             BigInt?
   bankReservedCents           BigInt?
   prizePerWinnerCents         Int?
   prizeRuleVersion            Int?
@@ -741,9 +742,11 @@ model Coupon {
   issuedById                 String
   batchId                    String
   purchaseAmountCents        Int
-  /// Flat commission rate from the issuing store, snapshotted when this coupon is created.
+  /// Legacy field retained for historical compatibility; new coupons snapshot the fixed 40% platform share.
   commissionRateBasisPoints  Int
   platformFeeCents           Int
+  prizeShareCents             Int           @default(0)
+  storeShareCents             Int           @default(0)
   status                     CouponStatus @default(ACTIVE)
   issuedAt                   DateTime     @default(now())
   drawnAt                    DateTime?
