@@ -18,7 +18,7 @@ export function BrandLogo({
   return (
     <Link href="/" className={className} aria-label={label}>
       <Image
-        src="/APE_Cabecalho_Site_1920x640.png"
+        src="/APE_header_1920x640.png"
         alt="APE — Assessoria de Promoção e Eventos"
         width={1920}
         height={640}
