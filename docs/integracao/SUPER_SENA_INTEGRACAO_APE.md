@@ -1,13 +1,13 @@
 # Integração do Super Sena à APE
 
-**Status:** Fase 2 em andamento — núcleo numérico isolado implementado; multiplicadores atualizados e aposta mínima definida; testes escritos, ainda sem execução confirmada.
+**Status:** Fase 2 em andamento — núcleo numérico isolado implementado; multiplicadores atualizados e preço fixo definido e compra individual especificada; testes escritos, ainda sem execução confirmada.
 
 ## Registro de execução — 27/12/2026
 
 Foi transportado para a APE, sob namespace próprio, o primeiro núcleo puro do Super Sena:
 - regras e multiplicadores versionados;
 - snapshot de regras;
-- aposta mínima de R$ 5,00, dividida em cinco partes iguais, com sobra destinada à Dezena;
+- preço fixo de R$ 5,00 por bilhete, dividido em cinco partes iguais, com sobra destinada à Dezena;
 - multiplicadores padrão atualizados: Dezena 10×, Centena 100×, Milhar 1.000×, Quina 10.000× e Sena 100.000×;
 - leitura compatível de snapshots v3 para preservar os multiplicadores históricos (20×, 200×, 2.000×, 20.000× e 200.000×);
 - normalização de palpites de seis algarismos;
@@ -70,12 +70,16 @@ As cinco categorias premiadas efetivas são:
 
 A aposta concorre à categoria de maior precisão acertada; os valores das categorias inferiores não são acumulados. Os multiplicadores efetivos devem ser lidos do snapshot imutável da regra gravado na linha da aposta, e não presumidos a partir dos valores padrão acima.
 
-O valor mínimo de uma aposta única é R$ 5,00. O valor total é dividido em cinco parcelas iguais, uma para cada categoria; eventual sobra de centavos é destinada à Dezena. Não são cinco apostas independentes. Não existe parcela de Unidade. A versão v4 passa a gerar novos snapshots com os multiplicadores atualizados; snapshots v3 continuam legíveis para liquidar apostas históricas com os valores originais.
+Cada operação de venda corresponde a exatamente um bilhete de R$ 5,00; valores diferentes são inválidos. O valor total é dividido em cinco parcelas iguais, uma para cada categoria; eventual sobra de centavos é destinada à Dezena. Não são cinco apostas independentes. Não existe parcela de Unidade. A versão v4 passa a gerar novos snapshots com os multiplicadores atualizados; snapshots v3 continuam legíveis para liquidar apostas históricas com os valores originais.
 
 ### 3.3 Compras, rodadas e pagamentos
 
+**Regra de venda aprovada para a APE:** uma operação = um bilhete = R$ 5,00 = um número de seis algarismos = uma rodada. O número é gerado no servidor; jogador e cambista não digitam nem escolhem números. A intenção, participação, pagamento, comissão e recibo pertencem exclusivamente àquela compra.
+
 - A aplicação original possui áreas pública, jogador, cambista e administrador.
-- Compras podem incluir números e repetições; cada repetição vincula o conjunto a uma rodada futura distinta.
+- Cada compra corresponde a exatamente um bilhete, com um único número gerado automaticamente pelo servidor e vinculado a uma única rodada.
+- Não há repetição, quantidade de jogadas, carrinho, lote de bilhetes nem seleção de múltiplas rodadas na mesma operação.
+- Para comprar outro bilhete, o usuário inicia uma nova operação independente.
 - A documentação de origem descreve uma janela móvel de até 48 rodadas futuras em intervalos de 30 minutos, mantida por scheduler.
 - Compra Pix começa como intenção pendente; a participação só é efetivada após confirmação canônica do provedor e alocação transacional.
 - CASH depende do registro do recebimento pelo cambista; WALLET depende do débito efetivo da carteira.
