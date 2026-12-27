@@ -1,13 +1,14 @@
 # Integração do Super Sena à APE
 
-**Status:** Fase 2 em andamento — núcleo numérico isolado implementado; multiplicadores atualizados e preço fixo definido e compra individual especificada; testes escritos, ainda sem execução confirmada.
+**Status:** Fase 2 em andamento — núcleo numérico isolado implementado; bilhete único de R$ 5,00 e rateio fixo de cinco parcelas de R$ 1,00 especificados. Testes escritos, ainda sem execução confirmada.
 
 ## Registro de execução — 27/12/2026
 
 Foi transportado para a APE, sob namespace próprio, o primeiro núcleo puro do Super Sena:
 - regras e multiplicadores versionados;
 - snapshot de regras;
-- preço fixo de R$ 5,00 por bilhete, dividido em cinco partes iguais, com sobra destinada à Dezena;
+- preço fixo de R$ 5,00 por bilhete;
+- rateio fixo de 100 centavos para cada uma das cinco categorias, sem cálculo de sobra;
 - multiplicadores padrão atualizados: Dezena 10×, Centena 100×, Milhar 1.000×, Quina 10.000× e Sena 100.000×;
 - leitura compatível de snapshots v3 para preservar os multiplicadores históricos (20×, 200×, 2.000×, 20.000× e 200.000×);
 - normalização de palpites de seis algarismos;
@@ -44,7 +45,7 @@ O repositório original do Super Sena é público e será tratado como fonte de 
 7. **Uma única fonte por responsabilidade:** não criar scheduler, webhook, carteira, apurador ou máquina de estados duplicados dentro da APE sem provar que o serviço existente não atende ao domínio.
 8. **Segredos e produção:** nenhuma credencial, banco de produção, webhook real, DNS ou deploy será alterado nesta etapa documental.
 
-## 3. Produto Super Sena — comportamento a preservar
+## 3. Produto Super Sena — regras aprovadas para a APE
 
 ### 3.1 Números e sorteio
 
@@ -60,7 +61,7 @@ A **Unidade não é uma categoria premiada**. Ela é o algarismo final do númer
 
 As cinco categorias premiadas efetivas são:
 
-| Categoria | Critério | Multiplicador padrão observado no código |
+| Categoria | Critério | Multiplicador padrão |
 |---|---|---:|
 | Dezena | últimos 2 algarismos | 10× |
 | Centena | últimos 3 algarismos | 100× |
@@ -68,32 +69,48 @@ As cinco categorias premiadas efetivas são:
 | Quina | últimos 5 algarismos | 10.000× |
 | Sena | os 6 algarismos | 100.000× |
 
-A aposta concorre à categoria de maior precisão acertada; os valores das categorias inferiores não são acumulados. Os multiplicadores efetivos devem ser lidos do snapshot imutável da regra gravado na linha da aposta, e não presumidos a partir dos valores padrão acima.
+A aposta paga somente a categoria de maior precisão acertada; categorias inferiores não acumulam. Os multiplicadores efetivos devem ser lidos do snapshot imutável da regra gravado na aposta, e não presumidos a partir dos valores padrão acima.
 
-Cada operação de venda corresponde a exatamente um bilhete de R$ 5,00; valores diferentes são inválidos. O valor total é dividido em cinco parcelas iguais, uma para cada categoria; eventual sobra de centavos é destinada à Dezena. Não são cinco apostas independentes. Não existe parcela de Unidade. A versão v4 passa a gerar novos snapshots com os multiplicadores atualizados; snapshots v3 continuam legíveis para liquidar apostas históricas com os valores originais.
+### 3.3 Preço e rateio fixos
 
-### 3.3 Compras, rodadas e pagamentos
+- Cada bilhete custa **exatamente R$ 5,00 (500 centavos)**.
+- O QR Code da cobrança Pix deve representar **exatamente R$ 5,00**.
+- O servidor deve validar que valor da compra, valor da cobrança e valor efetivamente recebido são todos iguais a 500 centavos.
+- O rateio é fixo: **100 centavos para Dezena, 100 para Centena, 100 para Milhar, 100 para Quina e 100 para Sena**.
+- A soma das cinco parcelas é exatamente 500 centavos. Não existe sobra, parcela residual ou rateio variável.
+- Não são cinco apostas independentes: trata-se de um único bilhete, dividido contabilmente entre as cinco categorias.
+- O usuário não pode aumentar nem diminuir o valor do bilhete.
 
-**Regra de venda aprovada para a APE:** uma operação = um bilhete = R$ 5,00 = um número de seis algarismos = uma rodada. O número é gerado no servidor; jogador e cambista não digitam nem escolhem números. A intenção, participação, pagamento, comissão e recibo pertencem exclusivamente àquela compra.
+### 3.4 Operação individual de venda
 
-- A aplicação original possui áreas pública, jogador, cambista e administrador.
-- Cada compra corresponde a exatamente um bilhete, com um único número gerado automaticamente pelo servidor e vinculado a uma única rodada.
+**Regra aprovada para a APE:** uma operação = um bilhete = R$ 5,00 = um número de seis algarismos = uma rodada.
+
+- O número é gerado no servidor; jogador e cambista não digitam nem escolhem números.
+- A interface deve apresentar o preço fixo e uma ação para gerar o número, seguida da confirmação individual da venda.
+- Cada compra tem um único número, uma única rodada, uma única participação e seus próprios registros de pagamento, recibo e comissão.
 - Não há repetição, quantidade de jogadas, carrinho, lote de bilhetes nem seleção de múltiplas rodadas na mesma operação.
-- Para comprar outro bilhete, o usuário inicia uma nova operação independente.
-- A documentação de origem descreve uma janela móvel de até 48 rodadas futuras em intervalos de 30 minutos, mantida por scheduler.
-- Compra Pix começa como intenção pendente; a participação só é efetivada após confirmação canônica do provedor e alocação transacional.
-- CASH depende do registro do recebimento pelo cambista; WALLET depende do débito efetivo da carteira.
-- A alocação, emissão do recibo, comissão e confirmação devem respeitar atomicidade e idempotência.
-- O recibo oficial e o QR de consulta só ficam disponíveis depois da confirmação e da alocação completa.
+- Para comprar outro bilhete, o usuário inicia outra operação independente.
+- A geração do número deve ser projetada para não consumir participação/rodada nem criar venda definitiva se o usuário desistir antes da confirmação do pagamento.
+- Para compra Pix, a participação e o recibo só são efetivados após confirmação canônica do pagamento e alocação transacional.
+- CASH depende do registro do recebimento pelo cambista; WALLET depende do débito efetivo da carteira, caso esse meio seja mantido após a adaptação.
+- Todas as operações devem ser idempotentes, inclusive em retries e concorrência.
 
-### 3.4 Apuração e prêmios
+### 3.5 Rodadas, apuração e prêmios
 
+- A documentação de origem descreve uma janela móvel de até 48 rodadas futuras em intervalos de 30 minutos, mantida por scheduler; confirmar o comportamento no código transportado antes de ativar.
 - A apuração considera somente compras e participações confirmadas.
-- A categoria é calculada a partir do sufixo do número e do resultado oficial.
 - O cálculo usa a versão e o snapshot da regra persistidos na compra.
 - Créditos em carteira de jogador devem ser transacionais e idempotentes.
 - Prêmios de bilhetes anônimos vendidos por cambistas seguem fluxo de pagamento manual próprio; não devem ser confundidos com crédito automático de carteira.
-- A integração deve preservar a distinção entre prêmio calculado, prêmio creditado em carteira e pagamento externo/manual.
+- Distinguir prêmio calculado, prêmio creditado em carteira e pagamento externo/manual.
+
+### 3.6 Comissão do cambista
+
+- A comissão aprovada é de **30% da arrecadação bruta** atribuível às vendas do cambista.
+- Para um bilhete de R$ 5,00 vendido por cambista, a comissão corresponde a **R$ 1,50 (150 centavos)**.
+- A regra deve ser aplicada e registrada no servidor/ledger, não apenas exibida na interface.
+- Não presumir que uma venda direta do jogador gera comissão de cambista.
+- A margem matemática estimada não é garantia de resultado por rodada e não substitui conciliação de taxas, tributos e despesas.
 
 ## 4. Arquitetura de destino na APE
 
@@ -117,32 +134,25 @@ Objetivo preferencial: experiência de login unificada, com autorização contex
 
 O banco da APE é PostgreSQL/Prisma. Antes de compartilhar banco, inspecionar integralmente o schema do Super Sena, constraints, índices, migrations, enums, relações e dependências de transações.
 
-A primeira integração pode manter tabelas isoladas no banco APE ou um banco lógico separado, conforme a avaliação de colisões, operação, backup, isolamento e deploy. Não importar o banco de produção do Super Sena nem aplicar suas migrations sobre tabelas de outros produtos sem revisão e plano de rollback.
+O schema atual da APE ainda contém campos de intenção numérica capazes de representar várias rodadas/números. Isso precisa ser alinhado à regra de bilhete único com evolução compatível, preservando snapshots e histórico. Não alterar migrations já aplicadas; planejar migration aditiva após auditar a sequência completa.
 
 ### 4.3 Pagamentos
 
 A origem usa Mercado Pago para Pix. A APE possui integração financeira estruturada em torno do Asaas. A substituição do provedor não é uma simples troca de SDK.
 
-Antes de decidir, documentar:
-- criação de cobrança e referência externa;
-- validação canônica de status, valor, moeda e identificador;
-- webhook, assinatura/autenticidade e reconciliação;
-- expiração/cancelamento e estados finais;
-- idempotência e concorrência;
-- devoluções/chargebacks e seus efeitos;
-- liquidação e conciliação.
+Antes de decidir, documentar criação de cobrança, validação canônica do status e valor, autenticidade de webhook, reconciliação, expiração, idempotência, devoluções e liquidação.
 
 A integração deve escolher explicitamente entre manter Mercado Pago isolado para o Super Sena ou adaptar o domínio a um adaptador de pagamentos APE/Asaas. Não implementar ambas as opções em paralelo nem alterar o provedor sem aprovação e testes.
 
-### 4.4 Carteira e comissões
+### 4.4 Carteira, comissão e economia
 
 O Super Sena possui carteira, ledger, comissões, saques e operações de cambista. A carteira de lojistas da APE tem finalidade e regras próprias. Não compartilhar ledger nem aplicar automaticamente a comissão/rateio 40/40/20 da APE.
 
-Produzir matriz contábil por tipo de entrada e saída, identificando titular, origem, valor em centavos, idempotência, estado, provedor e ator. Só depois decidir se haverá uma camada comum de infraestrutura com ledgers separados.
+A comissão do cambista é 30% da arrecadação bruta da venda elegível: 150 centavos em cada bilhete de R$ 5,00 vendido por cambista. Implementar com lançamento rastreável e idempotente. Produzir matriz contábil por tipo de entrada e saída, identificando titular, origem, valor em centavos, estado e ator.
 
 ### 4.5 Scheduler, sorteio e apuração
 
-O scheduler de rodadas do Super Sena é responsabilidade do próprio domínio. Não reutilizar scheduler de eventos ou filas de cupons. Na integração, verificar execução agendada, autenticação interna, timezone, locks, serialização, retentativas, observabilidade e idempotência.
+O scheduler de rodadas do Super Sena é responsabilidade do próprio domínio. Não reutilizar scheduler de eventos ou filas de cupons. Verificar execução agendada, autenticação interna, timezone, locks, serialização, retentativas, observabilidade e idempotência.
 
 ### 4.6 Recibos e impressão
 
@@ -180,7 +190,8 @@ Preservar recibo digital, QR de verificação e impressão térmica. A origem in
 
 ### Fase 4 — integração financeira controlada
 - Implementar o provedor aprovado por adaptador.
-- Validar cobranças, webhooks, reconciliação, carteira, comissão e saque.
+- Validar cobranças Pix sempre no valor fixo de 500 centavos.
+- Validar comissão de 150 centavos por bilhete elegível vendido por cambista.
 - Executar testes PostgreSQL de concorrência e idempotência.
 - Não misturar os saldos dos produtos.
 
@@ -196,7 +207,12 @@ Preservar recibo digital, QR de verificação e impressão térmica. A origem in
 - Zeros à esquerda preservados em todos os fluxos.
 - Resultado uniforme, único e persistido.
 - Snapshot de regra respeitado na liquidação.
-- Compras só confirmadas após pagamento válido ou recebimento CASH/WALLET permitido.
+- Bilhete sempre de 500 centavos e QR Pix no mesmo valor.
+- Rateio invariável de 100 centavos em cada uma das cinco categorias.
+- Uma operação cria no máximo um bilhete, uma rodada e uma participação.
+- Número gerado e vinculado pelo servidor, sem entrada manual do apostador.
+- Compra Pix só confirmada após pagamento válido; CASH/WALLET somente com recebimento/débito comprovado.
+- Comissão de 150 centavos registrada em venda elegível por cambista.
 - Nenhuma duplicação de participação, recibo, comissão ou crédito sob concorrência/retry.
 - Isolamento de dados, papéis, carteiras e relatórios entre produtos.
 - Pix Prêmio e Eventos passam por regressão sem alteração de comportamento.
@@ -224,4 +240,4 @@ Código de origem usado para confirmar as regras numéricas:
 - `src/modules/rounds/draw-round-results.ts`
 - `src/modules/rounds/settle-numeric-round-prizes.ts`
 
-Esta especificação é de integração. Em caso de divergência, a regra de negócio precisa ser confirmada com o responsável pelo produto e confrontada com o código, os testes e os dados persistidos antes de qualquer alteração.
+Esta especificação registra as decisões aprovadas para a integração APE. Em caso de divergência entre origem, documentação, código e decisões atuais, preservar os dados históricos e adaptar novos fluxos às regras aprovadas, com testes e migrations compatíveis.
