@@ -3,14 +3,19 @@ export const SUPER_SENA_PRIZE_CATEGORIES = ["tens", "hundreds", "milhar", "quina
 export type SuperSenaPrizeCategory = (typeof SUPER_SENA_PRIZE_CATEGORIES)[number];
 export type SuperSenaPrizeMultipliers = Record<SuperSenaPrizeCategory, number>;
 
-export const SUPER_SENA_RULE_VERSION = "numeric-six-digit-five-prizes-v3";
+/** v3 remains readable for historical bets; v4 applies the updated default multipliers. */
+export const SUPER_SENA_RULE_VERSION = "numeric-six-digit-five-prizes-v4";
+const SUPPORTED_SUPER_SENA_RULE_VERSIONS = new Set([
+  "numeric-six-digit-five-prizes-v3",
+  SUPER_SENA_RULE_VERSION,
+]);
 
 export const DEFAULT_SUPER_SENA_MULTIPLIERS: SuperSenaPrizeMultipliers = {
-  tens: 20,
-  hundreds: 200,
-  milhar: 2_000,
-  quina: 20_000,
-  sena: 200_000,
+  tens: 10,
+  hundreds: 100,
+  milhar: 1_000,
+  quina: 10_000,
+  sena: 100_000,
 };
 
 export function parseSuperSenaMultipliers(value: unknown): SuperSenaPrizeMultipliers | null {
@@ -30,7 +35,7 @@ export function createSuperSenaRuleSnapshot(multipliers: SuperSenaPrizeMultiplie
 }
 
 export function readSuperSenaMultipliers(ruleVersion: string, snapshot: unknown): SuperSenaPrizeMultipliers | null {
-  if (ruleVersion !== SUPER_SENA_RULE_VERSION || snapshot === null || typeof snapshot !== "object" || Array.isArray(snapshot)) return null;
+  if (!SUPPORTED_SUPER_SENA_RULE_VERSIONS.has(ruleVersion) || snapshot === null || typeof snapshot !== "object" || Array.isArray(snapshot)) return null;
   const value = snapshot as Record<string, unknown>;
   if (value.version !== ruleVersion) return null;
   return parseSuperSenaMultipliers(value.multipliers);
