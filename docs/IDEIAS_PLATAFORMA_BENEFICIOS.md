@@ -114,7 +114,7 @@ Toda alteração administrativa deve registrar valor anterior, valor novo, respo
 2. A regra vigente de grupos é: grupo criado não muda; toda configuração administrativa vale apenas para o próximo grupo criado em seguida.
 3. A distribuição vigente é 50% prêmios, 30% plataforma APE e 20% proprietário da loja/cambista.
 4. O prazo vigente de resgate é de sete dias corridos; após a expiração, o valor pertence à plataforma APE.
-5. O produto de vale-compras/mercadorias está extinto e deve ser removido integralmente da plataforma, do código, das APIs, do banco, das telas, do APK, dos testes e da documentação.
+5. O escopo funcional desta plataforma limita-se ao Pix Prêmio. Não implementar módulos, modalidades ou fluxos de premiação que estejam fora desse escopo.
 6. Não executar deploy, migrações em produção, transferências Pix reais ou publicação de APK sem autorização expressa.
 7. Antes de considerar a implementação concluída, validar Prisma, TypeScript, testes unitários, testes PostgreSQL, lint, migrações em banco descartável e build.
 
