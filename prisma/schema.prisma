@@ -216,8 +216,8 @@ model Store {
   prizeGoodsEnabled          Boolean        @default(false)
   couponLimit              Int           @default(100)
   /// Individual batch settings; null for stores that participate in the shared queue.
-  couponBatchSize          Int?          @default(100)
-  couponWinnersPerBatch    Int?          @default(1)
+  couponBatchSize          Int?
+  couponWinnersPerBatch    Int?
   couponDrawRuleVersion    Int           @default(1)
   outstandingCouponCount   Int           @default(0)
   adminUserId              String        @unique
