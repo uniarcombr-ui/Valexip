@@ -1,13 +1,15 @@
 # Integração do Super Sena à APE
 
-**Status:** Fase 2 iniciada — primeiro núcleo numérico isolado implementado; testes escritos, ainda sem execução confirmada.
+**Status:** Fase 2 em andamento — núcleo numérico isolado implementado; multiplicadores atualizados e aposta mínima definida; testes escritos, ainda sem execução confirmada.
 
 ## Registro de execução — 27/12/2026
 
 Foi transportado para a APE, sob namespace próprio, o primeiro núcleo puro do Super Sena:
 - regras e multiplicadores versionados;
 - snapshot de regras;
-- rateio da aposta em cinco categorias, com sobra destinada à Dezena;
+- aposta mínima de R$ 5,00, dividida em cinco partes iguais, com sobra destinada à Dezena;
+- multiplicadores padrão atualizados: Dezena 10×, Centena 100×, Milhar 1.000×, Quina 10.000× e Sena 100.000×;
+- leitura compatível de snapshots v3 para preservar os multiplicadores históricos (20×, 200×, 2.000×, 20.000× e 200.000×);
 - normalização de palpites de seis algarismos;
 - sorteio criptograficamente seguro de seis algarismos;
 - cálculo da premiação pela categoria de maior precisão, sem acumular faixas.
@@ -60,15 +62,15 @@ As cinco categorias premiadas efetivas são:
 
 | Categoria | Critério | Multiplicador padrão observado no código |
 |---|---|---:|
-| Dezena | últimos 2 algarismos | 20× |
-| Centena | últimos 3 algarismos | 200× |
-| Milhar | últimos 4 algarismos | 2.000× |
-| Quina | últimos 5 algarismos | 20.000× |
-| Sena | os 6 algarismos | 200.000× |
+| Dezena | últimos 2 algarismos | 10× |
+| Centena | últimos 3 algarismos | 100× |
+| Milhar | últimos 4 algarismos | 1.000× |
+| Quina | últimos 5 algarismos | 10.000× |
+| Sena | os 6 algarismos | 100.000× |
 
 A aposta concorre à categoria de maior precisão acertada; os valores das categorias inferiores não são acumulados. Os multiplicadores efetivos devem ser lidos do snapshot imutável da regra gravado na linha da aposta, e não presumidos a partir dos valores padrão acima.
 
-O valor da aposta é alocado em cinco parcelas. O código atual divide por cinco e destina eventual sobra de centavos à Dezena. Não existe parcela de Unidade.
+O valor mínimo de uma aposta única é R$ 5,00. O valor total é dividido em cinco parcelas iguais, uma para cada categoria; eventual sobra de centavos é destinada à Dezena. Não são cinco apostas independentes. Não existe parcela de Unidade. A versão v4 passa a gerar novos snapshots com os multiplicadores atualizados; snapshots v3 continuam legíveis para liquidar apostas históricas com os valores originais.
 
 ### 3.3 Compras, rodadas e pagamentos
 
