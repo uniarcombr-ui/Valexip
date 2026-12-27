@@ -1,0 +1,203 @@
+# Integração do Super Sena à APE
+
+**Status:** planejamento arquitetural e especificação de integração.  
+**Produto de origem:** `loteriasupersena/Site-Super-Sena`, branch `main`.  
+**Repositório de destino:** `uniarcombr-ui/Valexip`.  
+**Branch de trabalho:** `feature/integracao-super-sena-documentacao`.
+
+## 1. Objetivo e limites
+
+Incorporar o Super Sena como terceiro produto da APE, ao lado de Pix Prêmio (incluindo Meu Vale Pix e Meu Vale Compra) e Eventos/Sorteios, mantendo os três produtos na experiência unificada da APE.
+
+Esta documentação define como a integração deverá ser feita. Ela não autoriza uma reescrita do Super Sena, uma alteração imediata dos fluxos existentes da APE ou uma migração de dados de produção.
+
+O repositório original do Super Sena é público e será tratado como fonte de leitura. Seu código, banco, produção e branch `main` não serão alterados por esta integração.
+
+## 2. Princípios obrigatórios
+
+1. **Preservar o comportamento do Super Sena:** regras de aposta, apuração, premiação, rodadas, recibos e operações de cambista devem ser transportadas com testes e snapshots compatíveis.
+2. **Isolamento de domínio:** Super Sena não reutiliza fila de cupons, grupos, prêmios ou regras de rateio do Pix Prêmio/Eventos.
+3. **Não misturar regras financeiras:** a distribuição 40/40/20 da APE não deve ser aplicada automaticamente às apostas do Super Sena. O modelo econômico do Super Sena precisa ser mapeado e aprovado separadamente.
+4. **Integração progressiva:** primeiro integrar experiência, autenticação e fronteiras de serviço; depois decidir compartilhamento de dados e financeiro.
+5. **Sem migração implícita:** não importar usuários, apostas, vendas, rodadas, resultados, prêmios, saldos ou comissões do banco do Super Sena. Qualquer migração futura exige plano, reconciliação e autorização próprios.
+6. **Sem regressão:** não alterar comportamento dos módulos APE existentes para acomodar o novo produto.
+7. **Uma única fonte por responsabilidade:** não criar scheduler, webhook, carteira, apurador ou máquina de estados duplicados dentro da APE sem provar que o serviço existente não atende ao domínio.
+8. **Segredos e produção:** nenhuma credencial, banco de produção, webhook real, DNS ou deploy será alterado nesta etapa documental.
+
+## 3. Produto Super Sena — comportamento a preservar
+
+### 3.1 Números e sorteio
+
+- Cada palpite é uma sequência textual de exatamente seis algarismos, de `000000` a `999999`.
+- Zeros à esquerda são significativos e devem ser preservados em banco, API, interface, recibo e apuração.
+- O resultado da rodada é um único número de seis algarismos.
+- O sorteio usa gerador criptograficamente seguro e distribuição uniforme.
+- Rodada fechada é sorteada uma única vez; o resultado persistido é a fonte oficial e a operação é idempotente.
+
+### 3.2 Unidade e categorias premiadas
+
+A **Unidade não é uma categoria premiada**. Ela é o algarismo final do número e constitui a unidade posicional necessária para formar a Dezena. Não há prêmio por acertar somente o último algarismo.
+
+As cinco categorias premiadas efetivas são:
+
+| Categoria | Critério | Multiplicador padrão observado no código |
+|---|---|---:|
+| Dezena | últimos 2 algarismos | 20× |
+| Centena | últimos 3 algarismos | 200× |
+| Milhar | últimos 4 algarismos | 2.000× |
+| Quina | últimos 5 algarismos | 20.000× |
+| Sena | os 6 algarismos | 200.000× |
+
+A aposta concorre à categoria de maior precisão acertada; os valores das categorias inferiores não são acumulados. Os multiplicadores efetivos devem ser lidos do snapshot imutável da regra gravado na linha da aposta, e não presumidos a partir dos valores padrão acima.
+
+O valor da aposta é alocado em cinco parcelas. O código atual divide por cinco e destina eventual sobra de centavos à Dezena. Não existe parcela de Unidade.
+
+### 3.3 Compras, rodadas e pagamentos
+
+- A aplicação original possui áreas pública, jogador, cambista e administrador.
+- Compras podem incluir números e repetições; cada repetição vincula o conjunto a uma rodada futura distinta.
+- A documentação de origem descreve uma janela móvel de até 48 rodadas futuras em intervalos de 30 minutos, mantida por scheduler.
+- Compra Pix começa como intenção pendente; a participação só é efetivada após confirmação canônica do provedor e alocação transacional.
+- CASH depende do registro do recebimento pelo cambista; WALLET depende do débito efetivo da carteira.
+- A alocação, emissão do recibo, comissão e confirmação devem respeitar atomicidade e idempotência.
+- O recibo oficial e o QR de consulta só ficam disponíveis depois da confirmação e da alocação completa.
+
+### 3.4 Apuração e prêmios
+
+- A apuração considera somente compras e participações confirmadas.
+- A categoria é calculada a partir do sufixo do número e do resultado oficial.
+- O cálculo usa a versão e o snapshot da regra persistidos na compra.
+- Créditos em carteira de jogador devem ser transacionais e idempotentes.
+- Prêmios de bilhetes anônimos vendidos por cambistas seguem fluxo de pagamento manual próprio; não devem ser confundidos com crédito automático de carteira.
+- A integração deve preservar a distinção entre prêmio calculado, prêmio creditado em carteira e pagamento externo/manual.
+
+## 4. Arquitetura de destino na APE
+
+O Super Sena deverá ser um domínio/módulo próprio, com fronteiras explícitas, por exemplo:
+
+- `src/modules/super-sena/`: casos de uso e serviços do produto;
+- `src/domain/super-sena/`: regras puras de números, categorias, rateio da aposta e premiação;
+- rotas e páginas próprias sob o espaço de navegação do produto, respeitando o roteamento já existente na APE;
+- modelos/tabelas próprios ou namespace inequívoco no schema;
+- eventos de auditoria identificados pelo produto e pela entidade de origem.
+
+Os caminhos acima são proposta organizacional, não afirmação de que diretórios já foram criados.
+
+### 4.1 Identidade, sessão e autorização
+
+A auditoria deverá mapear os modelos atuais de usuário, sessão, papéis e permissões da APE contra os perfis do Super Sena (jogador, cambista e administrador).
+
+Objetivo preferencial: experiência de login unificada, com autorização contextual por produto e papel. Não conceder privilégios de cambista ou administrador apenas porque o usuário possui conta na APE. A migração de contas não está incluída.
+
+### 4.2 Banco de dados
+
+O banco da APE é PostgreSQL/Prisma. Antes de compartilhar banco, inspecionar integralmente o schema do Super Sena, constraints, índices, migrations, enums, relações e dependências de transações.
+
+A primeira integração pode manter tabelas isoladas no banco APE ou um banco lógico separado, conforme a avaliação de colisões, operação, backup, isolamento e deploy. Não importar o banco de produção do Super Sena nem aplicar suas migrations sobre tabelas de outros produtos sem revisão e plano de rollback.
+
+### 4.3 Pagamentos
+
+A origem usa Mercado Pago para Pix. A APE possui integração financeira estruturada em torno do Asaas. A substituição do provedor não é uma simples troca de SDK.
+
+Antes de decidir, documentar:
+- criação de cobrança e referência externa;
+- validação canônica de status, valor, moeda e identificador;
+- webhook, assinatura/autenticidade e reconciliação;
+- expiração/cancelamento e estados finais;
+- idempotência e concorrência;
+- devoluções/chargebacks e seus efeitos;
+- liquidação e conciliação.
+
+A integração deve escolher explicitamente entre manter Mercado Pago isolado para o Super Sena ou adaptar o domínio a um adaptador de pagamentos APE/Asaas. Não implementar ambas as opções em paralelo nem alterar o provedor sem aprovação e testes.
+
+### 4.4 Carteira e comissões
+
+O Super Sena possui carteira, ledger, comissões, saques e operações de cambista. A carteira de lojistas da APE tem finalidade e regras próprias. Não compartilhar ledger nem aplicar automaticamente a comissão/rateio 40/40/20 da APE.
+
+Produzir matriz contábil por tipo de entrada e saída, identificando titular, origem, valor em centavos, idempotência, estado, provedor e ator. Só depois decidir se haverá uma camada comum de infraestrutura com ledgers separados.
+
+### 4.5 Scheduler, sorteio e apuração
+
+O scheduler de rodadas do Super Sena é responsabilidade do próprio domínio. Não reutilizar scheduler de eventos ou filas de cupons. Na integração, verificar execução agendada, autenticação interna, timezone, locks, serialização, retentativas, observabilidade e idempotência.
+
+### 4.6 Recibos e impressão
+
+Preservar recibo digital, QR de verificação e impressão térmica. A origem inclui aplicativo Android de cambista e ponte de impressão Bluetooth; avaliar compatibilidade e necessidade de manter o APK como cliente separado. Não assumir que a impressão do Super Sena equivale ao título/QR de capitalização da APE.
+
+## 5. Fases de integração
+
+### Fase 0 — auditoria e congelamento de referência
+- Registrar SHA da origem e da branch APE usada.
+- Inventariar páginas, APIs, módulos, schema, migrations, jobs, webhooks, testes, Android e variáveis de ambiente.
+- Classificar cada componente como transportar sem alteração, adaptar, substituir por serviço APE ou manter externo.
+- Registrar lacunas e divergências entre documentação e código.
+- Nenhuma mudança de produção.
+
+### Fase 1 — especificação de contratos
+- Definir fronteiras de domínio e rotas.
+- Definir identidade e papéis.
+- Definir estratégia de banco e migrações.
+- Definir estratégia de pagamentos, carteira, comissão e saques.
+- Definir integração do scheduler e impressão.
+- Aprovar matriz de dados e plano de rollback.
+
+### Fase 2 — transporte isolado do motor
+- Transportar regras puras e testes do jogo.
+- Preservar snapshots/versionamento.
+- Transportar serviços de rodadas, sorteio e apuração em namespace isolado.
+- Validar resultados equivalentes com testes de caracterização.
+- Não ativar vendas nem pagamentos reais.
+
+### Fase 3 — experiência e identidade APE
+- Integrar navegação e identidade visual APE.
+- Integrar autenticação sem ampliar privilégios.
+- Adaptar áreas pública, jogador, cambista e administração.
+- Preservar consulta pública de recibos e impressão.
+
+### Fase 4 — integração financeira controlada
+- Implementar o provedor aprovado por adaptador.
+- Validar cobranças, webhooks, reconciliação, carteira, comissão e saque.
+- Executar testes PostgreSQL de concorrência e idempotência.
+- Não misturar os saldos dos produtos.
+
+### Fase 5 — homologação e ativação
+- Testes funcionais, segurança, carga e regressão.
+- Homologação isolada com dados sintéticos.
+- Revisão de migrações, backups e rollback.
+- Ativação somente com autorização expressa.
+
+## 6. Critérios de aceite
+
+- Cinco categorias premiadas e nenhuma premiação de Unidade.
+- Zeros à esquerda preservados em todos os fluxos.
+- Resultado uniforme, único e persistido.
+- Snapshot de regra respeitado na liquidação.
+- Compras só confirmadas após pagamento válido ou recebimento CASH/WALLET permitido.
+- Nenhuma duplicação de participação, recibo, comissão ou crédito sob concorrência/retry.
+- Isolamento de dados, papéis, carteiras e relatórios entre produtos.
+- Pix Prêmio e Eventos passam por regressão sem alteração de comportamento.
+- Migrações aplicáveis em banco descartável e CI aprovada.
+- Plano de rollback testado antes de ativação.
+
+## 7. Fontes e rastreabilidade
+
+Repositório de origem: https://github.com/loteriasupersena/Site-Super-Sena
+
+Documentos de origem consultados:
+- `README.md`
+- `ARCHITECTURE.md`
+- `docs/PRODUCT_SPEC.md`
+- `docs/PRODUCT_RULES.md`
+- `docs/MANUAL_TECNICO.md`
+- `docs/AUTHENTICATION_DESIGN.md`
+- `docs/CASHIER_TICKET_PRIZE_PAYOUT_PLAN.md`
+
+Código de origem usado para confirmar as regras numéricas:
+- `src/domain/numeric-prize-rules.ts`
+- `src/domain/allocate-number-stake.ts`
+- `src/modules/numbers/calculate-number-prize.ts`
+- `src/modules/numbers/draw-number.ts`
+- `src/modules/rounds/draw-round-results.ts`
+- `src/modules/rounds/settle-numeric-round-prizes.ts`
+
+Esta especificação é de integração. Em caso de divergência, a regra de negócio precisa ser confirmada com o responsável pelo produto e confrontada com o código, os testes e os dados persistidos antes de qualquer alteração.
