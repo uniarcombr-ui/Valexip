@@ -158,6 +158,35 @@ O scheduler de rodadas do Super Sena é responsabilidade do próprio domínio. N
 
 Preservar recibo digital, QR de verificação e impressão térmica. A origem inclui aplicativo Android de cambista e ponte de impressão Bluetooth; avaliar compatibilidade e necessidade de manter o APK como cliente separado. Não assumir que a impressão do Super Sena equivale ao título/QR de capitalização da APE.
 
+
+### 4.7 Venda em espécie e acerto do cambista — regra aprovada
+
+O Super Sena deve aceitar PIX e DINHEIRO (espécie), sem cartão.
+
+**Venda em dinheiro:**
+- O cliente paga R$ 5,00 em espécie ao cambista.
+- No mesmo fluxo transacional em que a venda é confirmada, registrar um débito/obrigação de 500 centavos na carteira/ledger financeiro próprio do cambista do Super Sena.
+- O lançamento deve apontar para a compra/bilhete individual, rodada, cambista e operação de venda; deve ter chave de idempotência única.
+- Cada venda em espécie cria seu próprio lançamento de 500 centavos. Não acumular apenas em um contador sem rastreabilidade por bilhete.
+- A comissão de 150 centavos do cambista é um crédito separado. O saldo líquido a acertar deve ser demonstrado sem compensações implícitas ou dupla contagem.
+- Venda Pix não gera obrigação de repasse em espécie na carteira do cambista.
+- A carteira deve distinguir valores pendentes de repasse, valores já baixados/recebidos pela plataforma e créditos de comissão.
+
+**Acerto e baixa:**
+- O acerto deve consultar as vendas em espécie ainda não liquidadas e somar o valor devido.
+- A ação de baixa só pode ser registrada depois de a plataforma confirmar o recebimento do dinheiro do cambista.
+- O registro deve guardar valor, cambista, administrador responsável, data/hora, referência/observação e quais débitos de venda foram liquidados.
+- A baixa precisa ser atômica e idempotente; não pode liquidar o mesmo bilhete duas vezes.
+- Não permitir baixa parcial se a regra operacional continuar sendo acerto integral. Se o usuário aprovar futuramente recebimentos parciais, eles devem ser lançamentos separados e não reduzir o saldo bloqueado/pendente até o acerto integral.
+- O fechamento deve apresentar total de vendas em espécie, total Pix, comissão, repasse devido e total efetivamente baixado em campos separados.
+
+**Auditoria do código existente:**
+- O modelo `CashierSettlement` do schema APE registra um resumo de acerto (`cashSalesCents`, `pixSalesCents`, `totalSalesCents`, quantidade de vendas e comissão), mas não é, por si só, um ledger por venda nem prova que os débitos de cada bilhete foram baixados.
+- A rota `GET /api/cashier/wallet` consultada é a carteira de mercadorias/loja (`StoreWalletLedgerEntry`), não a carteira de repasse do cambista do Super Sena. Não reutilizar essa carteira.
+- O módulo `src/modules/events/operator-ledger.ts` possui um padrão de dívida por venda em espécie, acerto integral, idempotência e trilha de auditoria, mas pertence ao domínio de Eventos, usa `EventUser` e `eventsPrisma`. É uma referência de desenho, não deve ser importado nem compartilhado diretamente com o Super Sena.
+- A tabela `CashierSettlement` foi criada pela migration `20261102020000_cashier_settlements` como resumo agregado. Ainda é necessário localizar e auditar o serviço/rota/UI que efetivamente cria esse resumo antes de decidir se será adaptado.
+- Portanto, não criar ainda um botão de baixa ligado ao acerto existente: primeiro implementar/identificar o ledger próprio de obrigações de espécie do Super Sena e então conectar uma ação administrativa de baixa integral, se o fluxo atual não cobrir isso.
+
 ## 5. Fases de integração
 
 ### Fase 0 — auditoria e congelamento de referência
