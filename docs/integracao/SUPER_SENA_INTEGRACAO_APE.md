@@ -1,5 +1,23 @@
 # Integração do Super Sena à APE
 
+**Status:** Fase 2 iniciada — primeiro núcleo numérico isolado implementado; testes escritos, ainda sem execução confirmada.
+
+## Registro de execução — 27/12/2026
+
+Foi transportado para a APE, sob namespace próprio, o primeiro núcleo puro do Super Sena:
+- regras e multiplicadores versionados;
+- snapshot de regras;
+- rateio da aposta em cinco categorias, com sobra destinada à Dezena;
+- normalização de palpites de seis algarismos;
+- sorteio criptograficamente seguro de seis algarismos;
+- cálculo da premiação pela categoria de maior precisão, sem acumular faixas.
+
+Arquivos implementados em `src/domain/super-sena/` e `src/modules/super-sena/`, acompanhados de testes unitários derivados dos testes de caracterização da origem.
+
+**Limite de validação:** os testes foram adicionados ao repositório, mas não há execução de CI/ambiente local confirmada nesta etapa. Nenhuma migração, rota, tela, pagamento real, importação de dados ou deploy foi realizado.
+
+**Ponto de atenção para a próxima etapa:** revisar o histórico de migrations numéricas da APE contra o schema Prisma atual. As migrations antigas de fundação registram formatos de cinco algarismos e colunas de rateio que não correspondem ao modelo atual de seis algarismos e cinco categorias. Não alterar banco até concluir essa reconciliação e definir estratégia segura de evolução.
+
 **Status:** planejamento arquitetural e especificação de integração.  
 **Produto de origem:** `loteriasupersena/Site-Super-Sena`, branch `main`.  
 **Repositório de destino:** `uniarcombr-ui/Valexip`.  
