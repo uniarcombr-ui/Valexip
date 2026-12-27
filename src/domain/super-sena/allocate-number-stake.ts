@@ -6,10 +6,10 @@ export type SuperSenaStakeAllocation = {
   senaCents: number;
 };
 
-/** Divide a aposta em cinco categorias; todo centavo restante vai para Dezena. */
+/** Divide a aposta única em cinco partes iguais; eventual sobra vai para Dezena. */
 export function allocateSuperSenaStake(totalCents: number): SuperSenaStakeAllocation {
-  if (!Number.isSafeInteger(totalCents) || totalCents < 100) {
-    throw new Error("Super Sena stake must be a safe integer of at least 100 cents");
+  if (!Number.isSafeInteger(totalCents) || totalCents < 500) {
+    throw new Error("Super Sena stake must be a safe integer of at least 500 cents");
   }
   const baseCents = Math.floor(totalCents / 5);
   const remainderCents = totalCents % 5;
