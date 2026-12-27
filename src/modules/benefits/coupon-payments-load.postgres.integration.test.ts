@@ -10,6 +10,7 @@ vi.mock("@/modules/payments/asaas", () => providerMocks);
 
 import { authPrisma } from "@/lib/auth/session";
 import { encryptStorePixKey } from "@/lib/wallet/store-pix-key";
+import { calculateFinancialSharesCents } from "@/modules/finance/distribution";
 import { createStoreBillingPixCharge } from "./create-store-billing";
 import { releasePaidStoreBillingCounter } from "./release-paid-store-billing-counter";
 import { startCouponPixPayout } from "./start-coupon-pix-payout";
@@ -81,21 +82,27 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
       },
     });
 
-    const rows = Array.from({ length: LOAD * 2 }, (_, index) => ({
+    const rows = Array.from({ length: LOAD * 2 }, (_, index) => {
+      const amountCents = 1000 + index;
+      const shares = calculateFinancialSharesCents(amountCents);
+      return {
       publicCode: `it-coupon-payout-${suffix}-${index}`,
       idempotencyKey: `it-coupon-payout-idem-${suffix}-${index}`,
       storeId: payoutStore.id,
       issuedById: cashierId,
       batchId,
-      purchaseAmountCents: 1000 + index,
+      purchaseAmountCents: amountCents,
       prizeModality: "PIX" as const,
-      commissionRateBasisPoints: 1000,
-      platformFeeCents: 100,
+      commissionRateBasisPoints: 4000,
+      platformFeeCents: shares.platformShareCents,
+      prizeShareCents: shares.prizeShareCents,
+      storeShareCents: shares.beneficiaryShareCents,
       status: index < LOAD ? "WINNER" as const : "STORE_CLAIMABLE" as const,
       customerRedemptionDeadline: index < LOAD
         ? new Date(Date.now() + 24 * 60 * 60 * 1000)
         : new Date(Date.now() - 24 * 60 * 60 * 1000),
-    }));
+      };
+    });
     await authPrisma.coupon.createMany({ data: rows });
     const coupons = await authPrisma.coupon.findMany({
       where: { storeId: payoutStore.id },
