@@ -6,7 +6,7 @@
 
 A APE é a plataforma central de promoção e eventos. Este documento especifica o módulo Pix Prêmio: lojas participantes registram operações, emitem títulos/cupons individuais com QR Code e os consumidores consultam o resultado publicamente.
 
-**Escopo exclusivo:** Pix Prêmio. A plataforma não terá produto, modalidade, prêmio, resgate, telas, APIs, campos, tabelas ou documentação de vale-compras/mercadorias. Remover integralmente da especificação e da implementação todas as referências e funcionalidades desse produto. Não manter compatibilidade funcional com esse produto.
+**Escopo exclusivo:** Pix Prêmio. A plataforma deve conter somente as modalidades, regras, interfaces, APIs, dados e fluxos descritos nesta especificação.
 
 ## 2. Áreas e responsabilidades
 
